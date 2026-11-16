@@ -8,6 +8,10 @@ lapply(list.files("./R", full.names = TRUE), source)
 # (see R/config.R). The version reaches them through release_version.
 pipeline_config_file <- "../config/pipeline.yml"
 config <- read_pipeline_config(pipeline_config_file)
+# each sample's targets see only their own settings (see sample_config())
+basic_config <- sample_config(config, "basic")
+may_config <- sample_config(config, "may")
+march_config <- sample_config(config, "march")
 release_month <- read_release_month("../config/release.yml")
 latest_march <- read_latest_march("../config/release.yml")
 worker_settings <- read_worker_settings(pipeline_config_file)
@@ -42,13 +46,13 @@ tar_assign({
   release_version = read_release_version(release_file) |>
     tar_target(format = "rds")
 
-  cpi_file = file.path(config$paths$suppdata, "cpiurs_extended.csv") |>
+  cpi_file = file.path(basic_config$paths$suppdata, "cpiurs_extended.csv") |>
     tar_file()
 
   cpi_projection_file = "../config/cpi_projection.yml" |>
     tar_file()
 
-  geocodes_file = file.path(config$paths$suppdata, "state_geocodes.csv") |>
+  geocodes_file = file.path(basic_config$paths$suppdata, "state_geocodes.csv") |>
     tar_file()
 
   mocc10_file = "crosswalks/mocc10.csv" |>
@@ -61,24 +65,24 @@ tar_assign({
   notes_file = "variable_notes.csv" |>
     tar_file()
 
-  telework_zips = telework_zip_paths(config) |>
+  telework_zips = telework_zip_paths(basic_config) |>
     tar_target(format = "file")
 
-  years = pipeline_years(config, release_month) |>
+  years = pipeline_years(basic_config, release_month) |>
     tar_target(format = "rds")
 
   # per year: its months, whether it's partial, its trailing-window months.
   # Recomputed every release, but only the latest year's value changes.
-  year_spec = build_year_spec(years, config, release_month) |>
+  year_spec = build_year_spec(years, basic_config, release_month) |>
     tar_target(pattern = map(years), iteration = "list", format = "rds")
 
-  raw_zips = raw_zip_paths(year_spec, config) |>
+  raw_zips = raw_zip_paths(year_spec, basic_config) |>
     tar_target(pattern = map(year_spec), format = "file")
 
-  reference_basic_dta = reference_dta_path(year_spec, "basic", config) |>
+  reference_basic_dta = reference_dta_path(year_spec, "basic", basic_config) |>
     tar_target(pattern = map(year_spec), format = "file")
 
-  reference_org_dta = reference_dta_path(year_spec, "org", config) |>
+  reference_org_dta = reference_dta_path(year_spec, "org", basic_config) |>
     tar_target(pattern = map(year_spec), format = "file")
 
   ###################
@@ -86,11 +90,11 @@ tar_assign({
   ###################
   # every column of every month, parsed once into cache/raw/; recoding reads
   # only the columns it needs, so adding variables never re-parses raw files
-  raw_parquet = parse_raw_year(year_spec, raw_zips, config) |>
+  raw_parquet = parse_raw_year(year_spec, raw_zips, basic_config) |>
     tar_target(pattern = map(year_spec, raw_zips), format = "file")
 
   # telework supplement, 2022m10-2024m5: its own cache, joined when reading raw months
-  telework_parquet = parse_telework(telework_zips, config) |>
+  telework_parquet = parse_telework(telework_zips, basic_config) |>
     tar_target(format = "file")
 
   state_geocodes = build_state_geocodes(geocodes_file) |>
@@ -106,7 +110,7 @@ tar_assign({
     tar_target()
 
   recode_context = list(
-      reweight_years = config$reweight_years,
+      reweight_years = basic_config$reweight_years,
       state_geocodes = state_geocodes,
       wage_bounds = wage_bounds,
       mocc10_crosswalk = mocc10_crosswalk,
@@ -133,10 +137,10 @@ tar_assign({
   ##########
   # PARITY #
   ##########
-  reference_basic_parquet = cache_reference_year(reference_basic_dta, config$paths$cache) |>
+  reference_basic_parquet = cache_reference_year(reference_basic_dta, basic_config$paths$cache) |>
     tar_target(pattern = map(reference_basic_dta), format = "file")
 
-  reference_org_parquet = cache_reference_year(reference_org_dta, config$paths$cache) |>
+  reference_org_parquet = cache_reference_year(reference_org_dta, basic_config$paths$cache) |>
     tar_target(pattern = map(reference_org_dta), format = "file")
 
   reference_basic_meta = reference_metadata(reference_basic_dta) |>
@@ -164,11 +168,11 @@ tar_assign({
     tar_target(pattern = map(reference_org_meta, years))
 
   parity_values_csv = create_csv(dplyr::bind_rows(parity_basic_values, parity_org_values, parity_may_values, parity_march_values),
-                                 file.path(config$paths$reports, "parity_values.csv")) |>
+                                 file.path(basic_config$paths$reports, "parity_values.csv")) |>
     tar_file()
 
   parity_metadata_csv = create_csv(dplyr::bind_rows(parity_basic_metadata, parity_org_metadata, parity_may_metadata, parity_march_metadata),
-                                   file.path(config$paths$reports, "parity_metadata.csv")) |>
+                                   file.path(basic_config$paths$reports, "parity_metadata.csv")) |>
     tar_file()
 
   # fails the build on any mismatch; runs after both reports are written
@@ -214,13 +218,13 @@ tar_assign({
   # May supplement, 1973-1981: one Unicon file per year, its own functions
   # (source unicon_may), the wage stage, and its own parity checks. Stata
   # compresses May after the wage stage, so nothing stays uncompressed
-  may_years = config$may_years |>
+  may_years = may_config$may_years |>
     tar_target(format = "rds")
 
-  may_zip = may_zip_path(may_years, config) |>
+  may_zip = may_zip_path(may_years, may_config) |>
     tar_target(pattern = map(may_years), format = "file")
 
-  may_raw = cache_may_year(may_zip, config) |>
+  may_raw = cache_may_year(may_zip, may_config) |>
     tar_target(pattern = map(may_zip), format = "file")
 
   may_extract = build_may_year(may_raw, registry, recode_functions, recode_context) |>
@@ -235,10 +239,10 @@ tar_assign({
                   integer_vars = registry$variable[registry$stata_type == "integer"]) |>
     tar_target(pattern = map(may_extract, may_years), format = "file")
 
-  reference_may_dta = reference_dta_path(annual_spec(may_years), "may", config) |>
+  reference_may_dta = reference_dta_path(annual_spec(may_years), "may", may_config) |>
     tar_target(pattern = map(may_years), format = "file")
 
-  reference_may_parquet = cache_reference_year(reference_may_dta, config$paths$cache) |>
+  reference_may_parquet = cache_reference_year(reference_may_dta, may_config$paths$cache) |>
     tar_target(pattern = map(reference_may_dta), format = "file")
 
   reference_may_meta = reference_metadata(reference_may_dta) |>
@@ -256,13 +260,13 @@ tar_assign({
   #########
   # March (ASEC), 1962 to latestmarch: one input file per year (2014: two
   # samples), sources unicon_march/census_march, no wage stage
-  march_years = seq(config$march_first_year, latest_march) |>
+  march_years = seq(march_config$march_first_year, latest_march) |>
     tar_target(format = "rds")
 
-  march_zips = march_zip_paths(march_years, config) |>
+  march_zips = march_zip_paths(march_years, march_config) |>
     tar_target(pattern = map(march_years), format = "file")
 
-  march_raw = cache_march_year(march_zips, config) |>
+  march_raw = cache_march_year(march_zips, march_config) |>
     tar_target(pattern = map(march_zips), format = "file")
 
   march_extract = build_march_year(march_raw, registry, recode_functions, recode_context) |>
@@ -277,10 +281,10 @@ tar_assign({
                   integer_vars = registry$variable[registry$stata_type == "integer"]) |>
     tar_target(pattern = map(march_extract, march_years), format = "file")
 
-  reference_march_dta = reference_dta_path(annual_spec(march_years, 3), "march", config) |>
+  reference_march_dta = reference_dta_path(annual_spec(march_years, 3), "march", march_config) |>
     tar_target(pattern = map(march_years), format = "file")
 
-  reference_march_parquet = cache_reference_year(reference_march_dta, config$paths$cache) |>
+  reference_march_parquet = cache_reference_year(reference_march_dta, march_config$paths$cache) |>
     tar_target(pattern = map(reference_march_dta), format = "file")
 
   reference_march_meta = reference_metadata(reference_march_dta) |>

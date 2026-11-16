@@ -87,3 +87,14 @@ test_that("March has its own column order, join keys and notes", {
   expect_setequal(unique(notes$sample), c("basic", "march"))
   expect_true(all(notes_for(notes, "org")$sample == "basic"))
 })
+
+test_that("each sample's config leaves out the other samples' settings", {
+  basic <- sample_config(config, "basic")
+  march <- sample_config(config, "march")
+  expect_false(any(c("march_first_year", "may_years") %in% names(basic)))
+  expect_false(any(c("unicon_march", "census_march", "unicon_may") %in% names(basic$paths)))
+  expect_false(any(c("first_year", "skip_months", "reweight_years") %in% names(march)))
+  expect_false("raw_ascii" %in% names(march$paths))
+  # shared settings stay in every view
+  expect_equal(march$paths$cache, basic$paths$cache)
+})
