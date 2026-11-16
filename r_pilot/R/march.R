@@ -925,3 +925,335 @@ recode_lookdurly_census_march <- function(m_welknw, m_nwlkwk) {
   lookdurly <- dplyr::if_else(m_welknw > 0 & m_welknw < 7, m_welknw - 1, NA_real_)
   stata_replace(lookdurly, m_nwlkwk == 0 & lookdurly > 0, 0)
 }
+
+# --- health insurance (generate_hicov*/hi*ly/hiown*.do) -------------------------
+# Census and Unicon code coverage items 1 yes, 2 no (0 not in universe).
+# The hicovly* "any coverage" series are Stata logical expressions: 1 when
+# any listed item is 1, otherwise 0 (missing items count as not covered).
+any_yes <- function(...) as.numeric(Reduce(`|`, lapply(list(...), function(x) x %in% 1)))
+# 0/1 only within the given years, else missing
+march_window <- function(x, year, from, to = Inf) dplyr::if_else(year >= from & year <= to, x, NA_real_)
+
+# current coverage from 2014 (now_anycov through 2018, then now_cov)
+recode_hicov_census_march <- function(m_now_anycov, m_now_cov, year) {
+  march_window(yes_no(if (unique(year) <= 2018) m_now_anycov else m_now_cov), year, 2014)
+}
+
+#' Any coverage last year, one series per comparable span of the survey:
+#' hicovly1 1988-2000 (1988-1994 also counting children's Medicaid and
+#' private coverage, 2000 the as-published recodes), hicovly2 2001-2010
+#' (as published; 2001-2004 with the household-wide plan flags), hicovly3
+#' 2000-2014 (revised recodes; 2014 traditional questionnaire), hicovly4
+#' 2014-2018 (2014 redesigned questionnaire), hicovly5 2018 on.
+recode_hicovly1_unicon_march <- function(u_mcaid, u_mcare, u_covhi, u_champ, u_chmc, u_chhi, year) {
+  yr <- unique(year)
+  if (yr < 1988) return(rep(NA_real_, length(year)))
+  if (yr <= 1994) return(as.numeric(any_yes(u_mcaid, u_mcare, u_covhi, u_champ, u_chmc) | u_chhi %in% 1:2))
+  any_yes(u_mcaid, u_mcare, u_covhi, u_champ)
+}
+recode_hicovly1_census_march <- function(m_mcaid, m_mcare, m_cov_hi, m_champ, m_mcaid_orig, m_mcare_orig,
+                                         m_cov_hi_orig, m_champ_orig, year) {
+  yr <- unique(year)
+  if (yr <= 1999) return(any_yes(m_mcaid, m_mcare, m_cov_hi, m_champ))
+  march_window(any_yes(m_mcaid_orig, m_mcare_orig, m_cov_hi_orig, m_champ_orig), year, 2000, 2000)
+}
+recode_hicovly2_census_march <- function(m_mcaid_orig, m_mcare_orig, m_cov_hi_orig, m_champ_orig, m_allempl, m_allpriv, year) {
+  yr <- unique(year)
+  covered <- if (yr <= 2004) {
+    any_yes(m_mcaid_orig, m_mcare_orig, m_cov_hi_orig, m_champ_orig, m_allempl, m_allpriv)
+  } else {
+    any_yes(m_mcaid_orig, m_mcare_orig, m_cov_hi_orig, m_champ_orig)
+  }
+  march_window(covered, year, 2001, 2010)
+}
+recode_hicovly3_census_march <- function(m_mcaid, m_mcare, m_cov_hi, m_champ, m_redesign, year) {
+  covered <- march_window(any_yes(m_mcaid, m_mcare, m_cov_hi, m_champ), year, 2000, 2014)
+  dplyr::if_else(year == 2014 & !m_redesign %in% 0, NA_real_, covered)
+}
+recode_hicovly4_census_march <- function(m_mcaid, m_mcare, m_cov_hi, m_champ, m_redesign, year) {
+  covered <- march_window(any_yes(m_mcaid, m_mcare, m_cov_hi, m_champ), year, 2014, 2018)
+  dplyr::if_else(year == 2014 & !m_redesign %in% 1, NA_real_, covered)
+}
+recode_hicovly5_census_march <- function(m_cov_bridge, m_cov, year) {
+  march_window(yes_no(if (unique(year) == 2018) m_cov_bridge else m_cov), year, 2018)
+}
+
+# Indian Health Service last year: 1995-2000 any "other coverage" type 4
+# flag or type 7 (everyone else 0); then ihsflg
+recode_hiihsly_unicon_march <- function(u_otyp4, u_othstyp1, u_othstyp2, u_othstyp3, u_othstyp4, u_othstyp5, u_othstyp6, year) {
+  yr <- unique(year)
+  if (yr < 1995) return(rep(NA_real_, length(year)))
+  types <- list(u_othstyp1, u_othstyp2, u_othstyp3, u_othstyp4, u_othstyp5)
+  if (yr >= 1996) types <- c(types, list(u_othstyp6))
+  as.numeric(u_otyp4 %in% 1 | Reduce(`|`, lapply(types, function(x) x %in% 7)))
+}
+recode_hiihsly_census_march <- function(m_otyp_4, m_othstyp1, m_othstyp2, m_othstyp3, m_othstyp4, m_othstyp5, m_othstyp6,
+                                        m_ihsflg, year) {
+  if (unique(year) >= 2001) return(yes_no(m_ihsflg))
+  types <- list(m_othstyp1, m_othstyp2, m_othstyp3, m_othstyp4, m_othstyp5, m_othstyp6)
+  as.numeric(m_otyp_4 %in% 1 | Reduce(`|`, lapply(types, function(x) x %in% 7)))
+}
+
+# Medicaid last year from 1980 (1988-1994 also children's Medicaid, chmc)
+recode_himcaidly_unicon_march <- function(u_mcaid, u_chmc, year) {
+  yr <- unique(year)
+  if (yr < 1980) return(rep(NA_real_, length(year)))
+  himcaidly <- yes_no(u_mcaid)
+  if (yr >= 1988 && yr <= 1994) {
+    himcaidly <- stata_replace(himcaidly, u_mcaid == 1 | u_chmc == 1, 1)
+    himcaidly <- stata_replace(himcaidly, u_mcaid == 2 & u_chmc == 2, 0)
+  }
+  himcaidly
+}
+recode_himcaidly_census_march <- function(m_mcaid) yes_no(m_mcaid)
+
+#' Medicare last year from 1980: 1980-1987 missing outside the universe
+#' (hvcare 0); 1995-1997 only where chmc is 0, 1998-2018 ch_mc 0; from 2019
+#' only adults (prpertyp 2-3)
+recode_himcarely_unicon_march <- function(u_mcare, u_hvcare, u_chmc, year) {
+  yr <- unique(year)
+  if (yr < 1980) return(rep(NA_real_, length(year)))
+  himcarely <- yes_no(u_mcare)
+  if (yr <= 1987) return(dplyr::if_else(u_hvcare %in% 0, NA_real_, himcarely))
+  if (yr >= 1995) himcarely <- dplyr::if_else(u_chmc %in% 0, himcarely, NA_real_)
+  himcarely
+}
+recode_himcarely_census_march <- function(m_mcare, m_ch_mc, m_prpertyp, year) {
+  in_universe <- if (unique(year) <= 2018) m_ch_mc %in% 0 else m_prpertyp %in% 2:3
+  dplyr::if_else(in_universe, yes_no(m_mcare), NA_real_)
+}
+
+#' Private coverage last year from 1988: covhi (1988-1994 also children's
+#' private coverage, chhi 1-2), cov_hi from 1998 (1998-1999 also the
+#' household-wide plan flags), priv from 2019
+recode_hiprivly_unicon_march <- function(u_covhi, u_chhi, year) {
+  yr <- unique(year)
+  if (yr < 1988) return(rep(NA_real_, length(year)))
+  hiprivly <- yes_no(u_covhi)
+  if (yr <= 1994) hiprivly <- stata_replace(hiprivly, u_chhi %in% 1:2, 1)
+  hiprivly
+}
+recode_hiprivly_census_march <- function(m_cov_hi, m_allempl, m_allpriv, m_priv, year) {
+  yr <- unique(year)
+  if (yr >= 2019) return(yes_no(m_priv))
+  hiprivly <- yes_no(m_cov_hi)
+  if (yr <= 1999) hiprivly <- stata_replace(hiprivly, m_allempl %in% 1 | m_allpriv %in% 1, 1)
+  hiprivly
+}
+
+#' Other coverage last year from 1980: military/veteran (champ), plus Indian
+#' Health Service from 1995; from 2019 IHS, active-duty, CHAMPVA and VA care
+#' (0 only when all four are no)
+recode_higotherly_unicon_march <- function(u_champ, hiihsly, year) {
+  yr <- unique(year)
+  if (yr < 1980) return(rep(NA_real_, length(year)))
+  if (yr <= 1994) return(yes_no(u_champ))
+  march_other_coverage(u_champ, hiihsly)
+}
+recode_higotherly_census_march <- function(m_champ, hiihsly, m_ihsflg, m_mil, m_champva, m_vacare, year) {
+  if (unique(year) <= 2018) return(march_other_coverage(m_champ, hiihsly))
+  higotherly <- rep(NA_real_, length(year))
+  higotherly <- stata_replace(higotherly, m_ihsflg == 1 | m_mil == 1 | m_champva == 1 | m_vacare == 1, 1)
+  stata_replace(higotherly, m_ihsflg == 2 & m_mil == 2 & m_champva == 2 & m_vacare == 2, 0)
+}
+march_other_coverage <- function(champ, hiihsly) {
+  other <- rep(NA_real_, length(champ))
+  other <- stata_replace(other, champ == 1 | hiihsly == 1, 1)
+  stata_replace(other, champ == 2 & hiihsly == 0, 0)
+}
+
+# own employer group plan: current from 2019 (now_owngrp); last year from
+# 1980 (hiemp), owngrp from 2019
+recode_hiownemp_census_march <- function(m_now_owngrp, year) march_window(yes_no(m_now_owngrp), year, 2019)
+recode_hiownemply_unicon_march <- function(u_hiemp, year) march_window(yes_no(u_hiemp), year, 1980)
+recode_hiownemply_census_march <- function(m_hiemp, m_owngrp, year) yes_no(if (unique(year) <= 2018) m_hiemp else m_owngrp)
+
+# paid some or all of the premium (1-2) or none (3); 1980 and 1995 code it
+# 1 paid, 2 not
+recode_hiownpaid_census_march <- function(m_now_hipaid, year) march_window(march_premium(m_now_hipaid), year, 2019)
+recode_hiownpaidly_unicon_march <- function(u_hipaid, year) {
+  yr <- unique(year)
+  if (yr < 1980) return(rep(NA_real_, length(year)))
+  if (yr %in% c(1980, 1995)) return(yes_no(u_hipaid))
+  march_premium(u_hipaid)
+}
+recode_hiownpaidly_census_march <- function(m_hipaid) march_premium(m_hipaid)
+march_premium <- function(x) dplyr::case_when(x %in% 1:2 ~ 1, x == 3 ~ 0, TRUE ~ NA_real_)
+
+# pension plan at work and inclusion in it, from 1980 (Unicon's inclusion
+# item is pensincl)
+recode_penplan_unicon_march <- function(u_penplan, year) march_window(yes_no(u_penplan), year, 1980)
+recode_penplan_census_march <- function(m_penplan) yes_no(m_penplan)
+recode_penincl_unicon_march <- function(u_pensincl, year) march_window(yes_no(u_pensincl), year, 1980)
+recode_penincl_census_march <- function(m_penincl) yes_no(m_penincl)
+
+# --- housing and family (generate_foodstamps/pubhouse/hhtenure/rentsub/
+# dhhtype/famkind/disability/parent/redesign.do) ---------------------------------
+recode_foodstamps_unicon_march <- function(u_fdstmp, year) march_window(yes_no(u_fdstmp), year, 1980)
+recode_foodstamps_census_march <- function(m_hfoodsp) yes_no(m_hfoodsp)
+recode_pubhouse_unicon_march <- function(u_public, year) march_window(yes_no(u_public), year, 1976)
+recode_pubhouse_census_march <- function(m_hpublic) yes_no(m_hpublic)
+recode_rentsub_unicon_march <- function(u_rensub, year) march_window(yes_no(u_rensub), year, 1976)
+recode_rentsub_census_march <- function(m_hlorent) yes_no(m_hlorent)
+# tenure from 1976 (0 is missing)
+recode_hhtenure_unicon_march <- function(u_tenure, year) march_window(dplyr::if_else(u_tenure == 0, NA_real_, as.numeric(u_tenure)), year, 1976)
+recode_hhtenure_census_march <- function(m_h_tenure) dplyr::if_else(m_h_tenure == 0, NA_real_, as.numeric(m_h_tenure))
+
+# detailed household type from 1976: codes 3-4 combined, higher codes down one
+march_hhtype_detail <- function(x) dplyr::case_when(x < 3 ~ as.numeric(x), x %in% 3:4 ~ 3, x > 4 ~ x - 1, TRUE ~ NA_real_)
+recode_dhhtype_unicon_march <- function(u_hhrel2, year) march_window(march_hhtype_detail(u_hhrel2), year, 1976)
+recode_dhhtype_census_march <- function(m_hhdrel) march_hhtype_detail(m_hhdrel)
+
+# kind of family from 1976: 1 husband-wife, 3 other (2019 on fkindex 1-2 kept)
+recode_famkind_unicon_march <- function(u_famunit, year) {
+  march_window(dplyr::case_when(u_famunit == 1 ~ 1, u_famunit > 1 ~ 3, TRUE ~ NA_real_), year, 1976)
+}
+recode_famkind_census_march <- function(m_fkind, m_fkindex, year) {
+  if (unique(year) <= 2018) return(dplyr::case_when(m_fkind == 1 ~ 1, m_fkind > 1 ~ 3, TRUE ~ NA_real_))
+  dplyr::case_when(m_fkindex < 3 ~ as.numeric(m_fkindex), m_fkindex >= 3 ~ 3, TRUE ~ NA_real_)
+}
+
+# household member with a disability from 1989
+recode_disability_unicon_march <- function(u_hrcpds, year) march_window(yes_no(u_hrcpds), year, 1989)
+recode_disability_census_march <- function(m_hdis_yn) yes_no(m_hdis_yn)
+
+# parents present from 1976 (0 is missing)
+recode_parent_unicon_march <- function(u_prntrc, year) march_window(dplyr::if_else(u_prntrc == 0, NA_real_, as.numeric(u_prntrc)), year, 1976)
+recode_parent_census_march <- function(m_parent) dplyr::if_else(m_parent == 0, NA_real_, as.numeric(m_parent))
+
+# 2014's redesigned (1) and traditional (0) questionnaire samples
+recode_redesign_census_march <- function(m_redesign, year) {
+  dplyr::if_else(year == 2014 & m_redesign %in% 0:1, as.numeric(m_redesign), NA_real_)
+}
+
+# --- official poverty (generate_offpovuniverse/offfaminc/offpovcut/offpov/
+# povlev/povrate.do) ----------------------------------------------------------------
+
+#' In the poverty universe: everyone but unrelated individuals under 14
+#' (15 from 1980): famdesc above 4 (1963-1967) or 5 (1968-1987), then
+#' famtype 5. Missing famdesc counts as above (Stata), missing age doesn't.
+recode_offpovuniverse_unicon_march <- function(u_famdesc, famtype, age, year) {
+  yr <- unique(year)
+  if (yr == 1962) return(rep(NA_real_, length(year)))
+  youngest <- if (yr < 1980) 14 else 15
+  young <- !is.na(age) & age < youngest
+  unrelated <- if (yr >= 1988) famtype %in% 5 else as_stata(u_famdesc) > if (yr <= 1967) 4 else 5
+  as.numeric(!(unrelated & young))
+}
+recode_offpovuniverse_census_march <- function(famtype, age) as.numeric(!(famtype %in% 5 & !is.na(age) & age < 15))
+
+#' Households with a related subfamily (Stata's rsubfam, from 1968):
+#' famsub 1 or more through 1987 (missing counts), famtype 3 after
+march_related <- function(u_famsub, famtype, year) {
+  if (unique(year) <= 1987) as_stata(u_famsub) >= 1 else famtype %in% 3
+}
+march_household <- function(hrhhid, hserial) paste(hrhhid, hserial)
+
+#' Family income for official poverty, from 1968: in households with a
+#' related subfamily, the primary family's (famdesc 2 through 1987, famtype
+#' 1 after) for primary-family and subfamily members (famdesc 2 or 4,
+#' famtype 1 or 3); otherwise each family's own (_faminc, ftotval). Only
+#' within the poverty universe.
+recode_offfaminc_unicon_march <- function(u__faminc, u_famdesc, u_famsub, famtype, offpovuniverse, hrhhid, hserial, year) {
+  yr <- unique(year)
+  if (yr < 1968) return(rep(NA_real_, length(year)))
+  household <- march_household(hrhhid, hserial)
+  rsubfam <- stats::ave(as.numeric(march_related(u_famsub, famtype, year)), household, FUN = max) == 1
+  if (yr <= 1987) {
+    primary <- u_famdesc %in% 2
+    members <- u_famdesc %in% c(2, 4)
+  } else {
+    primary <- famtype %in% 1 & rsubfam
+    members <- famtype %in% c(1, 3)
+  }
+  march_primary_family_value(u__faminc, primary, members, rsubfam, offpovuniverse, household)
+}
+recode_offfaminc_census_march <- function(m_ftotval, famtype, offpovuniverse, hrhhid, hserial, year) {
+  household <- march_household(hrhhid, hserial)
+  rsubfam <- stats::ave(as.numeric(famtype %in% 3), household, FUN = max) == 1
+  march_primary_family_value(m_ftotval, famtype %in% 1 & rsubfam, famtype %in% c(1, 3), rsubfam, offpovuniverse, household)
+}
+
+# the primary family's value for its and its subfamilies' members in
+# households with a related subfamily, else the row's own; poverty universe only
+march_primary_family_value <- function(x, primary, members, rsubfam, offpovuniverse, household) {
+  primary_value <- group_max_where(as.numeric(x), primary, household)
+  value <- dplyr::if_else(offpovuniverse %in% 1 & rsubfam & members, primary_value, NA_real_)
+  dplyr::if_else(offpovuniverse %in% 1 & is.na(value), as.numeric(x), value)
+}
+
+#' Poverty threshold, from 1968: the primary family's for households with a
+#' related subfamily (famtype, even before 1988), otherwise the family's own
+#' (povcut, 99999 missing; fpovcut from 1998)
+recode_offpovcut_unicon_march <- function(u_povcut, u_famsub, famtype, offpovuniverse, hrhhid, hserial, year) {
+  if (unique(year) < 1968) return(rep(NA_real_, length(year)))
+  household <- march_household(hrhhid, hserial)
+  rsubfam <- stats::ave(as.numeric(march_related(u_famsub, famtype, year)), household, FUN = max) == 1
+  povcut <- dplyr::if_else(u_povcut == 99999, NA_real_, as.numeric(u_povcut))
+  march_primary_family_value(povcut, famtype %in% 1 & rsubfam, famtype %in% c(1, 3), rsubfam, offpovuniverse, household)
+}
+recode_offpovcut_census_march <- function(m_fpovcut, famtype, offpovuniverse, hrhhid, hserial) {
+  household <- march_household(hrhhid, hserial)
+  rsubfam <- stats::ave(as.numeric(famtype %in% 3), household, FUN = max) == 1
+  march_primary_family_value(m_fpovcut, famtype %in% 1 & rsubfam, famtype %in% c(1, 3), rsubfam, offpovuniverse, household)
+}
+
+# below the threshold, from 1968, where both are known
+recode_offpov_march <- function(offfaminc, offpovcut, offpovuniverse, year) {
+  known <- year >= 1968 & offpovuniverse %in% 1 & !is.na(offfaminc) & !is.na(offpovcut)
+  dplyr::if_else(known, as.numeric(offfaminc < offpovcut), NA_real_)
+}
+
+#' Ratio of family income to poverty level, as coded in the files: 1968-1975
+#' only below (0) or above (1) poverty (1968-1971 filled from the primary
+#' family in households with a related subfamily; 1972-1975 recomputed for
+#' those households as threshold < income); from 1976 the files' intervals,
+#' with the lowest (1) as 0.
+recode_povlev_unicon_march <- function(u_povlev, u_famsub, famtype, offfaminc, offpovcut, offpovuniverse, hrhhid, hserial, year) {
+  yr <- unique(year)
+  if (yr < 1968) return(rep(NA_real_, length(year)))
+  if (yr >= 1976) return(dplyr::case_when(u_povlev == 1 ~ 0, u_povlev > 1 ~ as.numeric(u_povlev), TRUE ~ NA_real_))
+  household <- march_household(hrhhid, hserial)
+  related <- march_related(u_famsub, famtype, year)
+  povlev <- dplyr::case_when(u_povlev == 1 ~ 0, u_povlev == 2 ~ 1, TRUE ~ NA_real_)
+  if (yr <= 1971) {
+    rsubfam <- stats::ave(as.numeric(related), household, FUN = max) == 1
+    povlev <- dplyr::coalesce(povlev, group_max_where(povlev, famtype %in% 1 & rsubfam, household))
+  } else {
+    povlev <- dplyr::if_else(related, as.numeric(as_stata(offpovcut) < as_stata(offfaminc)), povlev)
+  }
+  dplyr::if_else(offpovuniverse %in% 0, NA_real_, povlev)
+}
+recode_povlev_census_march <- function(m_famlis) dplyr::case_when(m_famlis == 1 ~ 0, m_famlis > 1 ~ as.numeric(m_famlis), TRUE ~ NA_real_)
+
+# below (0) or above (1) poverty, from 1968
+recode_povrate_march <- function(povlev, year) {
+  if (unique(year) < 1976) return(march_window(povlev, year, 1968))
+  dplyr::case_when(povlev == 0 ~ 0, povlev > 0 ~ 1, TRUE ~ NA_real_)
+}
+
+# --- Supplemental Poverty Measure (generate_spm*.do), from 2010 ------------------
+# the SPM unit's items: spmu_ names through 2018, spm_ from 2019
+march_spm <- function(old, new, year) {
+  yr <- unique(year)
+  if (yr < 2010) return(rep(NA_real_, length(year)))
+  as.numeric(if (yr <= 2018) old else new)
+}
+recode_spmpov_census_march <- function(m_spmu_poor, m_spm_poor, year) march_spm(m_spmu_poor, m_spm_poor, year)
+recode_spmpovcut_census_march <- function(m_spmu_povthreshold, m_spm_povthreshold, year) march_spm(m_spmu_povthreshold, m_spm_povthreshold, year)
+recode_spmresources_census_march <- function(m_spmu_resources, m_spm_resources, year) march_spm(m_spmu_resources, m_spm_resources, year)
+recode_spmeitc_census_march <- function(m_spmu_eitc, m_spm_eitc, year) march_spm(m_spmu_eitc, m_spm_eitc, year)
+recode_spmfedtax_census_march <- function(m_spmu_fedtax, m_spm_fedtax, year) march_spm(m_spmu_fedtax, m_spm_fedtax, year)
+recode_spmstatetax_census_march <- function(m_spmu_sttax, m_spm_sttax, year) march_spm(m_spmu_sttax, m_spm_sttax, year)
+recode_spmschlunch_census_march <- function(m_spmu_schlunch, m_spm_schlunch, year) march_spm(m_spmu_schlunch, m_spm_schlunch, year)
+recode_spmsnap_census_march <- function(m_spmu_snapsub, m_spm_snapsub, year) march_spm(m_spmu_snapsub, m_spm_snapsub, year)
+recode_spmwic_census_march <- function(m_spmu_wicval, m_spm_wicval, year) march_spm(m_spmu_wicval, m_spm_wicval, year)
+recode_spmmortgage_census_march <- function(m_spmu_tenmortstatus, m_spm_tenmortstatus, year) march_spm(m_spmu_tenmortstatus, m_spm_tenmortstatus, year)
+# SPM unit weight, in hundredths
+recode_spmwgt_census_march <- function(m_spmu_weight, m_spm_weight, year) march_spm(m_spmu_weight, m_spm_weight, year) / 100
+# family type: 2010-2013 codes 2 and 3 swapped onto the 2014 codes (4 is unused)
+recode_spmfamtype_census_march <- function(m_spmu_newfam, m_spm_famtype, year) {
+  yr <- unique(year)
+  if (yr >= 2010 && yr <= 2013) return(c(1, 4, 3, NA, 5)[match(m_spmu_newfam, 1:5)])
+  march_spm(m_spmu_newfam, m_spm_famtype, year)
+}

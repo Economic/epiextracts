@@ -24,15 +24,21 @@ stata_storage_type <- function(x, integer = FALSE) {
   if (is.character(x)) return(paste0("str", max(1L, nchar(x, type = "bytes"), na.rm = TRUE)))
   v <- x[!is.na(x)]
   if (length(v) == 0) return("byte")
-  if (any(v != round(v))) return("float")
+  # integer-created variables kept double (see store_values()) stay double
+  if (any(v != round(v))) return(if (integer && needs_double(v)) "double" else "float")
   if (min(v) >= -127 && max(v) <= 100) return("byte")
   if (min(v) >= -32767 && max(v) <= 32740) return("int")
   if (integer && min(v) >= -2147483647 && max(v) <= 2147483620) return("long")
   # whole numbers a float holds exactly (|x| <= 2^24) stay float
   if (max(abs(v)) <= 2^24) return("float")
   if (min(v) >= -2147483647 && max(v) <= 2147483620) return("long")
-  "double"
+  # beyond a long: an integer-created variable is promoted to double; one
+  # created as float stays float (e.g. March personid, peridnum's digits)
+  if (integer) "double" else "float"
 }
+
+# TRUE when a float would change some of the (non-missing) values
+needs_double <- function(v) any(float_round(v) != v)
 
 #' Values as a float stores them (single precision), as Stata's float
 #' variables hold them. Missing values stay missing.

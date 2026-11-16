@@ -63,6 +63,14 @@ not listed here matches.
     sample (1996, 2000, 2006, 2011, 2014), none in the others. R uses that
     list of years (`march_hoursuorg_years`); a new year is missing. The
     intended rule is a per-row qualifier.
+  - Storage of the 2011 SPM amounts: `generate_spm*.do` create the columns
+    as `byte`, and `replace` promotes them as it meets values in row
+    order: a large whole number first gives `long`, then `double` once a
+    value with cents arrives; a value with cents first gives `float`
+    (confirmed in Stata 14). The row order follows the geocode merge's
+    unstable sort, so `spmresources`/`spmfedtax` are double in 2011 and
+    float in the other years. R stores the published years' doubles from a
+    list (`double_storage` in R/output.R); every other year is float.
   - `statecensus` in 1998–2000 is Census's `hg_st60` renamed: it is the
     first column and carries full state names as value labels
     (`value_label_overrides`, `statecensus_first_years` in R/registry.R).

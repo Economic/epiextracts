@@ -145,4 +145,41 @@ test_that("March income and annual work rules", {
   # integer-created variables beyond a long stay full precision; others are stored as float
   expect_equal(store_values(c(9451204315, 1), integer = TRUE), c(9451204315, 1))
   expect_false(store_values(9451204315) == 9451204315)
+  # cents stay float unless the column is listed as stored double (March 2011 SPM)
+  expect_false(store_values(c(0.1, 1.5), integer = TRUE)[1] == 0.1)
+  expect_equal(store_values(c(0.1, 1.5), keep_double = TRUE), c(0.1, 1.5))
+  expect_equal(stata_storage_type(c(0.1, 1.5), integer = TRUE), "double")
+  expect_equal(stata_storage_type(float_round(c(0.1, 1.5)), integer = TRUE), "float")
+  # whole numbers beyond a long: double only for integer-created variables
+  expect_equal(stata_storage_type(c(1, 9451204315), integer = TRUE), "double")
+  expect_equal(stata_storage_type(c(1, 9451204315)), "float")
+})
+
+test_that("March health insurance, housing and poverty rules", {
+  # any coverage: a logical OR, missing items count as not covered
+  expect_equal(recode_hicovly1_unicon_march(c(1, NA, 2), NA, NA, NA, c(NA, NA, 2), c(NA, NA, 1), rep(1990, 3)), c(1, 0, 1))
+  expect_equal(recode_hicovly1_unicon_march(1, NA, NA, NA, NA, NA, 1985), NA_real_)
+  # 2014: traditional questionnaire in hicovly3, redesigned in hicovly4
+  expect_equal(recode_hicovly3_census_march(c(1, 1), NA, NA, NA, c(0, 1), c(2014, 2014)), c(1, NA))
+  expect_equal(recode_hicovly4_census_march(c(1, 1), NA, NA, NA, c(0, 1), c(2014, 2014)), c(NA, 1))
+  # other coverage from 1995 adds Indian Health Service
+  expect_equal(recode_higotherly_unicon_march(c(2, 2, 1), c(0, 1, 0), rep(1996, 3)), c(0, 1, 1))
+  # Medicaid 1988-1994 also counts children's Medicaid
+  expect_equal(recode_himcaidly_unicon_march(c(2, 2), c(1, 2), c(1990, 1990)), c(1, 0))
+  # premium paid: 1980 and 1995 code it 1/2, other years 1-2/3
+  expect_equal(recode_hiownpaidly_unicon_march(c(1, 2), c(1995, 1995)), c(1, 0))
+  expect_equal(recode_hiownpaidly_unicon_march(c(2, 3), c(1996, 1996)), c(1, 0))
+  # poverty universe: missing famdesc counts as above the cutoff, missing age doesn't
+  expect_equal(recode_offpovuniverse_unicon_march(c(6, NA, 6), NA, c(10, 10, NA), rep(1970, 3)), c(0, 0, 1))
+  # households with a related subfamily: primary family's income for its and the subfamily's members
+  d <- tibble::tibble(x = c(500, 100, 300), famtype = c(1, 3, 5), univ = 1, h = "a", s = 1)
+  expect_equal(recode_offfaminc_census_march(d$x, d$famtype, d$univ, d$h, d$s, rep(2000, 3)), c(500, 500, 300))
+  expect_equal(recode_offpov_march(c(100, 200, NA), c(150, 150, 150), c(1, 1, 1), rep(2000, 3)), c(1, 0, NA))
+  # povlev 1972-1975: recomputed as threshold < income in related-subfamily households
+  expect_equal(recode_povlev_unicon_march(c(1, 1), c(1, 0), NA, c(200, 200), c(100, 100), c(1, 1), c("a", "b"), c(1, 2), c(1973, 1973)),
+               c(1, 0))
+  # SPM family type 2010-2013 onto the 2014 codes
+  expect_equal(recode_spmfamtype_census_march(1:5, NA, rep(2012, 5)), c(1, 4, 3, NA, 5))
+  expect_equal(recode_spmwgt_census_march(NA, 12345, 2020), 123.45)
+  expect_equal(march_hhtype_detail(c(2, 3, 4, 5)), c(2, 3, 3, 4))
 })
