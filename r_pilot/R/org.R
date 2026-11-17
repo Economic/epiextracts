@@ -95,8 +95,14 @@ build_extract_year <- function(basic_year, trailing_window, raw_files, registry,
     window <- recode_basic_year(raw_files, registry, recode_functions, context, source = "org")
   }
   if (sample == "org") window <- filter_org_universe(window)
-  window |>
+  has_window <- nrow(trailing_window) > 0
+  rm(basic_year, trailing_window)
+  out <- window |>
     run_stage(registry, recode_functions, "wages", context, samples = c("basic", "org")) |>
-    dplyr::filter(year == yr) |>
+    # narrow to the export columns first, so any row filter copies less
     dplyr::select(dplyr::all_of(export_columns(registry, sample, yr)))
+  # only a partial year carries other years' rows; a full year's filter would
+  # just copy the whole table (enough to push 1982 past the memory cap)
+  if (has_window) out <- dplyr::filter(out, year == yr)
+  out
 }
