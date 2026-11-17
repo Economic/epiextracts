@@ -90,7 +90,9 @@ recode_trailing_window <- function(spec, raw_files, registry, recode_functions, 
 #' there is no ORG, and the universe filter leaves an empty table.
 build_extract_year <- function(basic_year, trailing_window, raw_files, registry, recode_functions, context, sample) {
   yr <- unique(basic_year$year)
-  window <- dplyr::bind_rows(trailing_window, basic_year)
+  # stack the trailing window only for a partial year: bind_rows() copies
+  # every column even when one side is empty
+  window <- if (nrow(trailing_window) > 0) dplyr::bind_rows(trailing_window, basic_year) else basic_year
   if (sample == "org" && any(is_org_file(raw_files))) {
     window <- recode_basic_year(raw_files, registry, recode_functions, context, source = "org")
   }
