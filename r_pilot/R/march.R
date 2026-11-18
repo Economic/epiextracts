@@ -638,19 +638,22 @@ recode_hourslwt_unicon_march <- function(u_hours, year) {
 recode_hourslwt_census_march <- function(m_a_hrs1) nonnegative(m_a_hrs1)
 
 #' usual hours at the earnings job: ernush from 1979, a_uslhrs from 1998.
-#' From 1995 Stata's `if ernel == 1 {` (prerelg from 1998) reads only the
-#' first record, after generate_statefips.do's merge has sorted by state with
-#' ties in no fixed order: every row gets the hours when that record is in
-#' the earnings sample, none otherwise. Reproduced with the years it happened
-#' (march_hoursuorg_years, from the published files); a later year is missing.
-march_hoursuorg_years <- c(1996, 2000, 2006, 2011, 2014)
-recode_hoursuorg_unicon_march <- function(u_ernush, year) {
+#' From 1995 only for the earnings sample (ernel == 1, prerelg from 1998),
+#' row by row. Deliberate fix: Stata's `if ernel == 1 {` is a block `if`
+#' that reads only the first record, which the geocode merge's unstable sort
+#' picks at random, so Stata fills all rows or none, in different years from
+#' build to build (DEVIATIONS.md; parity_exceptions.csv).
+recode_hoursuorg_unicon_march <- function(u_ernush, u_ernel, year) {
   yr <- unique(year)
-  if (yr < 1979 || (yr >= 1995 && !yr %in% march_hoursuorg_years)) return(rep(NA_real_, length(year)))
-  nonnegative(u_ernush)
+  if (yr < 1979) return(rep(NA_real_, length(year)))
+  hours <- nonnegative(u_ernush)
+  # 1979-1994: everyone's ernush; from 1995: the earnings sample only
+  if (yr >= 1995) hours[!u_ernel %in% 1] <- NA_real_
+  hours
 }
-recode_hoursuorg_census_march <- function(m_a_uslhrs, year) {
-  dplyr::if_else(year %in% march_hoursuorg_years, nonnegative(m_a_uslhrs), NA_real_)
+recode_hoursuorg_census_march <- function(m_a_uslhrs, m_prerelg) {
+  # the earnings sample only (prerelg == 1), row by row
+  dplyr::if_else(m_prerelg %in% 1, nonnegative(m_a_uslhrs), NA_real_)
 }
 
 # hours vary (-4) from 1994; any other value, missing included, is 0

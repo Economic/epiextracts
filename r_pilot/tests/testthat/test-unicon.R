@@ -96,11 +96,11 @@ test_that("March rules for the shared variables", {
   # unguarded comparisons treat missing as larger than any number
   expect_equal(recode_wbo_only_census_march(c(1, 4, NA), NA, rep(2000, 3)), c(1, 3, 3))
   expect_equal(march_hours_vary(c(-4, 40, NA, -1)), c(1, 0, 0, NA))
-  # hoursuorg from 1995 only in the years Stata's first record was in the earnings sample
-  expect_equal(recode_hoursuorg_unicon_march(c(40, 40), c(1994, 1994)), c(40, 40))
-  expect_equal(recode_hoursuorg_unicon_march(40, 1995), NA_real_)
-  expect_equal(recode_hoursuorg_census_march(c(40, -4), c(2011, 2011)), c(40, NA))
-  expect_equal(recode_hoursuorg_census_march(40, 2012), NA_real_)
+  # hoursuorg: everyone's hours to 1994, from 1995 the earnings sample row by row
+  expect_equal(recode_hoursuorg_unicon_march(c(40, 40), c(0, NA), c(1994, 1994)), c(40, 40))
+  expect_equal(recode_hoursuorg_unicon_march(c(40, 35, 30), c(1, 0, NA), rep(1995, 3)), c(40, NA, NA))
+  expect_equal(recode_hoursuorg_unicon_march(40, 1, 1978), NA_real_)
+  expect_equal(recode_hoursuorg_census_march(c(40, -4, 35, 30), c(1, 1, 0, NA)), c(40, NA, NA, NA))
   # educ: 1962 grdcom 6 = completed, 7 = not; 1968-1987 grdhi 1-12 first
   expect_equal(recode_educ_unicon_march(u__grdhi = c(12, 12, 18), u_grdhi = NA, u_grdcom = c(6, 7, 0),
                                         u_grdatn = NA, year = rep(1962, 3)), c(2, 1, 5))
