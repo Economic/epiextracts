@@ -28,7 +28,7 @@ read_pipeline_config <- function(config_file) {
 # Settings only one sample uses; the others' targets never see them
 sample_settings <- list(
   basic = list(top = c("first_year", "skip_months", "reweight_years"),
-               paths = c("raw_ascii", "unicon_basic", "unicon_org", "dictionaries")),
+               paths = c("raw_ascii", "unicon_basic", "unicon_org")),
   may = list(top = "may_years", paths = "unicon_may"),
   march = list(top = "march_first_year", paths = c("unicon_march", "census_march"))
 )

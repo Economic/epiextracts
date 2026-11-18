@@ -20,10 +20,11 @@ paths:
   unicon_basic: /data/cps/basic/unicon
   unicon_org: /data/cps/org/unicon
   unicon_may: /data/cps/may/unicon
-  # March: Unicon .dta 1962-1997; Census 1998+ as process_rawmarch.ado's Stata output
+  # March: Unicon .dta 1962-1997; Census raw ASEC files from 1998 (R/asec.R)
   unicon_march: /data/cps/march/unicon
-  census_march: /data/cps/march/census/stata
+  census_march: /data/cps/march/census/raw
   reference: /data/cps
+  # NBER dictionaries: Basic months and March 1998-2018
   dictionaries: code/dictionaries
   suppdata: suppdata
   cache: r_pilot/cache

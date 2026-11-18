@@ -28,7 +28,7 @@
 #   unicon_basic  Unicon Basic monthly files, 1976-1993 (R/unicon.R)
 #   unicon_may    Unicon May supplement files, 1973-1981 (R/may.R)
 #   unicon_march  Unicon March (ASEC) files, 1962-1997 (R/march.R)
-#   census_march  Census March (ASEC) files from 1998, as Stata output (R/march.R)
+#   census_march  Census March (ASEC) files from 1998, parsed from the raw files (R/asec.R, R/march.R)
 # Each table comes wholly from one source and runs that source's functions;
 # the same function under two sources means one rule for both. Every
 # variable needs a function for every source (unicon_missing when there is

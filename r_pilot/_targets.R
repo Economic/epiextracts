@@ -258,16 +258,16 @@ tar_assign({
   #########
   # MARCH #
   #########
-  # March (ASEC), 1962 to latestmarch: one input file per year (2014: two
-  # samples), sources unicon_march/census_march, no wage stage
+  # March (ASEC), 1962 to latestmarch: Unicon .dta to 1997, Census raw files
+  # from 1998 (R/asec.R), sources unicon_march/census_march, no wage stage
   march_years = seq(march_config$march_first_year, latest_march) |>
     tar_target(format = "rds")
 
   march_zips = march_zip_paths(march_years, march_config) |>
     tar_target(pattern = map(march_years), format = "file")
 
-  march_raw = cache_march_year(march_zips, march_config) |>
-    tar_target(pattern = map(march_zips), format = "file")
+  march_raw = cache_march_year(march_years, march_zips, march_config) |>
+    tar_target(pattern = map(march_years, march_zips), format = "file")
 
   march_extract = build_march_year(march_raw, registry, recode_functions, recode_context) |>
     tar_target(pattern = map(march_raw))

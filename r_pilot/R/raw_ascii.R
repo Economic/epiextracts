@@ -209,53 +209,47 @@ cache_may_year <- function(zip, config) {
 
 # --- March (ASEC) ------------------------------------------------------------
 # Unicon .dta for 1962-1997 (format 105, read with foreign; 1988 is the
-# bridge file "1988b"), and from 1998 process_rawmarch.ado's Stata output
-# (2001 is the expanded SCHIP file; 2014 has the redesigned and traditional
-# samples, combined with a redesign flag as create_extracts.ado does).
+# bridge file "1988b"), and from 1998 Census's raw ASEC files, parsed in
+# R/asec.R as process_rawmarch.ado did (2001 is the expanded SCHIP file; 2014
+# has the redesigned and traditional samples, combined with a redesign flag
+# as create_extracts.ado does).
 # Census March columns are prefixed m_, Unicon ones u_.
 
 census_march_first_year <- 1998
 
-#' March input files for one year (file targets).
+#' March input files for one year (file targets): the Unicon .dta, or every
+#' raw Census file and dictionary the year reads (census_march_files()).
 march_zip_paths <- function(year, config) {
   if (year < census_march_first_year) {
     return(file.path(config$paths$unicon_march, sprintf("unicon_march_%d%s.dta.zip", year, if (year == 1988) "b" else "")))
   }
-  names <- if (year == 2001) "cpsmarch_2001_schip" else if (year == 2014) c("cpsmarch_2014", "cpsmarch_2014_traditional") else sprintf("cpsmarch_%d", year)
-  file.path(config$paths$census_march, paste0(names, ".dta.zip"))
+  census_march_files(year, config)
 }
 
-#' One March input file as a plain table with prefixed columns.
+#' One Unicon March file as a plain table, columns prefixed u_.
 read_march_file <- function(zip) {
   exdir <- tempfile()
   dir.create(exdir)
   on.exit(unlink(exdir, recursive = TRUE))
   path <- utils::unzip(zip, exdir = exdir)
-  if (startsWith(basename(zip), "unicon_")) {
-    data <- foreign::read.dta(path, convert.factors = FALSE, convert.underscore = FALSE)
-    attributes(data)[setdiff(names(attributes(data)), c("names", "row.names", "class"))] <- NULL
-    return(tibble::as_tibble(rlang::set_names(data, paste0("u_", names(data)))))
-  }
-  data <- haven::read_dta(path) |>
-    haven::zap_labels() |>
-    haven::zap_formats() |>
-    haven::zap_label()
-  rlang::set_names(data, paste0("m_", names(data)))
+  data <- foreign::read.dta(path, convert.factors = FALSE, convert.underscore = FALSE)
+  attributes(data)[setdiff(names(attributes(data)), c("names", "row.names", "class"))] <- NULL
+  tibble::as_tibble(rlang::set_names(data, paste0("u_", names(data))))
 }
 
 #' Cache one March year as march_YYYY_03.parquet (March of its year, as Stata
-#' dates it), in file order. 2014's two samples are stacked, redesigned first,
-#' with m_redesign 1/0.
-cache_march_year <- function(zips, config) {
+#' dates it). Unicon years from their .dta; Census years parsed from the raw
+#' files (R/asec.R), columns prefixed m_. `files` are the year's inputs, so
+#' the target re-runs when any of them changes.
+cache_march_year <- function(year, files, config) {
   out_dir <- file.path(config$paths$cache, "raw")
   fs::dir_create(out_dir)
-  year <- as.integer(sub("^.*_([0-9]{4})[a-z]?(_[a-z]+)?\\.dta\\.zip$", "\\1", basename(zips[1])))
-  data <- purrr::map(zips, ~ {
-    d <- read_march_file(.x)
-    if (length(zips) > 1) d$m_redesign <- as.numeric(!grepl("_traditional", basename(.x)))
-    d
-  }) |>
-    dplyr::bind_rows()
+  data <- if (year < census_march_first_year) {
+    read_march_file(files)
+  } else {
+    d <- parse_census_march_year(year, config)
+    rlang::set_names(d, paste0("m_", names(d)))
+  }
   out_file <- file.path(out_dir, sprintf("march_%d_03.parquet", year))
   arrow::write_parquet(data, out_file)
   out_file
