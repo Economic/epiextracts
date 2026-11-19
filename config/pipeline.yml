@@ -46,3 +46,5 @@ worker_tasks_max: 1
 # `config`, so pointing it elsewhere (e.g. r_pilot/scratch/ for a simulated
 # release) only rewrites the files
 output_dir: r_pilot/output
+# where tar_make() writes the docs metadata the Quarto site reads (website/)
+docs_dir: website/data/metadata

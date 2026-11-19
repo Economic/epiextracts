@@ -14,9 +14,9 @@ read_pipeline_config <- function(config_file) {
   config <- yaml::read_yaml(config_file)
 
   # worker settings only shape how targets run, not what they compute, and
-  # the output folder only where files go; keep them out of the config
+  # the output folders only where files go; keep them out of the config
   # targets depend on (see read_worker_settings(), read_output_dir())
-  config[c(worker_setting_names, "output_dir")] <- NULL
+  config[c(worker_setting_names, "output_dir", "docs_dir")] <- NULL
 
   # absolute paths stay as they are; relative ones hang off the repo root
   config$paths <- purrr::map(config$paths, ~ if (startsWith(.x, "/")) .x else file.path(repo_root, .x))
@@ -102,10 +102,11 @@ data_label <- function(sample, version) {
 worker_setting_names <- c("workers", "worker_memory_gb", "worker_tasks_max")
 
 #' Where tar_make() writes the release files (output_dir in
-#' config/pipeline.yml), resolved against the repo root. Read apart from
-#' read_pipeline_config(), so changing it only rewrites the files.
-read_output_dir <- function(config_file) {
-  dir <- yaml::read_yaml(config_file)$output_dir
+#' config/pipeline.yml) or the docs metadata (docs_dir), resolved against
+#' the repo root. Read apart from read_pipeline_config(), so changing it only
+#' rewrites the files.
+read_output_dir <- function(config_file, key = "output_dir") {
+  dir <- yaml::read_yaml(config_file)[[key]]
   if (startsWith(dir, "/")) dir else file.path(dirname(dirname(normalizePath(config_file))), dir)
 }
 

@@ -1,0 +1,111 @@
+# Docs metadata for the Quarto site (website/): every exported variable's
+# label, group, value labels, notes and availability per sample, written as
+# small CSV files the site reads. Availability is computed from the extracts
+# (first/last month each variable has data), replacing the hand-typed
+# columns of code/docs/variables_groups.csv.
+
+#' The months each variable has data in one extract year: one row per
+#' variable and month present in the data, available = any non-missing value
+#' (empty strings count as missing). Months absent from the data (e.g.
+#' 2025m10) have no rows, so they never break a span.
+availability_year <- function(extract, sample) {
+  if (nrow(extract) == 0) return(tibble::tibble(sample = character(), year = integer(), month = integer(),
+                                                variable = character(), available = logical()))
+  vars <- setdiff(names(extract), c("year", "month"))
+  extract |>
+    dplyr::summarise(dplyr::across(dplyr::all_of(vars), ~ any(!is.na(.x) & (!is.character(.x) | .x != ""))),
+                     .by = c(year, month)) |>
+    tidyr_free_longer(vars) |>
+    dplyr::mutate(sample = sample, year = as.integer(year), month = as.integer(month), .before = 1)
+}
+
+#' A wide year-month table to long (variable, available), without tidyr.
+tidyr_free_longer <- function(wide, vars) {
+  purrr::map(vars, ~ tibble::tibble(year = wide$year, month = wide$month, variable = .x, available = wide[[.x]])) |>
+    dplyr::bind_rows()
+}
+
+#' Availability as text, in variables_groups.csv's style: spans of
+#' consecutive data months with data, joined by ", ". A span starting with
+#' its year's first data month shows the year, otherwise year-m-month; one
+#' ending at the last data month shows "present"; one covering every data
+#' month is "All years". March and May show years only. "" = never.
+availability_text <- function(months_with_data, available) {
+  ym <- months_with_data$year * 12L + months_with_data$month - 1L
+  ord <- order(ym)
+  ym <- ym[ord]
+  available <- available[ord]
+  if (!any(available)) return("")
+  if (all(available)) return("All years")
+  # runs of available months over the data months, in order
+  runs <- rle(available)
+  ends <- cumsum(runs$lengths)
+  starts <- ends - runs$lengths + 1L
+  keep <- runs$values
+  year_of <- ym %/% 12L
+  label_start <- function(i) {
+    first_of_year <- i == 1L || year_of[i - 1L] != year_of[i]
+    if (first_of_year) as.character(year_of[i]) else sprintf("%dm%d", year_of[i], ym[i] %% 12L + 1L)
+  }
+  label_end <- function(i) {
+    if (i == length(ym)) return("present")
+    last_of_year <- year_of[i + 1L] != year_of[i]
+    if (last_of_year) as.character(year_of[i]) else sprintf("%dm%d", year_of[i], ym[i] %% 12L + 1L)
+  }
+  purrr::map2_chr(starts[keep], ends[keep], function(s, e) {
+    a <- label_start(s)
+    b <- label_end(e)
+    if (a == b) a else paste(a, "-", b)
+  }) |>
+    paste(collapse = ", ")
+}
+
+#' Availability per variable and sample, from the per-year tables.
+availability_summary <- function(availability) {
+  availability |>
+    dplyr::summarise(text = availability_text(dplyr::pick(year, month), available), .by = c(sample, variable))
+}
+
+#' One row per exported variable: label, docs group, and availability per
+#' sample (basic, march, may, org), the columns variables_groups.csv had.
+#' Groups still come from variables_groups.csv (its `group` column) until
+#' they move into the registry.
+build_docs_variables <- function(registry, availability, groups_file) {
+  groups <- readr::read_csv(groups_file, col_types = readr::cols(.default = "c")) |>
+    dplyr::select(variable = varname, group)
+  wide <- availability_summary(availability) |>
+    dplyr::mutate(sample = factor(sample, levels = c("basic", "march", "may", "org"))) |>
+    dplyr::arrange(sample) |>
+    tidyr_free_wider()
+  registry |>
+    dplyr::filter(export) |>
+    dplyr::select(variable, label) |>
+    dplyr::left_join(groups, by = "variable") |>
+    dplyr::left_join(wide, by = "variable") |>
+    dplyr::mutate(dplyr::across(c(basic, march, may, org), ~ dplyr::coalesce(.x, ""))) |>
+    dplyr::arrange(variable)
+}
+
+#' sample/variable/text to one column per sample, without tidyr.
+tidyr_free_wider <- function(long) {
+  samples <- c("basic", "march", "may", "org")
+  out <- tibble::tibble(variable = sort(unique(long$variable)))
+  for (s in samples) {
+    rows <- long[long$sample == s, ]
+    out[[s]] <- rows$text[match(out$variable, rows$variable)]
+  }
+  out
+}
+
+#' Write the docs metadata files the site reads (format = "file" target):
+#' variables.csv (label, group, availability per sample), value_labels.csv
+#' (variable, value, label) and notes.csv (sample basic/march, variable,
+#' note, text) for the exported variables.
+write_docs_metadata <- function(variables, value_labels, notes, docs_dir) {
+  fs::dir_create(docs_dir)
+  files <- file.path(docs_dir, c("variables.csv", "value_labels.csv", "notes.csv"))
+  readr::write_csv(variables, files[1], na = "")
+  readr::write_csv(dplyr::filter(value_labels, variable %in% variables$variable), files[2], na = "")
+  readr::write_csv(dplyr::filter(notes, variable %in% variables$variable), files[3], na = "")
+  files
+}

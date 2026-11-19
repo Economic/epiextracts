@@ -16,6 +16,7 @@ release_month <- read_release_month("../config/release.yml")
 latest_march <- read_latest_march("../config/release.yml")
 worker_settings <- read_worker_settings(pipeline_config_file)
 output_dir <- read_output_dir(pipeline_config_file)
+docs_dir <- read_output_dir(pipeline_config_file, "docs_dir")
 
 # variable registry: what to compute and export (see R/registry.R)
 registry <- read_registry("variables.csv")
@@ -296,4 +297,34 @@ tar_assign({
   parity_march_metadata = compare_metadata_year(reference_march_meta, registry, value_labels, "march",
                                                 march_years, data_label("march", release_version)) |>
     tar_target(pattern = map(reference_march_meta, march_years))
+
+  ########
+  # DOCS #
+  ########
+  # metadata for the Quarto site (website/, R/docs.R): availability computed
+  # from the extracts one year at a time, so a release recomputes only the
+  # latest year; the site renders separately (make docs)
+  docs_groups_file = "../code/docs/variables_groups.csv" |>
+    tar_file()
+
+  docs_availability_basic = availability_year(basic_extract, "basic") |>
+    tar_target(pattern = map(basic_extract))
+
+  docs_availability_org = availability_year(org_extract, "org") |>
+    tar_target(pattern = map(org_extract))
+
+  docs_availability_may = availability_year(may_extract, "may") |>
+    tar_target(pattern = map(may_extract))
+
+  docs_availability_march = availability_year(march_extract, "march") |>
+    tar_target(pattern = map(march_extract))
+
+  docs_variables = build_docs_variables(registry,
+                                        dplyr::bind_rows(docs_availability_basic, docs_availability_org,
+                                                         docs_availability_may, docs_availability_march),
+                                        docs_groups_file) |>
+    tar_target()
+
+  docs_metadata = write_docs_metadata(docs_variables, value_labels, variable_notes, docs_dir) |>
+    tar_target(format = "file")
 })

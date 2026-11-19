@@ -1,0 +1,49 @@
+# Docs metadata (R/docs.R): availability computed from the extracts
+
+# data months from first to last (inclusive), minus any skipped months
+months_between <- function(from, to, skip = character()) {
+  ym <- seq(from[1] * 12 + from[2] - 1, to[1] * 12 + to[2] - 1)
+  d <- tibble::tibble(year = ym %/% 12, month = ym %% 12 + 1)
+  d[!paste0(d$year, "m", d$month) %in% skip, ]
+}
+
+test_that("availability reads like variables_groups.csv", {
+  m <- months_between(c(1979, 1), c(2026, 10))
+  ym <- m$year * 12 + m$month
+  at <- function(y, mo) y * 12 + mo
+  expect_equal(availability_text(m, rep(TRUE, nrow(m))), "All years")
+  expect_equal(availability_text(m, rep(FALSE, nrow(m))), "")
+  # a later start: whole years show the year, mid-year starts the month
+  expect_equal(availability_text(m, ym >= at(1989, 1)), "1989 - present")
+  expect_equal(availability_text(m, ym >= at(2022, 10)), "2022m10 - present")
+  # a gap, as for the ORG earnings variables
+  expect_equal(availability_text(m, ym <= at(1993, 12) | ym >= at(1995, 9)), "1979 - 1993, 1995m9 - present")
+  # ending mid-year, and a single year
+  expect_equal(availability_text(m, ym >= at(2003, 1) & ym <= at(2012, 1)), "2003 - 2012m1")
+  expect_equal(availability_text(m, ym >= at(1989, 1) & ym <= at(1989, 12)), "1989")
+})
+
+test_that("months without data never break a span", {
+  # October 2025 was not collected: a variable available around it is one span
+  m <- months_between(c(2024, 1), c(2026, 10), skip = "2025m10")
+  expect_equal(availability_text(m, rep(TRUE, nrow(m))), "All years")
+  ym <- m$year * 12 + m$month
+  expect_equal(availability_text(m, ym >= 2025 * 12 + 11), "2025m11 - present")
+})
+
+test_that("March and May show years only", {
+  m <- tibble::tibble(year = 1962:2026, month = 3)
+  expect_equal(availability_text(m, m$year >= 1971), "1971 - present")
+  expect_equal(availability_text(m, m$year != 2012 & m$year >= 2003), "2003 - 2011, 2013 - present")
+  may <- tibble::tibble(year = 1973:1981, month = 5)
+  expect_equal(availability_text(may, may$year <= 1979), "1973 - 1979")
+})
+
+test_that("availability per year treats empty strings as missing", {
+  x <- tibble::tibble(year = 2020, month = c(1, 1, 2), a = c(NA, 1, NA), s = c("", "x", ""))
+  a <- availability_year(x, "basic")
+  expect_equal(a$available[a$variable == "a"], c(TRUE, FALSE))
+  expect_equal(a$available[a$variable == "s"], c(TRUE, FALSE))
+  expect_equal(unique(a$sample), "basic")
+  expect_equal(nrow(availability_year(x[0, ], "org")), 0)
+})
