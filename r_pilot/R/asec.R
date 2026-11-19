@@ -33,7 +33,15 @@ asec_carry_lists <- function(do_path) {
     pat <- sprintf("^\\s*replace\\s+(\\S+)\\s*=\\s*\\S+\\[_n-1\\]\\s+if\\s+%s\\s*$", condition)
     tolower(stringr::str_match(lines, pat)[, 2]) |> stats::na.omit() |> as.character()
   }
-  list(household = carried("hrecord>1"), family = carried("precord==3"))
+  lists <- list(household = carried("hrecord>1"), family = carried("precord==3"))
+  # an empty list means the do file is written differently (e.g. `hrecord > 1`):
+  # those fields would silently be read from person lines, so stop instead
+  empty <- names(lists)[lengths(lists) == 0]
+  if (length(empty) > 0) {
+    stop(sprintf("%s: no %s fields found (expected `replace v = v[_n-1] if hrecord>1` / `if precord==3` lines)",
+                 basename(do_path), paste(empty, collapse = " or ")))
+  }
+  lists
 }
 
 #' Read some lines with a dictionary: numerics scaled by their implied

@@ -46,6 +46,26 @@ test_that("persons get their household and family lines' fields, as the NBER do 
   expect_true(all(d$hrecord == 1))
 })
 
+test_that("a do file without household or family lists stops the parse", {
+  do <- withr::local_tempfile(fileext = ".do")
+  # written with spaces around >: the household list would come back empty
+  writeLines(c("replace hh = hh[_n-1]  if  hrecord > 1", "replace fam = fam[_n-1]  if  precord==3"), do)
+  expect_error(asec_carry_lists(do), "no household fields")
+  writeLines("replace hh = hh[_n-1]  if  hrecord>1", do)
+  expect_error(asec_carry_lists(do), "no family fields")
+})
+
+test_that("every NBER March do file yields both lists", {
+  dicts <- list.files(test_path("../../../code/dictionaries"), pattern = "^cpsmar(9[89]|[0-9]{2}|20[0-9]{2}t?)\\.do$", full.names = TRUE)
+  dicts <- dicts[as.integer(sub("^cpsmar(\\d+)t?\\.do$", "\\1", basename(dicts))) %in% c(98:99, 0:12, 2013:2018)]
+  expect_gte(length(dicts), 22)
+  for (d in dicts) {
+    lists <- asec_carry_lists(d)
+    expect_gt(length(lists$household), 100, label = basename(d))
+    expect_gt(length(lists$family), 50, label = basename(d))
+  }
+})
+
 test_that("merges keep the master's values where both tables have a column", {
   master <- tibble::tibble(h_seq = c(2, 1), x = c("a", "b"), y = c(1, 2))
   using <- tibble::tibble(h_seq = c(1, 2), y = c(9, 9), z = c(10, 20))
