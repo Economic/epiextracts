@@ -123,6 +123,9 @@ value_labels_html_fun <- function(var) {
 release <- yaml::read_yaml(file.path(repo_root, "config/release.yml"))
 latest_data <- release$latestdata
 timeline_start <- 1962
+# the figures stop at the last complete year of monthly data (as the pipeline's figure_end_year())
+latest_parts <- as.integer(strsplit(latest_data, "m")[[1]])
+figure_end_year <- if (latest_parts[2] == 12) latest_parts[1] else latest_parts[1] - 1L
 # each sample's full range, shown when a variable is available in "All years"
 sample_full_range <- c(Basic = "1976 - present", ORG = "1979 - present", May = "1973 - 1981",
                        March = paste0("1962 - ", if (as.integer(release$latestmarch) == as.integer(substr(latest_data, 1, 4))) "present" else release$latestmarch))
@@ -240,7 +243,8 @@ variable_page_fun <- function(var) {
   # wrote these into the longdesc files)
   comments <- c(
     read_desc_fun(var, "longdesc"),
-    if (file.exists(figure_note)) paste(readLines(figure_note, warn = FALSE), collapse = "\n")
+    # {end_year} in a note is the figures' last year
+    if (file.exists(figure_note)) gsub("{end_year}", figure_end_year, paste(readLines(figure_note, warn = FALSE), collapse = "\n"), fixed = TRUE)
   )
 
   # figure chunk runs the plotting script; readers can unfold its code

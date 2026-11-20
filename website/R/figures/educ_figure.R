@@ -1,11 +1,11 @@
 library(ggplot2)
 
-# yearly educational attainment shares, built by R/figure_data.R
+# yearly educational attainment shares, built by the R pipeline (data/figures/)
 educ_labels <- c(
   lths = "Less than\nhigh school", hs = "High school", some = "Some college",
   college = "College", advanced = "Advanced"
 )
-educ_figdata <- read.csv("data/educ_figdata.csv") |>
+educ_figdata <- read.csv("data/figures/educ.csv") |>
   tidyr::pivot_longer(-year, names_to = "educ", values_to = "share") |>
   dplyr::mutate(
     educ = factor(educ_labels[educ], levels = educ_labels),
@@ -17,7 +17,7 @@ educ_colors <- setNames(c("#E41A1C", "#377EB8", "#4DAF4A", "#984EA3", "#FF7F00")
 
 # label each line just past its last year; some college and college end close together, so spread them
 educ_end_labels <- dplyr::filter(educ_figdata, year == max(year)) |>
-  dplyr::mutate(share = share + dplyr::case_match(as.character(educ), "Some college" ~ 0.9, "College" ~ -0.9, .default = 0))
+  dplyr::mutate(share = share + dplyr::case_when(educ == "Some college" ~ 0.9, educ == "College" ~ -0.9, .default = 0))
 
 ggplot(educ_figdata, aes(year, share, color = educ, group = interaction(educ, era))) +
   geom_line() +

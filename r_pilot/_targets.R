@@ -332,3 +332,22 @@ tar_assign({
   docs_metadata = write_docs_metadata(docs_variables, value_labels, variable_notes, docs_dir) |>
     tar_target(format = "file")
 })
+
+  # figure data (R/figures.R): each year's summaries, then complete years
+  # combined into one CSV per figure next to the metadata (website/data/figures/)
+  docs_figures_basic = figure_summaries_year(basic_extract, "basic") |>
+    tar_target(pattern = map(basic_extract), format = "rds")
+
+  docs_figures_org = figure_summaries_year(org_extract, "org") |>
+    tar_target(pattern = map(org_extract), format = "rds")
+
+  docs_figures_may = figure_summaries_year(may_extract, "may") |>
+    tar_target(pattern = map(may_extract), format = "rds")
+
+  docs_figure_end_year = figure_end_year(release_month) |>
+    tar_target(format = "rds")
+
+  docs_figure_data = write_figure_data(dplyr::bind_rows(docs_figures_basic, docs_figures_org, docs_figures_may),
+                                       cpi, figure_states(state_geocodes, value_labels), docs_figure_end_year,
+                                       file.path(dirname(docs_dir), "figures")) |>
+    tar_target(format = "file")

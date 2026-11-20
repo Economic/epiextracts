@@ -1,7 +1,7 @@
 library(ggplot2)
 
-# yearly employment-to-population ratios, built by R/figure_data.R
-emp_figdata <- read.csv("data/emp_figdata.csv") |>
+# yearly employment-to-population ratios, built by the R pipeline (data/figures/)
+emp_figdata <- read.csv("data/figures/emp.csv") |>
   tidyr::pivot_longer(-year, names_to = "group", values_to = "epop") |>
   dplyr::mutate(group = ifelse(group == "allepop", "Overall", "Prime-age"))
 

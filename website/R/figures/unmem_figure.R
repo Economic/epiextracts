@@ -1,7 +1,7 @@
 library(ggplot2)
 
-# yearly union membership by gender, built by R/figure_data.R
-unmem_figdata <- read.csv("data/unmem_figdata.csv") |>
+# yearly union membership by gender, built by the R pipeline (data/figures/)
+unmem_figdata <- read.csv("data/figures/unmem.csv") |>
   dplyr::mutate(
     gender = ifelse(female == 1, "Women", "Men"),
     # no union data in 1982: May (1973-1981) and ORG (1983+) series are drawn separately

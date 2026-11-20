@@ -1,7 +1,7 @@
 library(ggplot2)
 
-# yearly age-group shares, built by R/figure_data.R
-age_figdata <- read.csv("data/age_figdata.csv")
+# yearly age-group shares, built by the R pipeline (data/figures/)
+age_figdata <- read.csv("data/figures/age.csv")
 
 age_colors <- c(
   "Ages 0-15" = "#E41A1C", "Ages 16-24" = "#377EB8", "Ages 25-39" = "#4DAF4A",

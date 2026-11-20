@@ -1,7 +1,7 @@
 library(ggplot2)
 
-# yearly public sector shares by gender, built by R/figure_data.R
-pubsec_figdata <- read.csv("data/pubsec_figdata.csv") |>
+# yearly public sector shares by gender, built by the R pipeline (data/figures/)
+pubsec_figdata <- read.csv("data/figures/pubsec.csv") |>
   dplyr::mutate(
     gender = ifelse(female == 1, "Female", "Male"),
     # survey changes break the series: May to Basic (1976), 1989 and 1994 redesigns

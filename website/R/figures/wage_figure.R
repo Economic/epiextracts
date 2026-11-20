@@ -1,7 +1,7 @@
 library(ggplot2)
 
-# yearly median real wages by gender, built by R/figure_data.R
-wage_figdata <- read.csv("data/wage_figdata.csv") |>
+# yearly median real wages by gender, built by the R pipeline (data/figures/)
+wage_figdata <- read.csv("data/figures/wage.csv") |>
   dplyr::mutate(gender = ifelse(female == 1, "Female", "Male"))
 
 gender_colors <- c(Male = "#984EA3", Female = "#377EB8")
@@ -17,5 +17,5 @@ ggplot(wage_figdata, aes(year, wage, color = gender)) +
   scale_color_manual(values = gender_colors, guide = "none") +
   scale_x_continuous(breaks = seq(1975, 2020, 5)) +
   scale_y_continuous(breaks = seq(12, 30, 2), labels = scales::label_dollar(accuracy = 1)) +
-  labs(x = NULL, y = NULL, title = "Median real wages by gender (in 2024$)") +
+  labs(x = NULL, y = NULL, title = paste0("Median real wages by gender (in ", max(wage_figdata$year), "$)")) +
   theme_minimal()

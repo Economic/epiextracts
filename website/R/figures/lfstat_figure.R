@@ -1,7 +1,7 @@
 library(ggplot2)
 
-# yearly prime-age LFPR by gender, built by R/figure_data.R
-lfstat_figdata <- read.csv("data/lfstat_figdata.csv") |>
+# yearly prime-age LFPR by gender, built by the R pipeline (data/figures/)
+lfstat_figdata <- read.csv("data/figures/lfstat.csv") |>
   dplyr::mutate(gender = ifelse(female == 1, "Female", "Male"))
 
 gender_colors <- c(Male = "#984EA3", Female = "#377EB8")

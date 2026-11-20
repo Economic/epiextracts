@@ -1,7 +1,7 @@
 library(ggplot2)
 
-# yearly union membership and representation, built by R/figure_data.R
-union_figdata <- read.csv("data/union_figdata.csv") |>
+# yearly union membership and representation, built by the R pipeline (data/figures/)
+union_figdata <- read.csv("data/figures/union.csv") |>
   tidyr::pivot_longer(-year, names_to = "measure", values_to = "share") |>
   dplyr::mutate(
     measure = ifelse(measure == "unmem", "Membership", "Representation"),

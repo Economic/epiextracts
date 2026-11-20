@@ -1,7 +1,7 @@
 library(ggplot2)
 
-# yearly mean real wages, adjusted vs unadjusted, built by R/figure_data.R
-wage_noadj_figdata <- read.csv("data/wage_noadj_figdata.csv") |>
+# yearly mean real wages, adjusted vs unadjusted, built by the R pipeline (data/figures/)
+wage_noadj_figdata <- read.csv("data/figures/wage_noadj.csv") |>
   tidyr::pivot_longer(-year, names_to = "variable", values_to = "wage") |>
   dplyr::mutate(variable = ifelse(variable == "wage", "wage (adjusted)", "wage_noadj (unadjusted)"))
 
@@ -18,5 +18,5 @@ ggplot(wage_noadj_figdata, aes(year, wage, color = variable)) +
   scale_color_manual(values = wage_colors, guide = "none") +
   scale_x_continuous(breaks = seq(1975, 2020, 5)) +
   scale_y_continuous(breaks = seq(18, 36, 2), labels = scales::label_dollar(accuracy = 1)) +
-  labs(x = NULL, y = NULL, title = "Mean real wages (in 2024$)") +
+  labs(x = NULL, y = NULL, title = paste0("Mean real wages (in ", max(wage_noadj_figdata$year), "$)")) +
   theme_minimal()
