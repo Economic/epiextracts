@@ -41,7 +41,7 @@ As a result the sample of individuals in the EPI extracts is sometimes smaller t
 ```{r}
 #| echo: false
 #| output: asis
-code_block_fun("code/sample_cpsbasic.do", "stata")
+r_functions_block_fun("filter_basic_universe")
 ```
 :::
 
@@ -49,7 +49,7 @@ code_block_fun("code/sample_cpsbasic.do", "stata")
 ```{r}
 #| echo: false
 #| output: asis
-code_block_fun("code/sample_cpsorg.do", "stata")
+r_functions_block_fun("filter_org_universe")
 ```
 :::
 

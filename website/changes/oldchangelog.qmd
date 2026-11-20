@@ -1,0 +1,10 @@
+---
+title: "Older changelog"
+---
+
+```{r}
+#| echo: false
+#| output: asis
+source("R/helpers.R")
+mkdocs_page_fun("documentation/docs/changes/oldchangelog.md")
+```

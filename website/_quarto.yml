@@ -30,6 +30,18 @@ website:
             href: methodology/faq.qmd
           - text: Wage variables
             href: methodology/wagevariables.qmd
+          - text: Race/ethnicity variables
+            href: methodology/racevariables.qmd
+          - text: March (ASEC) extracts
+            href: methodology/asec.qmd
+      - text: Changes
+        menu:
+          - text: Changelog
+            href: changes/changelog.qmd
+          - text: Older changelog
+            href: changes/oldchangelog.qmd
+      - text: Sources
+        href: sources.qmd
     right:
       - icon: github
         href: https://github.com/Economic/epiextracts

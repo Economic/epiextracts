@@ -5,6 +5,7 @@ release <- yaml::read_yaml("../config/release.yml")
 variables <- list(
   version = release$version,
   latestdata = release$latestdata,
+  latestmarch = release$latestmarch,
   # citation year comes from the version (YYYY.M.DD)
   year = substr(release$version, 1, 4),
   # last data year, used in the download zip names

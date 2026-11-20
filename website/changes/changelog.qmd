@@ -1,0 +1,11 @@
+---
+title: "Changelog"
+---
+
+```{r}
+#| echo: false
+#| output: asis
+# one file to edit until the switch: MkDocs still publishes this page
+source("R/helpers.R")
+mkdocs_page_fun("documentation/docs/changes/changelog.md")
+```

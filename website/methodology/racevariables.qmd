@@ -1,0 +1,46 @@
+---
+title: "Methodology: race/ethnicity variables"
+---
+
+```{r}
+#| include: false
+source("R/helpers.R")
+```
+
+Definitions for race and ethnicity in the CPS change significantly over time.
+This page discusses the coding decisions made in the EPI CPS extracts to harmonize
+these variables.
+
+## Changes over time to race/ethnicity categories in the CPS
+
+Through 2002, the number of race categories ranged from three (white, black, and other) to five (white, black, American Indian/Eskimo/Aleut, Asian or Pacific Islander, and other). Beginning in 2003, respondents could report a single or multiple races from a list of 21 race categories. Five more categories were added in May of 2012.
+
+Hispanic ethnicity in the CPS is categorized by separate questions. Prior to 2003, this information was collected through a question regarding origin or descent of each person in the household, and respondents could choose from a list of several options. However, the primary purpose was to identify whether or not respondents were of Hispanic or Latino descent, and all other answers were grouped into a non-Hispanic category. In 2003, this question was changed to "Are you Spanish, Hispanic, or Latino?" and detailed information on Hispanic ethnicity is collected only if respondents answered yes. There are currently 8 categories to choose from in the detailed Hispanic question.
+
+To see exactly how race and ethnicity in the CPS changed over time, the official data dictionaries are available from the [Census](https://thedataweb.rm.census.gov/ftp/cps_ftp.html#cpsbasic).
+
+## Race/Ethnicity variables in the EPI CPS extracts
+
+The EPI CPS extracts contain several harmonized variables that combine and categorize race and Hispanic ethnicity. For all variables except [`wbo_only`](../variables/demographics/wbo_only.qmd), race categories are mutually exclusive with [`hispanic`](../variables/demographics/hispanic.qmd) ethnicity. The table below summarizes the existing race/ethnicity variables in the EPI CPS extracts. Categories and availability come from the extracts themselves:
+
+```{r}
+#| echo: false
+# categories from the value labels, availability per sample from the docs metadata
+race_variables <- c("hispanic", "wbhao", "wbhaom", "wbho", "wbho_only", "wbhom", "wbo_only")
+value_labels <- read.csv("data/metadata/value_labels.csv")
+race_categories <- vapply(race_variables, function(v) {
+  labels <- value_labels[value_labels$variable == v, ]
+  paste(labels$label[order(labels$value)], collapse = ", ")
+}, character(1))
+
+data.frame(
+  variable = paste0("[`", race_variables, "`](../variables/demographics/", race_variables, ".qmd)"),
+  categories = race_categories,
+  basic_org = vapply(race_variables, availability_fun, character(1), sample = "basic"),
+  may = vapply(race_variables, availability_fun, character(1), sample = "may"),
+  march = vapply(race_variables, availability_fun, character(1), sample = "march")
+) |>
+  knitr::kable(col.names = c("Variable name", "Categories", "Basic and ORG", "May", "March"), row.names = FALSE)
+```
+
+A minimally recoded variable named [`raceorig`](../variables/demographics/raceorig.qmd) is also included in the extracts. This variable preserves the all of the detailed race information available in the full CPS, but is not consistent over time.
