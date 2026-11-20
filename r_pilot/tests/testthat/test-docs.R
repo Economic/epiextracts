@@ -47,3 +47,16 @@ test_that("availability per year treats empty strings as missing", {
   expect_equal(unique(a$sample), "basic")
   expect_equal(nrow(availability_year(x[0, ], "org")), 0)
 })
+
+test_that("a sample that ended shows its last year, not present", {
+  may <- tibble::tibble(year = 1973:1981, month = 5)
+  expect_equal(availability_text(may, may$year >= 1977, latest_year = 2026), "1977 - 1981")
+  expect_equal(availability_text(may, may$year != 1980, latest_year = 2026), "1973 - 1979, 1981")
+})
+
+test_that("year and month get availability too", {
+  x <- tibble::tibble(year = 2020, month = c(1, 2), a = c(NA, 1))
+  a <- availability_year(x, "basic")
+  expect_setequal(unique(a$variable), c("year", "month", "a"))
+  expect_true(all(a$available[a$variable %in% c("year", "month")]))
+})

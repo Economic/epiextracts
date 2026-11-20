@@ -15,7 +15,10 @@ availability_year <- function(extract, sample) {
   extract |>
     dplyr::summarise(dplyr::across(dplyr::all_of(vars), ~ any(!is.na(.x) & (!is.character(.x) | .x != ""))),
                      .by = c(year, month)) |>
-    tidyr_free_longer(vars) |>
+    # year and month are the grouping keys: available in every month present
+    dplyr::mutate(.year = TRUE, .month = TRUE) |>
+    tidyr_free_longer(c(".year", ".month", vars)) |>
+    dplyr::mutate(variable = sub("^\\.", "", variable)) |>
     dplyr::mutate(sample = sample, year = as.integer(year), month = as.integer(month), .before = 1)
 }
 
@@ -28,9 +31,10 @@ tidyr_free_longer <- function(wide, vars) {
 #' Availability as text, in variables_groups.csv's style: spans of
 #' consecutive data months with data, joined by ", ". A span starting with
 #' its year's first data month shows the year, otherwise year-m-month; one
-#' ending at the last data month shows "present"; one covering every data
-#' month is "All years". March and May show years only. "" = never.
-availability_text <- function(months_with_data, available) {
+#' ending at the sample's last data month shows "present" if that month is in
+#' `latest_year` (May ended in 1981, so its spans end in a year); one covering
+#' every data month is "All years". March and May show years only. "" = never.
+availability_text <- function(months_with_data, available, latest_year = max(months_with_data$year)) {
   ym <- months_with_data$year * 12L + months_with_data$month - 1L
   ord <- order(ym)
   ym <- ym[ord]
@@ -48,8 +52,9 @@ availability_text <- function(months_with_data, available) {
     if (first_of_year) as.character(year_of[i]) else sprintf("%dm%d", year_of[i], ym[i] %% 12L + 1L)
   }
   label_end <- function(i) {
-    if (i == length(ym)) return("present")
-    last_of_year <- year_of[i + 1L] != year_of[i]
+    # the sample's last data month is "present" only if the sample still runs
+    if (i == length(ym) && year_of[i] == latest_year) return("present")
+    last_of_year <- i == length(ym) || year_of[i + 1L] != year_of[i]
     if (last_of_year) as.character(year_of[i]) else sprintf("%dm%d", year_of[i], ym[i] %% 12L + 1L)
   }
   purrr::map2_chr(starts[keep], ends[keep], function(s, e) {
@@ -60,10 +65,13 @@ availability_text <- function(months_with_data, available) {
     paste(collapse = ", ")
 }
 
-#' Availability per variable and sample, from the per-year tables.
+#' Availability per variable and sample, from the per-year tables. "present"
+#' means the latest year of any sample (the release year).
 availability_summary <- function(availability) {
+  latest_year <- max(availability$year)
   availability |>
-    dplyr::summarise(text = availability_text(dplyr::pick(year, month), available), .by = c(sample, variable))
+    dplyr::summarise(text = availability_text(dplyr::pick(year, month), available, latest_year),
+                     .by = c(sample, variable))
 }
 
 #' One row per exported variable: label, docs group, and availability per
