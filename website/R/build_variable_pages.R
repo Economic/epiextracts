@@ -1,35 +1,42 @@
 # Generate the variable pages and variable index as .qmd files
 # (replaces code/docs/docwrite.do and code/docs/variableindex.do).
 # Run from website/: Rscript R/build_variable_pages.R
+#
+# Inputs: the docs metadata the R pipeline writes (data/metadata/: label,
+# group and availability per sample for every exported variable, plus value
+# labels), the description files in code/docs/descriptions/, and the R code
+# in r_pilot/R/ (see R/code_snippets.R).
 library(dplyr)
 library(purrr)
 
-repo_root  <- ".."
-codedocs   <- file.path(repo_root, "code/docs")
-pages_dir  <- "variables"
+repo_root    <- ".."
+codedocs     <- file.path(repo_root, "code/docs")
+metadata_dir <- "data/metadata"
+pages_dir    <- "variables"
+source("R/code_snippets.R")
 
-# every variable ported to R (has a code/docs/r_snippets/<var>_rcode.R file),
-# plus two not-yet-ported examples (Stata code fallback, long value-label list)
-ported_variables <- list.files(file.path(codedocs, "r_snippets"), pattern = "_rcode\\.R$") |>
-  sub(pattern = "_rcode\\.R$", replacement = "")
-poc_variables <- union(ported_variables, c("lfstat", "occ18"))
+# every exported variable: label, group, availability text per sample
+variables <- readr::read_csv(file.path(metadata_dir, "variables.csv"),
+                             col_types = readr::cols(.default = "c"), na = character())
+value_labels <- readr::read_csv(file.path(metadata_dir, "value_labels.csv"), show_col_types = FALSE)
 
-# variable -> group and sample availability
-variables_groups <- read.csv(file.path(codedocs, "variables_groups.csv"), colClasses = "character")
+# which samples each variable belongs to, and each source's recode function
+registry <- readr::read_csv(file.path(r_pilot_dir, "variables.csv"), show_col_types = FALSE)
+var_functions <- readr::read_csv(file.path(r_pilot_dir, "variable_functions.csv"), show_col_types = FALSE)
+pipeline_functions <- read_pipeline_functions_fun()
+check_functions_fun(var_functions, pipeline_functions)
 
-# one row of the 2024 ORG and Basic extracts carries every variable and value label
-label_data <- list(
-  haven::read_dta("/data/cps/org/epi/epi_cpsorg_2024.dta", n_max = 1),
-  haven::read_dta("/data/cps/basic/epi/epi_cpsbasic_2024.dta", n_max = 1)
-)
+# earnings variables: documented for May and ORG only, though Basic carries them
+earnings_variables <- readr::read_csv(file.path(r_pilot_dir, "docs_hidden_availability.csv"), show_col_types = FALSE) |>
+  filter(sample == "basic") |>
+  pull(variable)
+# union variables: like earnings, asked in May before ORG existed
+union_variables <- c("union", "unmem", "uncov")
 
-# first non-empty attribute for a variable across the label datasets
-label_attr_fun <- function(var, which) {
-  label_data |>
-    map(~ attr(.x[[var]], which)) |>
-    compact() |>
-    pluck(1)
-}
+# every variable needs a short description: stop rather than publish an empty section
+desc_path_fun <- function(var, type) file.path(codedocs, "descriptions", type, paste0(var, "_", type, ".md"))
+no_description <- variables$variable[!file.exists(desc_path_fun(variables$variable, "shortdesc"))]
+if (length(no_description) > 0) stop("no short description in code/docs/descriptions/shortdesc/: ", paste(no_description, collapse = ", "))
 
 # MkDocs admonitions -> Quarto callouts:
 #   !!! warning "Title"        ::: {.callout-warning title="Title"}
@@ -64,7 +71,7 @@ admonitions_to_callouts_fun <- function(lines) {
 
 # read a markdown description file if it exists, else NULL
 read_desc_fun <- function(var, type) {
-  path <- file.path(codedocs, "descriptions", type, paste0(var, "_", type, ".md"))
+  path <- desc_path_fun(var, type)
   if (!file.exists(path)) return(NULL)
   readLines(path, warn = FALSE) |>
     admonitions_to_callouts_fun() |>
@@ -80,19 +87,21 @@ raw_html_fun <- function(html) paste0("```{=html}\n", paste(html, collapse = "\n
 # a searchable table (filtered by search.js) when long
 value_list_max <- 12
 value_labels_html_fun <- function(var) {
-  labels <- label_attr_fun(var, "labels")
-  if (is.null(labels)) return(NULL)
-  values <- htmltools::htmlEscape(as.character(unname(labels)))
-  text <- htmltools::htmlEscape(names(labels))
+  labels <- value_labels |>
+    filter(variable == var) |>
+    arrange(value)
+  if (nrow(labels) == 0) return(NULL)
+  values <- htmltools::htmlEscape(format(labels$value, scientific = FALSE, trim = TRUE, drop0trailing = TRUE))
+  text <- htmltools::htmlEscape(labels$label)
 
-  if (length(labels) <= value_list_max) {
+  if (nrow(labels) <= value_list_max) {
     html <- c('<dl class="value-list">', paste0("<dt>", values, "</dt><dd>", text, "</dd>"), "</dl>")
   } else {
     html <- c(
       '<div class="value-search">',
-      paste0('<input type="search" class="form-control form-control-sm" placeholder="Search ', length(labels),
+      paste0('<input type="search" class="form-control form-control-sm" placeholder="Search ', nrow(labels),
              ' values" aria-label="Search values">'),
-      paste0('<p class="value-count">Showing ', length(labels), " of ", length(labels), "</p>"),
+      paste0('<p class="value-count">Showing ', nrow(labels), " of ", nrow(labels), "</p>"),
       '<div class="value-scroll"><table class="table table-sm value-table">',
       "<thead><tr><th>Value</th><th>Label</th></tr></thead><tbody>",
       paste0("<tr><td>", values, "</td><td>", text, "</td></tr>"),
@@ -102,10 +111,13 @@ value_labels_html_fun <- function(var) {
   raw_html_fun(html)
 }
 
-# timeline scale shared by every page: first May year to the latest data month
-latest_data <- yaml::read_yaml(file.path(repo_root, "config/release.yml"))$latestdata
-timeline_start <- 1973
-sample_full_range <- c(Basic = "1976 - present", May = "1973 - 1981", ORG = "1979 - present")
+# timeline scale shared by every page: first March year to the latest data month
+release <- yaml::read_yaml(file.path(repo_root, "config/release.yml"))
+latest_data <- release$latestdata
+timeline_start <- 1962
+# each sample's full range, shown when a variable is available in "All years"
+sample_full_range <- c(Basic = "1976 - present", ORG = "1979 - present", May = "1973 - 1981",
+                       March = paste0("1962 - ", if (as.integer(release$latestmarch) == as.integer(substr(latest_data, 1, 4))) "present" else release$latestmarch))
 
 # "1995m9" / "1994" / "present" -> decimal year; an end date covers its whole month or year
 date_to_decimal_fun <- function(x, side) {
@@ -126,7 +138,9 @@ availability_periods_fun <- function(text, sample) {
   strsplit(text, ",")[[1]] |>
     trimws() |>
     map(~ {
-      ends <- trimws(strsplit(.x, "-")[[1]])
+      ends <- trimws(strsplit(.x, " - ")[[1]])
+      # a single year or month ("1981") is both start and end
+      if (length(ends) == 1) ends <- c(ends, ends)
       tibble(
         label = .x,
         start = date_to_decimal_fun(ends[1], "start"),
@@ -136,15 +150,14 @@ availability_periods_fun <- function(text, sample) {
     list_rbind()
 }
 
-# availability as timeline bars, one row per sample (basic, may and org, as docwrite.do shows)
-availability_html_fun <- function(var) {
-  row <- filter(variables_groups, varname == var)
-  samples <- c(Basic = row$basic, May = row$may, ORG = row$org)
+# availability as timeline bars, one row per sample
+availability_html_fun <- function(row) {
+  samples <- c(Basic = row$basic, ORG = row$org, May = row$may, March = row$march)
   timeline_end <- date_to_decimal_fun("present", "end")
   pct_fun <- function(x) sprintf("%.2f%%", 100 * (x - timeline_start) / (timeline_end - timeline_start))
 
   # decade tick labels along the top
-  ticks <- seq(1980, floor(timeline_end), by = 10)
+  ticks <- seq(1970, floor(timeline_end), by = 10)
   axis <- c(
     '<div class="timeline-row timeline-axis"><div></div><div class="timeline-track">',
     paste0('<span style="left:', pct_fun(ticks), '">', ticks, "</span>"),
@@ -175,14 +188,19 @@ availability_html_fun <- function(var) {
   raw_html_fun(c('<div class="timeline">', axis, rows, "</div>"))
 }
 
-# R snippet if the variable has been ported to r_pilot/, else the Stata script
-variable_code_fun <- function(var) {
-  r_path <- file.path(codedocs, "r_snippets", paste0(var, "_rcode.R"))
-  if (file.exists(r_path)) {
-    list(lang = "r", code = readLines(r_path, warn = FALSE))
-  } else {
-    list(lang = "stata", code = readLines(file.path(repo_root, "code/variables", paste0("generate_", var, ".do")), warn = FALSE))
-  }
+# which sample to use for earnings and union variables over time
+sample_note_fun <- function(var) {
+  topic <- if (var %in% earnings_variables) "earnings" else if (var %in% union_variables) "union" else return(NULL)
+  basic_line <- if (topic == "earnings") {
+    paste0(" The Basic monthly files also carry this variable for respondents in their outgoing rotation months,",
+           " but the ORG extracts are the sample to use for it.")
+  } else ""
+  paste0(
+    '::: {.callout-tip title="Which sample to use"}\n',
+    "The CPS asked ", topic, " questions in the May supplement (1973-1981) before the Outgoing Rotation Group ",
+    "(ORG) files began in 1979, so ", topic, " analysis back in time uses the May extracts for the earlier years ",
+    "and the ORG extracts after.", basic_line, "\n:::"
+  )
 }
 
 # collapsed callout holding a code block
@@ -195,16 +213,23 @@ code_callout_fun <- function(title, lang, code) {
     paste(collapse = "\n")
 }
 
+# the variable's R code, one block per data source (sources sharing code share a block)
+code_section_fun <- function(var) {
+  var_samples <- strsplit(registry$samples[registry$variable == var], ";")[[1]]
+  snippets <- variable_snippets_fun(var, var_samples, var_functions, pipeline_functions)
+  if (nrow(snippets) == 0) return(NULL)
+  blocks <- map2_chr(snippets$title, snippets$code, ~ code_callout_fun(.x, "r", .y))
+  paste0("## Code\n\n", paste(blocks, collapse = "\n\n"))
+}
+
 # assemble one variable page; sections without content are dropped
 variable_page_fun <- function(var) {
-  group <- filter(variables_groups, varname == var)$group
-  label <- label_attr_fun(var, "label")
-  code <- variable_code_fun(var)
+  row <- filter(variables, variable == var)
   figure_script <- file.path("R/figures", paste0(var, "_figure.R"))
   figure_note <- file.path("R/figures", paste0(var, "_figure.md"))
 
-  # detailed comments = long description plus any note about the figure
-  # (the Stata analysis scripts wrote these notes into the longdesc files)
+  # detailed comments: notes about the figure (the Stata analysis scripts
+  # wrote these into the longdesc files)
   comments <- c(
     read_desc_fun(var, "longdesc"),
     if (file.exists(figure_note)) paste(readLines(figure_note, warn = FALSE), collapse = "\n")
@@ -215,46 +240,48 @@ variable_page_fun <- function(var) {
     paste0("```{r}\n#| code-fold: true\n#| code-summary: \"Figure creation\"\n#| file: ", figure_script, "\n```")
   }
 
+  # titles are YAML strings: escape the label's quotes and backslashes
+  title <- gsub('(["\\\\])', "\\\\\\1", paste0("`", var, "`: ", row$label))
   sections <- list(
-    paste0("---\ntitle: \"`", var, "`: ", label, "\"\n",
+    paste0("---\ntitle: \"", title, "\"\n",
            "# generated by R/build_variable_pages.R -- do not edit by hand\n---"),
     figure,
     paste0("## Description\n\n", read_desc_fun(var, "shortdesc")),
-    paste0("## Availability\n\n", availability_html_fun(var), "\n\n", read_desc_fun(var, "availability") %||% ""),
+    paste0("## Availability\n\n", availability_html_fun(row), "\n\n",
+           paste(compact(list(sample_note_fun(var), read_desc_fun(var, "availability"))), collapse = "\n\n")),
     if (!is.null(value_labels_html_fun(var))) paste0("## Values\n\n", value_labels_html_fun(var)),
     if (length(comments) > 0) paste0("## Detailed comments\n\n", paste(comments, collapse = "\n\n")),
-    paste0("## Code\n\n", code_callout_fun("Variable creation", code$lang, code$code))
+    code_section_fun(var)
   )
 
   # write to variables/<group>/<var>.qmd
-  dir.create(file.path(pages_dir, group), recursive = TRUE, showWarnings = FALSE)
+  dir.create(file.path(pages_dir, row$group), recursive = TRUE, showWarnings = FALSE)
   sections |>
     compact() |>
     paste(collapse = "\n\n") |>
-    writeLines(file.path(pages_dir, group, paste0(var, ".qmd")))
+    writeLines(file.path(pages_dir, row$group, paste0(var, ".qmd")))
 }
 
-# index of every variable; only variables with a page are linked
-index_page_fun <- function(page_vars) {
-  rows <- variables_groups |>
-    arrange(varname) |>
+# index of every variable, linked to its page, with its label and samples
+index_page_fun <- function() {
+  rows <- variables |>
+    arrange(variable) |>
     mutate(
-      label = map_chr(varname, ~ label_attr_fun(.x, "label") %||% ""),
-      link = if_else(
-        varname %in% page_vars,
-        paste0("[`", varname, "`](", group, "/", varname, ".qmd)"),
-        paste0("`", varname, "`")
-      )
+      link = paste0("[`", variable, "`](", group, "/", variable, ".qmd)"),
+      # samples with any availability, in timeline order
+      samples = pmap_chr(list(basic, org, may, march), ~ paste(c("Basic", "ORG", "May", "March")[c(...) != ""], collapse = ", "))
     )
 
   c(
     "---\ntitle: Available variables\n# generated by R/build_variable_pages.R -- do not edit by hand\n---\n",
-    "Variable | Description",
-    "---------|------------",
-    paste(rows$link, "|", rows$label)
+    "Variable | Description | Samples",
+    "---------|-------------|--------",
+    paste(rows$link, "|", gsub("|", "\\|", rows$label, fixed = TRUE), "|", rows$samples)
   ) |>
     writeLines(file.path(pages_dir, "index.qmd"))
 }
 
-walk(poc_variables, variable_page_fun)
-index_page_fun(poc_variables)
+# start clean: pages of variables no longer exported would otherwise linger
+unlink(list.dirs(pages_dir, recursive = FALSE), recursive = TRUE)
+walk(variables$variable, variable_page_fun)
+index_page_fun()

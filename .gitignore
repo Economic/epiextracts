@@ -36,6 +36,8 @@ website/_site/
 website/.quarto/
 website/_freeze/
 website/variables/
+# docs metadata written by the R pipeline (tar_make in r_pilot/)
+website/data/metadata/
 website/_variables.yml
 r_pilot/cache/
 r_pilot/reports/
