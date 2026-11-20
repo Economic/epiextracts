@@ -79,17 +79,21 @@ availability_summary <- function(availability) {
 #' One row per exported variable: label, docs group, and availability per
 #' sample (basic, march, may, org), the columns variables_groups.csv had.
 #' Groups still come from variables_groups.csv (its `group` column) until
-#' they move into the registry. `hidden_file` lists variable/sample cells
-#' left blank on purpose (docs_hidden_availability.csv): the earnings
-#' variables have data in Basic, but the docs point users to May and ORG.
-build_docs_variables <- function(registry, availability, groups_file, hidden_file) {
+#' they move into the registry. `overrides_file`
+#' (docs_availability_overrides.csv) replaces the computed text of some
+#' variable/sample cells, with a reason: blank for the earnings variables,
+#' which have data in Basic though the docs point users to May and ORG, and
+#' a later start where a variable is filled with a constant before its
+#' question existed (March hispanic before 1971).
+build_docs_variables <- function(registry, availability, groups_file, overrides_file) {
   groups <- readr::read_csv(groups_file, col_types = readr::cols(.default = "c")) |>
     dplyr::select(variable = varname, group)
-  hidden <- readr::read_csv(hidden_file, col_types = readr::cols(.default = "c"))
-  stopifnot(all(hidden$sample %in% c("basic", "march", "may", "org")))
+  overrides <- readr::read_csv(overrides_file, col_types = readr::cols(.default = "c"), na = character())
+  stopifnot(all(overrides$sample %in% c("basic", "march", "may", "org")))
   wide <- availability_summary(availability) |>
-    # blank the cells the docs deliberately don't show
-    dplyr::anti_join(hidden, by = c("variable", "sample")) |>
+    # the overrides' text replaces the computed text
+    dplyr::rows_upsert(dplyr::select(overrides, sample, variable, text), by = c("sample", "variable")) |>
+    dplyr::filter(text != "") |>
     dplyr::mutate(sample = factor(sample, levels = c("basic", "march", "may", "org"))) |>
     dplyr::arrange(sample) |>
     tidyr_free_wider()

@@ -27,8 +27,9 @@ pipeline_functions <- read_pipeline_functions_fun()
 check_functions_fun(var_functions, pipeline_functions)
 
 # earnings variables: documented for May and ORG only, though Basic carries them
-earnings_variables <- readr::read_csv(file.path(r_pilot_dir, "docs_hidden_availability.csv"), show_col_types = FALSE) |>
-  filter(sample == "basic") |>
+earnings_variables <- readr::read_csv(file.path(r_pilot_dir, "docs_availability_overrides.csv"),
+                                      col_types = readr::cols(.default = "c"), na = character()) |>
+  filter(sample == "basic", text == "") |>
   pull(variable)
 # union variables: like earnings, asked in May before ORG existed
 union_variables <- c("union", "unmem", "uncov")

@@ -307,11 +307,12 @@ tar_assign({
   docs_groups_file = "../code/docs/variables_groups.csv" |>
     tar_file()
 
-  docs_availability_basic = availability_year(basic_extract, "basic") |>
-  # availability the docs leave blank on purpose (Basic earnings variables)
-  docs_hidden_file = "docs_hidden_availability.csv" |>
+  # docs availability set by hand: blank (Basic earnings variables) or a
+  # later start than the data suggest (constant fills before a question existed)
+  docs_overrides_file = "docs_availability_overrides.csv" |>
     tar_file()
 
+  docs_availability_basic = availability_year(basic_extract, "basic") |>
     tar_target(pattern = map(basic_extract))
 
   docs_availability_org = availability_year(org_extract, "org") |>
@@ -326,12 +327,11 @@ tar_assign({
   docs_variables = build_docs_variables(registry,
                                         dplyr::bind_rows(docs_availability_basic, docs_availability_org,
                                                          docs_availability_may, docs_availability_march),
-                                        docs_groups_file, docs_hidden_file) |>
+                                        docs_groups_file, docs_overrides_file) |>
     tar_target()
 
   docs_metadata = write_docs_metadata(docs_variables, value_labels, variable_notes, docs_dir) |>
     tar_target(format = "file")
-})
 
   # figure data (R/figures.R): each year's summaries, then complete years
   # combined into one CSV per figure next to the metadata (website/data/figures/)
@@ -351,3 +351,4 @@ tar_assign({
                                        cpi, figure_states(state_geocodes, value_labels), docs_figure_end_year,
                                        file.path(dirname(docs_dir), "figures")) |>
     tar_target(format = "file")
+})
