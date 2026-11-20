@@ -47,6 +47,35 @@ website:
     right:
       - icon: github
         href: https://github.com/Economic/epiextracts
+  # variable directory: the MkDocs site's categories, shown on the variable
+  # index and every variable page (pages appear by filename, titled
+  # "`var`: label"); the open category is the current page's
+  sidebar:
+    - id: variables
+      title: "Variables"
+      style: docked
+      collapse-level: 1
+      contents:
+        - text: "All variables"
+          href: variables/index.qmd
+        - section: "Demographics"
+          contents: "variables/demographics/*.qmd"
+        - section: "Education"
+          contents: "variables/education/*.qmd"
+        - section: "Employment"
+          contents: "variables/employment/*.qmd"
+        - section: "Geography"
+          contents: "variables/geography/*.qmd"
+        - section: "Hours"
+          contents: "variables/hours/*.qmd"
+        - section: "Identification"
+          contents: "variables/id/*.qmd"
+        - section: "Income"
+          contents: "variables/income/*.qmd"
+        - section: "Industry & Occupation"
+          contents: "variables/indocc/*.qmd"
+        - section: "Weights"
+          contents: "variables/weights/*.qmd"
   page-footer:
     center: 'Copyright &copy; {{< var year >}} <a href="https://epi.org">Economic Policy Institute</a>'
 
