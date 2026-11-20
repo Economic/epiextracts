@@ -80,6 +80,14 @@ read_desc_fun <- function(var, type) {
     gsub(pattern = "(\\]\\([^)#]*?)\\.md(#[^)]*)?\\)", replacement = "\\1.qmd\\2)", perl = TRUE)
 }
 
+# write a generated file only when its content changed, so quarto preview's
+# file watcher re-renders just the pages that actually differ
+write_if_changed_fun <- function(text, path) {
+  if (file.exists(path) && identical(readLines(path, warn = FALSE), strsplit(text, "\n")[[1]])) return(invisible(path))
+  writeLines(text, path)
+  invisible(path)
+}
+
 # wrap HTML so pandoc passes it through untouched
 raw_html_fun <- function(html) paste0("```{=html}\n", paste(html, collapse = "\n"), "\n```")
 
@@ -256,10 +264,11 @@ variable_page_fun <- function(var) {
 
   # write to variables/<group>/<var>.qmd
   dir.create(file.path(pages_dir, row$group), recursive = TRUE, showWarnings = FALSE)
+  path <- file.path(pages_dir, row$group, paste0(var, ".qmd"))
   sections |>
     compact() |>
     paste(collapse = "\n\n") |>
-    writeLines(file.path(pages_dir, row$group, paste0(var, ".qmd")))
+    write_if_changed_fun(path)
 }
 
 # index of every variable, linked to its page, with its label and samples
@@ -278,10 +287,14 @@ index_page_fun <- function() {
     "---------|-------------|--------",
     paste(rows$link, "|", gsub("|", "\\|", rows$label, fixed = TRUE), "|", rows$samples)
   ) |>
-    writeLines(file.path(pages_dir, "index.qmd"))
+    paste(collapse = "\n") |>
+    write_if_changed_fun(file.path(pages_dir, "index.qmd"))
 }
 
-# start clean: pages of variables no longer exported would otherwise linger
-unlink(list.dirs(pages_dir, recursive = FALSE), recursive = TRUE)
-walk(variables$variable, variable_page_fun)
+pages <- map_chr(variables$variable, variable_page_fun)
 index_page_fun()
+
+# remove pages of variables no longer exported (or moved to another group)
+stale <- setdiff(list.files(pages_dir, pattern = "\\.qmd$", recursive = TRUE, full.names = TRUE),
+                 c(pages, file.path(pages_dir, "index.qmd")))
+file.remove(stale)

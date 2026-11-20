@@ -13,7 +13,9 @@ availability_year <- function(extract, sample) {
                                                 variable = character(), available = logical()))
   vars <- setdiff(names(extract), c("year", "month"))
   extract |>
-    dplyr::summarise(dplyr::across(dplyr::all_of(vars), ~ any(!is.na(.x) & (!is.character(.x) | .x != ""))),
+    # check the type first: comparing a numeric column with "" would convert
+    # every value to text (52 s instead of 4 s for a Basic year)
+    dplyr::summarise(dplyr::across(dplyr::all_of(vars), ~ if (is.character(.x)) any(!is.na(.x) & .x != "") else any(!is.na(.x))),
                      .by = c(year, month)) |>
     # year and month are the grouping keys: available in every month present
     dplyr::mutate(.year = TRUE, .month = TRUE) |>

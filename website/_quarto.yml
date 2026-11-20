@@ -2,8 +2,11 @@ project:
   type: website
   # run every R chunk from website/, so relative paths work the same on every page
   execute-dir: project
-  # refresh version values from ../config/release.yml before every render/preview
-  pre-render: R/write_variables.R
+  # before every render/preview: refresh version values from ../config/release.yml,
+  # then regenerate the variable pages from the pipeline's docs metadata
+  pre-render:
+    - R/write_variables.R
+    - R/build_variable_pages.R
   render:
     - "*.qmd"
     - "!R/"
