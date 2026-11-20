@@ -7,6 +7,8 @@ project:
   pre-render:
     - R/write_variables.R
     - R/build_variable_pages.R
+  # after a full render: redirect pages at the MkDocs-style addresses
+  post-render: R/write_redirects.R
   render:
     - "*.qmd"
     - "!R/"

@@ -3,7 +3,7 @@ all: createdocs deploywebdocs createfeather deploydata deploywebcode deploywebda
 # last year of data (e.g. 2026 from latestdata: 2026m9), for the zip file names
 DATA_END_YEAR := $(shell sed -n 's/^latestdata: *\([0-9]\{4\}\).*/\1/p' config/release.yml)
 
-.PHONY: all deploydata createdocs deploywebdocs deploywebcode deploywebdata deploywindata deployado createextracts stagerextracts
+.PHONY: all deploydata createdocs deploywebdocs docs checkdocs deployquartodocs deploywebcode deploywebdata deploywindata deployado createextracts stagerextracts
 
 createfeather:
 	Rscript extracts_to_feather.R
@@ -31,6 +31,24 @@ createdocs:
 
 deploywebdocs:
 	aws s3 sync documentation/site/ s3://microdata.epi.org/
+
+# Quarto site (website/), built from the R pipeline's docs metadata and figure
+# data (tar_make in r_pilot/ writes website/data/). Not part of `all` until the
+# cutover (Phase 8), when it replaces createdocs/deploywebdocs: its code
+# snippets describe the R pipeline. The render stops on any Quarto warning
+# (unresolved links); checkdocs checks every internal link and that each
+# MkDocs-era address still resolves through a redirect page.
+docs:
+	cd website && quarto render 2>&1 | tee render.log
+	@! grep -q "WARN" website/render.log || (echo "Quarto render warnings: see website/render.log" && false)
+	$(MAKE) checkdocs
+
+checkdocs:
+	cd website && Rscript R/check_site.R
+
+# no --delete: the bucket also holds the data files and the Stata package
+deployquartodocs: docs
+	aws s3 sync website/_site/ s3://microdata.epi.org/
 
 deploywebcode:
 	cp code/ado/keepifexist.ado packages/stata
