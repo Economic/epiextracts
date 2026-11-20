@@ -19,3 +19,4 @@ wageotc_noadj,basic,,earnings: documented for May and ORG
 weekpay,basic,,earnings: documented for May and ORG
 weekpay_noadj,basic,,earnings: documented for May and ORG
 hispanic,march,1971 - present,"before 1971 the Unicon March files have no Hispanic origin item, so every record is 0"
+offpovuniverse,march,1968 - present,"1963-1967 every record is 1 (in universe), before official poverty begins in 1968"
