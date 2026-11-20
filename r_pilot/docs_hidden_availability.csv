@@ -1,0 +1,20 @@
+variable,sample,reason
+a_earnhour,basic,earnings: documented for May and ORG
+a_weekpay,basic,earnings: documented for May and ORG
+earnhour,basic,earnings: documented for May and ORG
+earnhour,march,earnings: documented for May and ORG
+hoursu1i,basic,earnings: documented for May and ORG
+hoursuorg,basic,earnings: documented for May and ORG
+hoursuorg,march,earnings: documented for May and ORG
+orgwgt,basic,earnings: documented for May and ORG
+otcamt,basic,earnings: documented for May and ORG
+otcrec,basic,earnings: documented for May and ORG
+paidhre,basic,earnings: documented for May and ORG
+tc_earnhour,basic,earnings: documented for May and ORG
+tc_weekpay,basic,earnings: documented for May and ORG
+wage,basic,earnings: documented for May and ORG
+wage_noadj,basic,earnings: documented for May and ORG
+wageotc,basic,earnings: documented for May and ORG
+wageotc_noadj,basic,earnings: documented for May and ORG
+weekpay,basic,earnings: documented for May and ORG
+weekpay_noadj,basic,earnings: documented for May and ORG

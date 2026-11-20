@@ -308,6 +308,10 @@ tar_assign({
     tar_file()
 
   docs_availability_basic = availability_year(basic_extract, "basic") |>
+  # availability the docs leave blank on purpose (Basic earnings variables)
+  docs_hidden_file = "docs_hidden_availability.csv" |>
+    tar_file()
+
     tar_target(pattern = map(basic_extract))
 
   docs_availability_org = availability_year(org_extract, "org") |>
@@ -322,7 +326,7 @@ tar_assign({
   docs_variables = build_docs_variables(registry,
                                         dplyr::bind_rows(docs_availability_basic, docs_availability_org,
                                                          docs_availability_may, docs_availability_march),
-                                        docs_groups_file) |>
+                                        docs_groups_file, docs_hidden_file) |>
     tar_target()
 
   docs_metadata = write_docs_metadata(docs_variables, value_labels, variable_notes, docs_dir) |>

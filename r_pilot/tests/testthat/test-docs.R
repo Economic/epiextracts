@@ -60,3 +60,16 @@ test_that("year and month get availability too", {
   expect_setequal(unique(a$variable), c("year", "month", "a"))
   expect_true(all(a$available[a$variable %in% c("year", "month")]))
 })
+
+test_that("hidden cells come out blank", {
+  dir <- withr::local_tempdir()
+  groups <- file.path(dir, "groups.csv")
+  hidden <- file.path(dir, "hidden.csv")
+  writeLines(c("varname,group", "wage,income"), groups)
+  writeLines(c("variable,sample,reason", "wage,basic,earnings"), hidden)
+  registry <- tibble::tibble(variable = "wage", label = "Hourly wage", export = TRUE)
+  a <- tibble::tibble(sample = c("basic", "org"), year = 2020L, month = 1L, variable = "wage", available = TRUE)
+  v <- build_docs_variables(registry, a, groups, hidden)
+  expect_equal(v$basic, "")
+  expect_equal(v$org, "All years")
+})
