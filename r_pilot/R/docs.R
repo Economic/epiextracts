@@ -119,16 +119,13 @@ availability_summary <- function(availability) {
 
 #' One row per exported variable: label, docs group, and availability per
 #' sample (basic, march, may, org), the columns variables_groups.csv had.
-#' Groups still come from variables_groups.csv (its `group` column) until
-#' they move into the registry. `overrides_file`
+#' Groups come from the registry's `group` column. `overrides_file`
 #' (docs_availability_overrides.csv) replaces the computed text of some
 #' variable/sample cells, with a reason: blank for the earnings variables,
 #' which have data in Basic though the docs point users to May and ORG, and
 #' a later start where a variable is filled with a constant before its
 #' question existed (March hispanic before 1971).
-build_docs_variables <- function(registry, availability, groups_file, overrides_file) {
-  groups <- readr::read_csv(groups_file, col_types = readr::cols(.default = "c")) |>
-    dplyr::select(variable = varname, group)
+build_docs_variables <- function(registry, availability, overrides_file) {
   overrides <- readr::read_csv(overrides_file, col_types = readr::cols(.default = "c"), na = character())
   stopifnot(all(overrides$sample %in% c("basic", "march", "may", "org")))
   wide <- availability_summary(availability) |>
@@ -140,8 +137,7 @@ build_docs_variables <- function(registry, availability, groups_file, overrides_
     tidyr_free_wider()
   registry |>
     dplyr::filter(export) |>
-    dplyr::select(variable, label) |>
-    dplyr::left_join(groups, by = "variable") |>
+    dplyr::select(variable, label, group) |>
     dplyr::left_join(wide, by = "variable") |>
     dplyr::mutate(dplyr::across(c(basic, march, may, org), ~ dplyr::coalesce(.x, ""))) |>
     dplyr::arrange(variable)

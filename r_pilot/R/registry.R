@@ -1,11 +1,12 @@
 # Variable registry (variables.csv): one row per variable the pipeline
 # computes. Everything that used to be listed by hand (raw columns to read,
 # computation order, output columns and order, parity tolerances, docs
-# snippets) is derived from it.
+# groups) is derived from it.
 #
 # Columns:
 #   variable   output column name
-#   family     grouping for docs and porting order
+#   family     grouping for porting order (R files)
+#   group      docs site category (demographics, employment, ..., weights)
 #   stage      "basic" (every basic row) or "wages" (the wage adjustments, run on
 #                the whole Basic and ORG tables after every basic variable)
 #   kind       "column": fn's arguments are column names (or context objects) and it
@@ -20,7 +21,6 @@
 #                Stata promotes it to long, never float, when values grow);
 #                blank = Stata's default float
 #   label      variable label (Stata/haven); value labels live in value_labels.csv
-#   snippet    functions shown on the docs site ("fn1;fn2" or "file:<R file>"); blank = none
 #
 # Recode functions live in variable_functions.csv, one row per variable and
 # data source (variable, source, fn). A source is a kind of input file:
@@ -66,7 +66,7 @@ read_registry <- function(registry_file, functions_file = file.path(dirname(regi
     dplyr::mutate(
       export = export == "TRUE",
       tolerance = as.numeric(tolerance),
-      dplyr::across(c(depends, label, snippet, stata_type), ~ dplyr::coalesce(.x, ""))
+      dplyr::across(c(group, depends, label, stata_type), ~ dplyr::coalesce(.x, ""))
     )
   functions <- readr::read_csv(functions_file, col_types = "ccc")
   unknown <- setdiff(functions$variable, registry$variable)
@@ -82,21 +82,54 @@ read_registry <- function(registry_file, functions_file = file.path(dirname(regi
   registry
 }
 
-#' The recode functions the registry names, as a named list. Target commands
-#' take this list (not function names), so targets re-runs a step when any
-#' recode function it uses changes.
-registry_functions <- function(registry) {
-  fns <- unique(unlist(registry[, paste0("fn_", registry_sources(registry))], use.names = FALSE))
+#' The recode functions the registry names for some data sources (all by
+#' default), as a named list; attr "sources" records which sources.
+registry_functions <- function(registry, sources = registry_sources(registry)) {
+  fns <- unique(unlist(registry[, paste0("fn_", sources)], use.names = FALSE))
   missing <- fns[!vapply(fns, exists, logical(1), mode = "function")]
   if (length(missing) > 0) stop("registry names undefined functions: ", paste(missing, collapse = ", "))
-  purrr::set_names(purrr::map(fns, ~ get(.x, mode = "function")), fns)
+  structure(purrr::set_names(purrr::map(fns, ~ get(.x, mode = "function")), fns), sources = sources)
+}
+
+#' One sample's recode functions for targets: a function that returns
+#' registry_functions(registry, sources), written out as
+#' `function() structure(list(recode_age = recode_age, ...), sources = ...)`.
+#' Target commands call it (e.g. basic_recode_functions()), so targets sees
+#' every recode function by name and, through them, every helper they call:
+#' editing a helper (march_allocated) reruns the targets that use it, and
+#' editing one sample's function reruns only that sample's targets. (A plain
+#' list global hides the helpers, and one list for every sample reruns all.)
+recode_function_set <- function(registry, sources) {
+  fns <- names(registry_functions(registry, sources))
+  body <- call("structure", as.call(c(as.name("list"), purrr::set_names(purrr::map(fns, as.name), fns))), sources = sources)
+  eval(call("function", NULL, body), globalenv())
+}
+
+#' The registry columns one kind of step reads, keeping the March column
+#' order (attr sample_columns). Targets get only these, so editing a label
+#' doesn't rerun the recodes, nor a tolerance the file writes.
+#'   recode: computation (stage, kind, depends, export, samples, functions)
+#'   files:  labels and storage (label, stata_type, stage for the wage variables)
+#'   parity: value comparison (tolerance); the metadata check uses "files"
+registry_slice <- function(registry, step = c("recode", "files", "parity")) {
+  step <- match.arg(step)
+  core <- c("variable", "export", "samples")
+  columns <- switch(step,
+    recode = c(core, "stage", "kind", "depends", grep("^fn_", names(registry), value = TRUE)),
+    files = c(core, "stage", "label", "stata_type"),
+    parity = c(core, "tolerance")
+  )
+  slice <- registry[, columns]
+  attr(slice, "sample_columns") <- attr(registry, "sample_columns")
+  slice
 }
 
 #' Columns each variable reads: its function's arguments (column kind) or its
 #' declared depends (table kind). For one source, or (source = NULL) every
 #' source, which is what the computation order needs.
 registry_inputs <- function(registry, recode_functions, source = NULL) {
-  sources <- if (is.null(source)) registry_sources(registry) else source
+  # every source the function set covers (a sample's set covers its own)
+  sources <- if (is.null(source)) attr(recode_functions, "sources") %||% registry_sources(registry) else source
   purrr::map(seq_len(nrow(registry)), function(i) {
     if (registry$kind[i] == "table") return(strsplit(registry$depends[i], ";")[[1]])
     sources |>

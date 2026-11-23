@@ -63,13 +63,12 @@ test_that("year and month get availability too", {
 
 test_that("overrides replace or blank the computed text", {
   dir <- withr::local_tempdir()
-  groups <- file.path(dir, "groups.csv")
   hidden <- file.path(dir, "overrides.csv")
-  writeLines(c("varname,group", "wage,income"), groups)
   writeLines(c("variable,sample,text,reason", "wage,basic,,earnings", "wage,org,1990 - present,later start"), hidden)
-  registry <- tibble::tibble(variable = "wage", label = "Hourly wage", export = TRUE)
+  registry <- tibble::tibble(variable = "wage", label = "Hourly wage", group = "income", export = TRUE)
   a <- tibble::tibble(sample = c("basic", "org"), year = 2020L, month = 1L, variable = "wage", available = TRUE)
-  v <- build_docs_variables(registry, a, groups, hidden)
+  v <- build_docs_variables(registry, a, hidden)
+  expect_equal(v$group, "income")
   expect_equal(v$basic, "")
   expect_equal(v$org, "1990 - present")
 })

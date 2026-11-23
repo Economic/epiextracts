@@ -60,7 +60,7 @@ test_that("every variable has a function for every source", {
   expect_false(anyNA(fn_columns))
   # an incomplete functions file is refused
   dir <- tempfile(); dir.create(dir)
-  readr::write_csv(registry[1:2, c("variable", "family", "stage", "kind", "depends", "export", "samples", "tolerance", "stata_type", "label", "snippet")],
+  readr::write_csv(registry[1:2, c("variable", "family", "group", "stage", "kind", "depends", "export", "samples", "tolerance", "stata_type", "label")],
                    file.path(dir, "variables.csv"))
   readr::write_csv(tibble::tibble(variable = c("year", "year", "month"), source = c("census_basic", "unicon_basic", "census_basic"),
                                   fn = "recode_survey_year"), file.path(dir, "variable_functions.csv"))
@@ -97,4 +97,40 @@ test_that("each sample's config leaves out the other samples' settings", {
   expect_false("raw_ascii" %in% names(march$paths))
   # shared settings stay in every view
   expect_equal(march$paths$cache, basic$paths$cache)
+})
+
+test_that("each sample's recode functions are a function targets can follow", {
+  basic_set <- recode_function_set(registry, c("census_basic", "unicon_basic"))
+  march_set <- recode_function_set(registry, c("unicon_march", "census_march"))
+  # its body names every function of its sources, so targets tracks each one (and their helpers)
+  expect_setequal(codetools::findGlobals(basic_set, merge = FALSE)$variables,
+                  unique(c(registry$fn_census_basic, registry$fn_unicon_basic)))
+  expect_false("recode_a_earnhour_census_march" %in% names(basic_set()))
+  expect_true("recode_a_earnhour_census_march" %in% names(march_set()))
+  # the computation uses only the set's own sources
+  expect_equal(attr(march_set(), "sources"), c("unicon_march", "census_march"))
+  expect_setequal(registry_raw_columns(registry, march_set(), "census_march"),
+                  registry_raw_columns(registry, recode_functions, "census_march"))
+})
+
+test_that("registry slices keep what each step reads", {
+  recode <- registry_slice(registry, "recode")
+  expect_false(any(c("label", "tolerance", "stata_type", "family", "group") %in% names(recode)))
+  expect_true(all(c("stage", "kind", "depends", "fn_census_basic") %in% names(recode)))
+  expect_false("label" %in% names(registry_slice(registry, "parity")))
+  expect_true(all(c("label", "stata_type") %in% names(registry_slice(registry, "files"))))
+  # the March column order travels with every slice
+  expect_identical(export_columns(registry_slice(registry, "parity"), "march", 2014), export_columns(registry, "march", 2014))
+  # every exported variable has a docs group
+  expect_true(all(registry$group[registry$export] != ""))
+})
+
+test_that("every pipeline.yml setting is either one sample's or deliberately shared", {
+  raw <- yaml::read_yaml(file.path(repo_dir, "config/pipeline.yml"))
+  # settings outside `config` (worker tuning, output folders) don't count
+  top <- setdiff(names(raw), c(worker_setting_names, "output_dir", "docs_dir"))
+  listed <- c(unlist(purrr::map(sample_settings, "top")), shared_settings$top)
+  expect_setequal(top, listed)
+  paths <- names(raw$paths)
+  expect_setequal(paths, c(unlist(purrr::map(sample_settings, "paths")), shared_settings$paths))
 })

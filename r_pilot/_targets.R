@@ -16,11 +16,23 @@ release_month <- read_release_month("../config/release.yml")
 latest_march <- read_latest_march("../config/release.yml")
 worker_settings <- read_worker_settings(pipeline_config_file)
 output_dir <- read_output_dir(pipeline_config_file)
+# unstamped release files (R/stamp.R), written only when a year's data change
+content_dir <- file.path(config$paths$cache, "files")
 docs_dir <- read_output_dir(pipeline_config_file, "docs_dir")
 
 # variable registry: what to compute and export (see R/registry.R)
 registry <- read_registry("variables.csv")
-recode_functions <- registry_functions(registry)
+# each kind of step gets only the registry columns it reads, so editing a
+# label or tolerance doesn't rerun the recodes (registry_slice())
+recode_registry <- registry_slice(registry, "recode")
+files_registry <- registry_slice(registry, "files")
+parity_registry <- registry_slice(registry, "parity")
+# each sample's recode functions, as a function the commands call: targets
+# tracks every recode function and the helpers they call, and an edit reruns
+# only the samples that use it (recode_function_set())
+basic_recode_functions <- recode_function_set(registry, c("census_basic", "unicon_basic"))
+may_recode_functions <- recode_function_set(registry, "unicon_may")
+march_recode_functions <- recode_function_set(registry, c("unicon_march", "census_march"))
 value_labels <- readr::read_csv("value_labels.csv", col_types = "cdc", trim_ws = FALSE)
 
 # cap each worker's memory as it starts, so a runaway worker errors out
@@ -153,20 +165,20 @@ tar_assign({
   extract_context = c(recode_context, list(wage_bounds = wage_bounds)) |>
     tar_target(format = "rds")
 
-  basic_year = recode_basic_year(raw_parquet, registry, recode_functions, recode_context) |>
+  basic_year = recode_basic_year(raw_parquet, recode_registry, basic_recode_functions(), recode_context) |>
     tar_target(pattern = map(raw_parquet))
 
   # a partial year's trailing window: the previous year's months, recoded.
   # Empty for full years, so only the partial year depends on other years' raw files.
-  trailing_basic = recode_trailing_window(year_spec, raw_parquet, registry, recode_functions, recode_context) |>
+  trailing_basic = recode_trailing_window(year_spec, raw_parquet, recode_registry, basic_recode_functions(), recode_context) |>
     tar_target(pattern = map(year_spec))
 
   # the wage adjustments run on each sample's own table, as adjust_wages.do does;
   # the year's raw files hold the separate ORG files of 1979-1983
-  basic_extract = build_extract_year(basic_year, trailing_basic, raw_parquet, registry, recode_functions, extract_context, "basic") |>
+  basic_extract = build_extract_year(basic_year, trailing_basic, raw_parquet, recode_registry, basic_recode_functions(), extract_context, "basic") |>
     tar_target(pattern = map(basic_year, trailing_basic, raw_parquet))
 
-  org_extract = build_extract_year(basic_year, trailing_basic, raw_parquet, registry, recode_functions, extract_context, "org") |>
+  org_extract = build_extract_year(basic_year, trailing_basic, raw_parquet, recode_registry, basic_recode_functions(), extract_context, "org") |>
     tar_target(pattern = map(basic_year, trailing_basic, raw_parquet))
 
   ##########
@@ -187,20 +199,33 @@ tar_assign({
   parity_exceptions = read_parity_exceptions(parity_exceptions_file) |>
     tar_target()
 
+  # each sample's exceptions: an edit for one sample reruns only its comparisons
+  parity_exceptions_basic = dplyr::filter(parity_exceptions, sample == "basic") |>
+    tar_target()
+
+  parity_exceptions_org = dplyr::filter(parity_exceptions, sample == "org") |>
+    tar_target()
+
+  parity_exceptions_may = dplyr::filter(parity_exceptions, sample == "may") |>
+    tar_target()
+
+  parity_exceptions_march = dplyr::filter(parity_exceptions, sample == "march") |>
+    tar_target()
+
   # compares the released .feather files column by column (low memory)
-  parity_basic_values = compare_values_year(basic_feather, reference_basic_parquet, registry, "basic", parity_exceptions,
+  parity_basic_values = compare_values_year(basic_feather, reference_basic_parquet, parity_registry, "basic", parity_exceptions_basic,
                                           wage_bounds = parity_wage_bounds) |>
     tar_target(pattern = map(basic_feather, reference_basic_parquet))
 
-  parity_org_values = compare_values_year(org_feather, reference_org_parquet, registry, "org", parity_exceptions,
+  parity_org_values = compare_values_year(org_feather, reference_org_parquet, parity_registry, "org", parity_exceptions_org,
                                           wage_bounds = parity_wage_bounds) |>
     tar_target(pattern = map(org_feather, reference_org_parquet))
 
-  parity_basic_metadata = compare_metadata_year(reference_basic_meta, registry, value_labels, "basic",
+  parity_basic_metadata = compare_metadata_year(reference_basic_meta, files_registry, value_labels, "basic",
                                                 years, data_label("basic", release_version)) |>
     tar_target(pattern = map(reference_basic_meta, years))
 
-  parity_org_metadata = compare_metadata_year(reference_org_meta, registry, value_labels, "org",
+  parity_org_metadata = compare_metadata_year(reference_org_meta, files_registry, value_labels, "org",
                                               years, data_label("org", release_version)) |>
     tar_target(pattern = map(reference_org_meta, years))
 
@@ -222,32 +247,41 @@ tar_assign({
   #################
   # FINAL RELEASE #
   #################
-  # one file per year; one per month for a partial year
+  # one file per year; one per month for a partial year. The file targets
+  # write unstamped files to cache/files/ (only when a year's data change);
+  # *_release copies them to output_dir with the release version (R/stamp.R),
+  # so a new release restamps every file in minutes and reruns no parity
   variable_notes = readr::read_csv(notes_file, col_types = "ccic") |>
     tar_target()
 
-  basic_feather = label_extract(basic_extract, registry, value_labels, "basic", data_label("basic", release_version)) |>
-    write_extract("basic", output_dir, year_spec) |>
+  basic_feather = label_extract(basic_extract, files_registry, value_labels, "basic", data_label("basic", unstamped_version)) |>
+    write_extract("basic", content_dir, year_spec) |>
     tar_target(pattern = map(basic_extract, year_spec), format = "file")
 
-  org_feather = label_extract(org_extract, registry, value_labels, "org", data_label("org", release_version)) |>
-    write_extract("org", output_dir, year_spec) |>
+  org_feather = label_extract(org_extract, files_registry, value_labels, "org", data_label("org", unstamped_version)) |>
+    write_extract("org", content_dir, year_spec) |>
     tar_target(pattern = map(org_extract, year_spec), format = "file")
 
   # Stata .dta (format 117, as saveold version(13) writes): storage types,
   # labels and notes as in the Stata-made files. The wages-stage variables
   # stay float, as they're created after Stata's compress (R/dta.R).
-  basic_dta = label_extract(basic_extract, registry, value_labels, "basic", data_label("basic", release_version)) |>
-    write_extract("basic", output_dir, year_spec, "dta", notes_for(variable_notes, "basic"),
-                  uncompressed = registry$variable[registry$stage == "wages"],
-                  integer_vars = registry$variable[registry$stata_type == "integer"]) |>
+  basic_dta = label_extract(basic_extract, files_registry, value_labels, "basic", data_label("basic", unstamped_version)) |>
+    write_extract("basic", content_dir, year_spec, "dta", notes_for(variable_notes, "basic"),
+                  uncompressed = files_registry$variable[files_registry$stage == "wages"],
+                  integer_vars = files_registry$variable[files_registry$stata_type == "integer"]) |>
     tar_target(pattern = map(basic_extract, year_spec), format = "file")
 
-  org_dta = label_extract(org_extract, registry, value_labels, "org", data_label("org", release_version)) |>
-    write_extract("org", output_dir, year_spec, "dta", notes_for(variable_notes, "org"),
-                  uncompressed = registry$variable[registry$stage == "wages"],
-                  integer_vars = registry$variable[registry$stata_type == "integer"]) |>
+  org_dta = label_extract(org_extract, files_registry, value_labels, "org", data_label("org", unstamped_version)) |>
+    write_extract("org", content_dir, year_spec, "dta", notes_for(variable_notes, "org"),
+                  uncompressed = files_registry$variable[files_registry$stage == "wages"],
+                  integer_vars = files_registry$variable[files_registry$stata_type == "integer"]) |>
     tar_target(pattern = map(org_extract, year_spec), format = "file")
+
+  basic_release = stamp_release_files(c(basic_feather, basic_dta), output_dir, data_label("basic", release_version)) |>
+    tar_target(format = "file")
+
+  org_release = stamp_release_files(c(org_feather, org_dta), output_dir, data_label("org", release_version)) |>
+    tar_target(format = "file")
 
   #######
   # MAY #
@@ -264,17 +298,20 @@ tar_assign({
   may_raw = cache_may_year(may_zip, may_config) |>
     tar_target(pattern = map(may_zip), format = "file")
 
-  may_extract = build_may_year(may_raw, registry, recode_functions, extract_context) |>
+  may_extract = build_may_year(may_raw, recode_registry, may_recode_functions(), extract_context) |>
     tar_target(pattern = map(may_raw))
 
-  may_feather = label_extract(may_extract, registry, value_labels, "may", data_label("may", release_version)) |>
-    write_extract("may", output_dir, annual_spec(may_years)) |>
+  may_feather = label_extract(may_extract, files_registry, value_labels, "may", data_label("may", unstamped_version)) |>
+    write_extract("may", content_dir, annual_spec(may_years)) |>
     tar_target(pattern = map(may_extract, may_years), format = "file")
 
-  may_dta = label_extract(may_extract, registry, value_labels, "may", data_label("may", release_version)) |>
-    write_extract("may", output_dir, annual_spec(may_years), "dta", notes_for(variable_notes, "may"),
-                  integer_vars = registry$variable[registry$stata_type == "integer"]) |>
+  may_dta = label_extract(may_extract, files_registry, value_labels, "may", data_label("may", unstamped_version)) |>
+    write_extract("may", content_dir, annual_spec(may_years), "dta", notes_for(variable_notes, "may"),
+                  integer_vars = files_registry$variable[files_registry$stata_type == "integer"]) |>
     tar_target(pattern = map(may_extract, may_years), format = "file")
+
+  may_release = stamp_release_files(c(may_feather, may_dta), output_dir, data_label("may", release_version)) |>
+    tar_target(format = "file")
 
   reference_may_dta = reference_dta_path(annual_spec(may_years), "may", may_config) |>
     tar_target(pattern = map(may_years), format = "file")
@@ -285,11 +322,11 @@ tar_assign({
   reference_may_meta = reference_metadata(reference_may_dta) |>
     tar_target(pattern = map(reference_may_dta), iteration = "list", format = "rds")
 
-  parity_may_values = compare_values_year(may_feather, reference_may_parquet, registry, "may", parity_exceptions,
+  parity_may_values = compare_values_year(may_feather, reference_may_parquet, parity_registry, "may", parity_exceptions_may,
                                           wage_bounds = parity_wage_bounds) |>
     tar_target(pattern = map(may_feather, reference_may_parquet))
 
-  parity_may_metadata = compare_metadata_year(reference_may_meta, registry, value_labels, "may",
+  parity_may_metadata = compare_metadata_year(reference_may_meta, files_registry, value_labels, "may",
                                               may_years, data_label("may", release_version)) |>
     tar_target(pattern = map(reference_may_meta, may_years))
 
@@ -307,17 +344,20 @@ tar_assign({
   march_raw = cache_march_year(march_years, march_zips, march_config) |>
     tar_target(pattern = map(march_years, march_zips), format = "file")
 
-  march_extract = build_march_year(march_raw, registry, recode_functions, recode_context) |>
+  march_extract = build_march_year(march_raw, recode_registry, march_recode_functions(), recode_context) |>
     tar_target(pattern = map(march_raw))
 
-  march_feather = label_extract(march_extract, registry, value_labels, "march", data_label("march", release_version)) |>
-    write_extract("march", output_dir, annual_spec(march_years, 3)) |>
+  march_feather = label_extract(march_extract, files_registry, value_labels, "march", data_label("march", unstamped_version)) |>
+    write_extract("march", content_dir, annual_spec(march_years, 3)) |>
     tar_target(pattern = map(march_extract, march_years), format = "file")
 
-  march_dta = label_extract(march_extract, registry, value_labels, "march", data_label("march", release_version)) |>
-    write_extract("march", output_dir, annual_spec(march_years, 3), "dta", notes_for(variable_notes, "march"),
-                  integer_vars = registry$variable[registry$stata_type == "integer"]) |>
+  march_dta = label_extract(march_extract, files_registry, value_labels, "march", data_label("march", unstamped_version)) |>
+    write_extract("march", content_dir, annual_spec(march_years, 3), "dta", notes_for(variable_notes, "march"),
+                  integer_vars = files_registry$variable[files_registry$stata_type == "integer"]) |>
     tar_target(pattern = map(march_extract, march_years), format = "file")
+
+  march_release = stamp_release_files(c(march_feather, march_dta), output_dir, data_label("march", release_version)) |>
+    tar_target(format = "file")
 
   reference_march_dta = reference_dta_path(annual_spec(march_years, 3), "march", march_config) |>
     tar_target(pattern = map(march_years), format = "file")
@@ -328,10 +368,10 @@ tar_assign({
   reference_march_meta = reference_metadata(reference_march_dta) |>
     tar_target(pattern = map(reference_march_dta), iteration = "list", format = "rds")
 
-  parity_march_values = compare_values_year(march_feather, reference_march_parquet, registry, "march", parity_exceptions) |>
+  parity_march_values = compare_values_year(march_feather, reference_march_parquet, parity_registry, "march", parity_exceptions_march) |>
     tar_target(pattern = map(march_feather, reference_march_parquet))
 
-  parity_march_metadata = compare_metadata_year(reference_march_meta, registry, value_labels, "march",
+  parity_march_metadata = compare_metadata_year(reference_march_meta, files_registry, value_labels, "march",
                                                 march_years, data_label("march", release_version)) |>
     tar_target(pattern = map(reference_march_meta, march_years))
 
@@ -341,9 +381,6 @@ tar_assign({
   # metadata for the Quarto site (website/, R/docs.R): availability computed
   # from the extracts one year at a time, so a release recomputes only the
   # latest year; the site renders separately (make docs)
-  docs_groups_file = "../code/docs/variables_groups.csv" |>
-    tar_file()
-
   # docs availability set by hand: blank (Basic earnings variables) or a
   # later start than the data suggest (constant fills before a question existed)
   docs_overrides_file = "docs_availability_overrides.csv" |>
@@ -364,7 +401,7 @@ tar_assign({
   docs_variables = build_docs_variables(registry,
                                         dplyr::bind_rows(docs_availability_basic, docs_availability_org,
                                                          docs_availability_may, docs_availability_march),
-                                        docs_groups_file, docs_overrides_file) |>
+                                        docs_overrides_file) |>
     tar_target()
 
   docs_metadata = write_docs_metadata(docs_variables, value_labels, variable_notes, docs_dir) |>
