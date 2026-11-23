@@ -42,6 +42,11 @@ worker_memory_gb: 16
 # long-lived worker keeps several GB from earlier targets (R and arrow don't
 # release it), and that build-up hit the cap; 1 starts every target clean
 worker_tasks_max: 1
+# the docs targets (docs_availability_*, docs_figures_*) are small: one extra
+# worker runs up to this many before a fresh process, saving ~5 s of start-up
+# per branch. Measured 2026-11-23: a process running Basic years back to back
+# levels off at about 7 GB resident, so at most `workers` x 9 GB + 7 GB in all
+docs_worker_tasks_max: 50
 # where tar_make() writes the release files (.dta, .feather). Read apart from
 # `config`, so pointing it elsewhere (e.g. r_pilot/scratch/ for a simulated
 # release) only rewrites the files

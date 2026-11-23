@@ -73,3 +73,18 @@ test_that("overrides replace or blank the computed text", {
   expect_equal(v$basic, "")
   expect_equal(v$org, "1990 - present")
 })
+
+test_that("variables with one value for everyone in a year are flagged", {
+  extract <- tibble::tibble(year = 2010L, month = c(3L, 3L, 3L), flag = c(0, 0, NA), varies = c(1, 2, 3),
+                            empty = NA_real_, text = c("a", "a", ""))
+  a <- availability_year(extract, "march")
+  constant <- dplyr::distinct(a, variable, constant_value)
+  expect_equal(constant$constant_value[constant$variable == "flag"], "0")
+  expect_equal(constant$constant_value[constant$variable == "text"], "a")
+  expect_true(is.na(constant$constant_value[constant$variable == "varies"]))
+  expect_true(is.na(constant$constant_value[constant$variable == "empty"]))
+  # the report lists each value with its years as spans
+  two_years <- dplyr::bind_rows(a, dplyr::mutate(a, year = 2011L), dplyr::mutate(a, year = 2013L))
+  report <- constant_values_report(two_years)
+  expect_equal(report$years[report$variable == "flag"], "2010-2011, 2013")
+})

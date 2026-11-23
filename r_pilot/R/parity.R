@@ -82,7 +82,13 @@ read_parity_exceptions <- function(exceptions_file) {
 #' of a partial year) and the cached published year a batch of columns at a
 #' time, so memory stays at the keys plus one batch from each side (about
 #' 1 GB) rather than two whole years.
-compare_values_year <- function(r_files, reference_parquet, registry, sample, exceptions, batch_size = 20) {
+#'
+#' wage_bounds (optional): per-year `lower`/`upper` limits both pipelines
+#' trim wages within (shared_wage_bounds()); wage and wageotc values outside
+#' them, on either side, are counted as excepted, since the two pipelines
+#' use different price indexes until cutover.
+compare_values_year <- function(r_files, reference_parquet, registry, sample, exceptions, batch_size = 20,
+                                wage_bounds = NULL) {
   # years without the sample (ORG before 1979)
   if (length(r_files) == 0 && length(reference_parquet) == 0) return(tibble::tibble())
   # one or more columns from each side, as plain vectors (labels dropped)
@@ -93,13 +99,14 @@ compare_values_year <- function(r_files, reference_parquet, registry, sample, ex
   }
   read_reference <- function(cols) arrow::read_parquet(reference_parquet, col_select = dplyr::all_of(cols))
   compare_values(read_r, read_reference, names(arrow::open_dataset(reference_parquet)$schema),
-                 registry, sample, exceptions, batch_size)
+                 registry, sample, exceptions, batch_size, wage_bounds)
 }
 
 #' The value comparison behind compare_values_year() and the release
 #' comparison: read_r/read_reference return the requested columns (as plain
 #' vectors) from each side; reference_columns lists what the reference has.
-compare_values <- function(read_r, read_reference, reference_columns, registry, sample, exceptions, batch_size = 20) {
+compare_values <- function(read_r, read_reference, reference_columns, registry, sample, exceptions, batch_size = 20,
+                           wage_bounds = NULL) {
   columns <- export_columns(registry, sample)
   keys <- sample_join_keys(sample)
 
@@ -112,6 +119,8 @@ compare_values <- function(read_r, read_reference, reference_columns, registry, 
   n_r_rows <- nrow(r_keys)
   n_stata_rows <- nrow(s_keys)
   date <- ym(matched$year, matched$month)
+  # each row's shared wage limits (NULL: no wage-limit exception)
+  limits <- if (is.null(wage_bounds)) NULL else wage_bounds[match(matched$year, wage_bounds$year), c("lower", "upper")]
   rm(r_keys, s_keys)
 
   # keys match by construction; compare everything else, a batch of columns at a time
@@ -121,6 +130,11 @@ compare_values <- function(read_r, read_reference, reference_columns, registry, 
     windows <- exceptions[exceptions$variable == v & exceptions$sample == sample, ]
     excepted <- purrr::reduce(purrr::map2(windows$from, windows$to, ~ date >= .x & date <= .y),
                               `|`, .init = rep(FALSE, length(date)))
+    # wages one pipeline trims and the other may not: outside the shared limits on either side
+    if (!is.null(limits) && v %in% c("wage", "wageotc")) {
+      outside <- function(x) (x < limits$lower | x > limits$upper) %in% TRUE
+      excepted <- excepted | outside(r_col) | outside(s_col)
+    }
     missingness <- is.na(r_col) != is.na(s_col)
     both <- !is.na(r_col) & !is.na(s_col)
     differs <- if (is.character(r_col)) both & r_col != s_col else both & abs(r_col - s_col) > tol

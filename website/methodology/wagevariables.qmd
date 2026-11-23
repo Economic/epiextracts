@@ -58,7 +58,7 @@ The imputed usual weekly hours is used when calculating hourly wages for nonhour
 
 ## Trimming outliers
 
-The hourly wage variables [`wage`](../variables/income/wage.qmd) and [`wageotc`](../variables/income/wageotc.qmd) are trimmed of outliers. Specifically, these hourly wage values are set to missing if they are above 50 cents per hour or $100 per hour in 1989 dollars.
+The hourly wage variables [`wage`](../variables/income/wage.qmd) and [`wageotc`](../variables/income/wageotc.qmd) are trimmed of outliers. Specifically, these hourly wage values are set to missing if they are below 50 cents per hour or above $100 per hour in 1989 dollars. The limits are adjusted for inflation with the chained CPI-U (C-CPI-U), extended before 2000 with the CPI-U-RS; the current year uses the Congressional Budget Office's projected inflation until the year's index is published.
 
 For hourly wage variables that do not have this modification, see [`wage_noadj`](../variables/income/wage_noadj.qmd) and [`wageotc_noadj`](../variables/income/wageotc_noadj.qmd)
 
@@ -68,11 +68,11 @@ For hourly wage variables that do not have this modification, see [`wage_noadj`]
 wage_limits_fun() |>
   # fixed decimals per column, as in the Stata-made table
   dplyr::mutate(
-    cpiurs_extended = sprintf("%.1f", cpiurs_extended),
+    price_index = sprintf("%.1f", price_index),
     dplyr::across(c(wage_lower, wage_upper), ~ sprintf("%.2f", .x))
   ) |>
   knitr::kable(
-    col.names = c("Year", "CPI-U-RS - extended", "Lower wage limit (\\$)", "Upper wage limit (\\$)"),
+    col.names = c("Year", "C-CPI-U - extended", "Lower wage limit (\\$)", "Upper wage limit (\\$)"),
     align = "lrrr"
   )
 ```

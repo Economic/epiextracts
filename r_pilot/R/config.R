@@ -99,7 +99,7 @@ data_label <- function(sample, version) {
   paste0("EPI CPS ", sample_name, " Extracts, Version ", version)
 }
 
-worker_setting_names <- c("workers", "worker_memory_gb", "worker_tasks_max")
+worker_setting_names <- c("workers", "worker_memory_gb", "worker_tasks_max", "docs_worker_tasks_max")
 
 #' Where tar_make() writes the release files (output_dir in
 #' config/pipeline.yml) or the docs metadata (docs_dir), resolved against

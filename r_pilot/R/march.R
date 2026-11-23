@@ -671,10 +671,13 @@ recode_earnhour_unicon_march <- function(u_ernhr, year) nonnegative(dplyr::if_el
 recode_earnhour_census_march <- function(m_a_hrspay) nonnegative(m_a_hrspay)
 
 # hourly rate allocated, for positive rates: ahours (from 1976), then aphrs
-# (1998-2006), a1hrs (2007-2010), axhrs (2011 on)
+# (1998-2006), a1hrs (2007-2010), axhrs (2011 on). The flag is coded 1 for
+# allocated through 1987 and 4 from 1988 (0 = not allocated throughout);
+# Stata counted only 1, so a_earnhour was 0 for everyone from 1988 (fixed
+# 2026-11-23, DEVIATIONS.md)
 march_allocated <- function(amount, flag) {
   positive <- !is.na(amount) & amount > 0
-  dplyr::if_else(positive, dplyr::if_else(flag %in% 1, 1, 0), NA_real_)
+  dplyr::if_else(positive, dplyr::if_else(flag %in% c(1, 4), 1, 0), NA_real_)
 }
 recode_a_earnhour_unicon_march <- function(earnhour, u_ahours, year) {
   dplyr::if_else(year >= 1976, march_allocated(earnhour, u_ahours), NA_real_)

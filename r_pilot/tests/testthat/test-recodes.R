@@ -131,3 +131,10 @@ test_that(".dta files round-trip values, labels, notes and storage types", {
   expect_true(grepRaw("second", bytes) > 0)
   expect_true(grepRaw("Version 1", bytes, all = TRUE) |> length() >= 2)
 })
+
+test_that("March a_earnhour counts allocation codes 1 (to 1987) and 4 (from 1988)", {
+  # positive hourly rates only; 0 = not allocated
+  expect_equal(march_allocated(c(10, 10, 10, 0, NA), c(0, 1, 4, 4, 4)), c(0, 1, 1, NA, NA))
+  expect_equal(recode_a_earnhour_census_march(c(12, 12), c(4, 0), c(0, 0), c(0, 0), c(2005, 2005)), c(1, 0))
+  expect_equal(recode_a_earnhour_census_march(c(12, 12), c(0, 0), c(0, 0), c(4, 0), c(2015, 2015)), c(1, 0))
+})

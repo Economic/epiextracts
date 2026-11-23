@@ -1,0 +1,4 @@
+# pages here read inputs freeze: auto can't see (pipeline metadata in
+# data/metadata/, r_pilot/R code, the MkDocs changelog files), and render in
+# seconds, so they always re-run
+freeze: false

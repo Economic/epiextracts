@@ -23,18 +23,33 @@ registry <- read_registry("variables.csv")
 recode_functions <- registry_functions(registry)
 value_labels <- readr::read_csv("value_labels.csv", col_types = "cdc", trim_ws = FALSE)
 
+# cap each worker's memory as it starts, so a runaway worker errors out
+# instead of exhausting the shared server
+worker_arguments <- c("--no-save", "--no-restore", "-e", worker_memory_limit(worker_settings$worker_memory_gb))
+
 tar_option_set(
   format = "parquet",
-  controller = crew::crew_controller_local(
-    workers = worker_settings$workers,
-    # a fresh worker process per target: memory left over from earlier
-    # targets would otherwise build up against the cap
-    tasks_max = worker_settings$worker_tasks_max,
-    # cap each worker's memory as it starts, so a runaway worker errors out
-    # instead of exhausting the shared server
-    r_arguments = c("--no-save", "--no-restore", "-e", worker_memory_limit(worker_settings$worker_memory_gb))
-  )
+  controller = crew::crew_controller_group(
+    crew::crew_controller_local(
+      name = "main",
+      workers = worker_settings$workers,
+      # a fresh worker process per target: memory left over from earlier
+      # targets would otherwise build up against the cap
+      tasks_max = worker_settings$worker_tasks_max,
+      r_arguments = worker_arguments
+    ),
+    # one worker for the small docs branches, reused across many of them
+    # (docs_resources below); its memory levels off at about 7 GB
+    crew::crew_controller_local(
+      name = "docs",
+      workers = 1,
+      tasks_max = worker_settings$docs_worker_tasks_max,
+      r_arguments = worker_arguments
+    )
+  ),
+  resources = tar_resources(crew = tar_resources_crew(controller = "main"))
 )
+docs_resources <- tar_resources(crew = tar_resources_crew(controller = "docs"))
 
 tar_assign({
   ###############
@@ -47,6 +62,8 @@ tar_assign({
   release_version = read_release_version(release_file) |>
     tar_target(format = "rds")
 
+  # Stata's price index (CPI-U-RS): only to rebuild Stata's wage limits for
+  # the parity gate, until cutover
   cpi_file = file.path(basic_config$paths$suppdata, "cpiurs_extended.csv") |>
     tar_file()
 
@@ -104,19 +121,36 @@ tar_assign({
   mocc10_crosswalk = read_mocc10_crosswalk(mocc10_file) |>
     tar_target()
 
-  cpi = cpi_annual_fun(cpi_file, cpi_projection_file) |>
+  # chained CPI-U (extended) from the realtalk package, plus the CBO
+  # projection for the current year (R/cpi.R). Package data isn't a file
+  # targets can watch, so this always reruns (instantly); the wage stage
+  # reruns only when the values change, e.g. after renv::update("realtalk")
+  cpi = cpi_annual_fun(cpi_projection_file) |>
+    tar_target(cue = tar_cue(mode = "always"))
+
+  # stops the build if a year with wages (Basic/ORG, May) has no price index
+  wage_bounds = build_wage_bounds(cpi, c(years, may_years)) |>
     tar_target()
 
-  wage_bounds = build_wage_bounds(cpi) |>
+  # Stata's limits (CPI-U-RS) and the range both pipelines trim within: the
+  # parity gate sets aside wages outside it (until cutover)
+  reference_wage_bounds = build_wage_bounds(cpi_u_rs_annual_fun(cpi_file, cpi_projection_file)) |>
+    tar_target()
+
+  parity_wage_bounds = shared_wage_bounds(wage_bounds, reference_wage_bounds) |>
     tar_target()
 
   recode_context = list(
       reweight_years = basic_config$reweight_years,
       state_geocodes = state_geocodes,
-      wage_bounds = wage_bounds,
       mocc10_crosswalk = mocc10_crosswalk,
       telework_files = telework_parquet
     ) |>
+    tar_target(format = "rds")
+
+  # the wage stage also needs the wage limits; kept apart from recode_context
+  # so a price-index update reruns only the wage stage, not every recode
+  extract_context = c(recode_context, list(wage_bounds = wage_bounds)) |>
     tar_target(format = "rds")
 
   basic_year = recode_basic_year(raw_parquet, registry, recode_functions, recode_context) |>
@@ -129,10 +163,10 @@ tar_assign({
 
   # the wage adjustments run on each sample's own table, as adjust_wages.do does;
   # the year's raw files hold the separate ORG files of 1979-1983
-  basic_extract = build_extract_year(basic_year, trailing_basic, raw_parquet, registry, recode_functions, recode_context, "basic") |>
+  basic_extract = build_extract_year(basic_year, trailing_basic, raw_parquet, registry, recode_functions, extract_context, "basic") |>
     tar_target(pattern = map(basic_year, trailing_basic, raw_parquet))
 
-  org_extract = build_extract_year(basic_year, trailing_basic, raw_parquet, registry, recode_functions, recode_context, "org") |>
+  org_extract = build_extract_year(basic_year, trailing_basic, raw_parquet, registry, recode_functions, extract_context, "org") |>
     tar_target(pattern = map(basic_year, trailing_basic, raw_parquet))
 
   ##########
@@ -154,10 +188,12 @@ tar_assign({
     tar_target()
 
   # compares the released .feather files column by column (low memory)
-  parity_basic_values = compare_values_year(basic_feather, reference_basic_parquet, registry, "basic", parity_exceptions) |>
+  parity_basic_values = compare_values_year(basic_feather, reference_basic_parquet, registry, "basic", parity_exceptions,
+                                          wage_bounds = parity_wage_bounds) |>
     tar_target(pattern = map(basic_feather, reference_basic_parquet))
 
-  parity_org_values = compare_values_year(org_feather, reference_org_parquet, registry, "org", parity_exceptions) |>
+  parity_org_values = compare_values_year(org_feather, reference_org_parquet, registry, "org", parity_exceptions,
+                                          wage_bounds = parity_wage_bounds) |>
     tar_target(pattern = map(org_feather, reference_org_parquet))
 
   parity_basic_metadata = compare_metadata_year(reference_basic_meta, registry, value_labels, "basic",
@@ -228,7 +264,7 @@ tar_assign({
   may_raw = cache_may_year(may_zip, may_config) |>
     tar_target(pattern = map(may_zip), format = "file")
 
-  may_extract = build_may_year(may_raw, registry, recode_functions, recode_context) |>
+  may_extract = build_may_year(may_raw, registry, recode_functions, extract_context) |>
     tar_target(pattern = map(may_raw))
 
   may_feather = label_extract(may_extract, registry, value_labels, "may", data_label("may", release_version)) |>
@@ -249,7 +285,8 @@ tar_assign({
   reference_may_meta = reference_metadata(reference_may_dta) |>
     tar_target(pattern = map(reference_may_dta), iteration = "list", format = "rds")
 
-  parity_may_values = compare_values_year(may_feather, reference_may_parquet, registry, "may", parity_exceptions) |>
+  parity_may_values = compare_values_year(may_feather, reference_may_parquet, registry, "may", parity_exceptions,
+                                          wage_bounds = parity_wage_bounds) |>
     tar_target(pattern = map(may_feather, reference_may_parquet))
 
   parity_may_metadata = compare_metadata_year(reference_may_meta, registry, value_labels, "may",
@@ -313,16 +350,16 @@ tar_assign({
     tar_file()
 
   docs_availability_basic = availability_year(basic_extract, "basic") |>
-    tar_target(pattern = map(basic_extract))
+    tar_target(pattern = map(basic_extract), resources = docs_resources)
 
   docs_availability_org = availability_year(org_extract, "org") |>
-    tar_target(pattern = map(org_extract))
+    tar_target(pattern = map(org_extract), resources = docs_resources)
 
   docs_availability_may = availability_year(may_extract, "may") |>
-    tar_target(pattern = map(may_extract))
+    tar_target(pattern = map(may_extract), resources = docs_resources)
 
   docs_availability_march = availability_year(march_extract, "march") |>
-    tar_target(pattern = map(march_extract))
+    tar_target(pattern = map(march_extract), resources = docs_resources)
 
   docs_variables = build_docs_variables(registry,
                                         dplyr::bind_rows(docs_availability_basic, docs_availability_org,
@@ -333,16 +370,27 @@ tar_assign({
   docs_metadata = write_docs_metadata(docs_variables, value_labels, variable_notes, docs_dir) |>
     tar_target(format = "file")
 
+  # variables holding one value for everyone in a year (often a default fill
+  # where a question wasn't asked), for review: reports/constant_values.csv
+  docs_constant_values_csv = create_csv(constant_values_report(dplyr::bind_rows(docs_availability_basic, docs_availability_org,
+                                                                                docs_availability_may, docs_availability_march)),
+                                        file.path(basic_config$paths$reports, "constant_values.csv")) |>
+    tar_target(format = "file")
+
+  # the wage-limit table on the docs site (methodology/wagevariables.qmd)
+  docs_wage_limits = write_wage_limits(cpi, wage_bounds, docs_dir) |>
+    tar_target(format = "file")
+
   # figure data (R/figures.R): each year's summaries, then complete years
   # combined into one CSV per figure next to the metadata (website/data/figures/)
   docs_figures_basic = figure_summaries_year(basic_extract, "basic") |>
-    tar_target(pattern = map(basic_extract), format = "rds")
+    tar_target(pattern = map(basic_extract), format = "rds", resources = docs_resources)
 
   docs_figures_org = figure_summaries_year(org_extract, "org") |>
-    tar_target(pattern = map(org_extract), format = "rds")
+    tar_target(pattern = map(org_extract), format = "rds", resources = docs_resources)
 
   docs_figures_may = figure_summaries_year(may_extract, "may") |>
-    tar_target(pattern = map(may_extract), format = "rds")
+    tar_target(pattern = map(may_extract), format = "rds", resources = docs_resources)
 
   docs_figure_end_year = figure_end_year(release_month) |>
     tar_target(format = "rds")

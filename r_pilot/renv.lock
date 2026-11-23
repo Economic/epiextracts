@@ -2157,6 +2157,41 @@
       "Maintainer": "Jennifer Bryan <jenny@posit.co>",
       "Repository": "RSPM"
     },
+    "realtalk": {
+      "Package": "realtalk",
+      "Version": "2026.10.14",
+      "Source": "GitHub",
+      "Type": "Package",
+      "Title": "Price index data for the US economy",
+      "Authors@R": "c( person(\"Ben\", \"Zipperer\", , \"bzipperer@epi.org\", role = c(\"aut\", \"cre\")), person(\"Economic Policy Institute\", role = c(\"cph\", \"fnd\")) )",
+      "Description": "Makes it easy to use US price index data like the CPI.",
+      "License": "MIT + file LICENSE",
+      "Encoding": "UTF-8",
+      "LazyData": "true",
+      "Depends": [
+        "R (>= 4.1)"
+      ],
+      "RoxygenNote": "7.3.3",
+      "Roxygen": "list(markdown = TRUE)",
+      "URL": "https://economic.github.io/realtalk/, https://github.com/economic/realtalk",
+      "BugReports": "https://github.com/economic/realtalk/issues",
+      "Config/Needs/website": "economic/epitemplate",
+      "Config/Needs/readme": "tidyverse, hrbrthemes",
+      "Suggests": [
+        "epidatatools",
+        "testthat (>= 3.0.0)"
+      ],
+      "Config/testthat/edition": "3",
+      "Author": "Ben Zipperer [aut, cre], Economic Policy Institute [cph, fnd]",
+      "Maintainer": "Ben Zipperer <bzipperer@epi.org>",
+      "RemoteType": "github",
+      "Remotes": "economic/epidatatools",
+      "RemoteHost": "api.github.com",
+      "RemoteUsername": "Economic",
+      "RemoteRepo": "realtalk",
+      "RemoteRef": "91bde98c9621cc39591bc0431a0d1b1cd4449583",
+      "RemoteSha": "91bde98c9621cc39591bc0431a0d1b1cd4449583"
+    },
     "renv": {
       "Package": "renv",
       "Version": "1.3.1",

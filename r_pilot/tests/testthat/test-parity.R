@@ -1,0 +1,19 @@
+test_that("wages outside the limits both pipelines share are excepted, others still compared", {
+  registry <- tibble::tibble(variable = c("year", "month", "id", "wage"), tolerance = c(0, 0, 0, 0.01))
+  r <- tibble::tibble(year = 2025L, month = 1L, id = 1:4, wage = c(10, 240, NA, 20))
+  # Stata: 240 kept under its higher limit; R trimmed 245 that Stata kept; 20 vs 21 a real mismatch
+  s <- tibble::tibble(year = 2025L, month = 1L, id = 1:4, wage = c(10, NA, 245, 21))
+  read_side <- function(d) function(cols) d[cols]
+  bounds <- tibble::tibble(year = 2025L, lower = 1.26, upper = 234.82)
+  # a copy of compare_values() that sees this toy table's columns and keys
+  cv <- compare_values
+  environment(cv) <- list2env(list(export_columns = function(...) c("year", "month", "id", "wage"),
+                                   sample_join_keys = function(...) c("year", "month", "id")),
+                              parent = environment(compare_values))
+  report <- cv(read_side(r), read_side(s), names(s), registry, "basic",
+                           tibble::tibble(variable = character(), sample = character(), from = numeric(), to = numeric()),
+                           wage_bounds = bounds)
+  expect_equal(report$n_excepted, 2)
+  expect_equal(report$n_value_mismatch, 1)
+  expect_equal(report$n_missingness_mismatch, 0)
+})

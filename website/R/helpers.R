@@ -9,20 +9,10 @@ code_block_fun <- function(path, lang) {
   cat("````", lang, "\n", paste(code, collapse = "\n"), "\n````\n", sep = "")
 }
 
-# Hourly wage trimming limits by year (replaces the extremewages.csv that
-# create_extracts.ado writes), from the same CPI function the pipeline uses:
-# actual CPI-U-RS plus the CBO projection in config/cpi_projection.yml.
-wage_limits_fun <- function() {
-  source(file.path(repo_root, "r_pilot/R/helpers.R"))
-  source(file.path(repo_root, "r_pilot/R/cpi.R"))
-  cpi <- cpi_annual_fun(file.path(repo_root, "suppdata/cpiurs_extended.csv"),
-                        file.path(repo_root, "config/cpi_projection.yml"))
-
-  # limits are $0.50 and $100 in 1989 dollars
-  dplyr::inner_join(cpi, build_wage_bounds(cpi), by = "year") |>
-    dplyr::filter(year >= 1962) |>
-    dplyr::rename(cpiurs_extended = cpi_u_rs)
-}
+# Hourly wage trimming limits by year, as the pipeline applied them
+# (written by tar_make to data/metadata/wage_limits.csv, R/cpi.R in r_pilot):
+# year, price index (chained CPI-U, extended), lower and upper limit.
+wage_limits_fun <- function() read.csv("data/metadata/wage_limits.csv")
 
 # MkDocs admonitions -> Quarto callouts:
 #   !!! warning "Title"        ::: {.callout-warning title="Title"}
