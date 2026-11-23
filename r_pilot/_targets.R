@@ -398,10 +398,12 @@ tar_assign({
   docs_availability_march = availability_year(march_extract, "march") |>
     tar_target(pattern = map(march_extract), resources = docs_resources)
 
-  docs_variables = build_docs_variables(registry,
-                                        dplyr::bind_rows(docs_availability_basic, docs_availability_org,
-                                                         docs_availability_may, docs_availability_march),
-                                        docs_overrides_file) |>
+  # every sample-year's summaries in one table (docs and validation read it)
+  docs_availability = dplyr::bind_rows(docs_availability_basic, docs_availability_org,
+                                       docs_availability_may, docs_availability_march) |>
+    tar_target()
+
+  docs_variables = build_docs_variables(registry, docs_availability, docs_overrides_file) |>
     tar_target()
 
   docs_metadata = write_docs_metadata(docs_variables, value_labels, variable_notes, docs_dir) |>
@@ -409,8 +411,7 @@ tar_assign({
 
   # variables holding one value for everyone in a year (often a default fill
   # where a question wasn't asked), for review: reports/constant_values.csv
-  docs_constant_values_csv = create_csv(constant_values_report(dplyr::bind_rows(docs_availability_basic, docs_availability_org,
-                                                                                docs_availability_may, docs_availability_march)),
+  docs_constant_values_csv = create_csv(constant_values_report(docs_availability),
                                         file.path(basic_config$paths$reports, "constant_values.csv")) |>
     tar_target(format = "file")
 
@@ -436,4 +437,16 @@ tar_assign({
                                        cpi, figure_states(state_geocodes, value_labels), docs_figure_end_year,
                                        file.path(dirname(docs_dir), "figures")) |>
     tar_target(format = "file")
+
+  ##############
+  # VALIDATION #
+  ##############
+  # gates on the per-year summaries (R/validate.R); each stops the build
+  # when it fails, listing what broke it
+  # variables that must never be missing, per sample, from a given year
+  required_variables_file = "required_variables.csv" |>
+    tar_file()
+
+  validate_required = check_required_variables(docs_availability, required_variables_file) |>
+    tar_target()
 })

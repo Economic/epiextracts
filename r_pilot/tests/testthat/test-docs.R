@@ -44,6 +44,10 @@ test_that("availability per year treats empty strings as missing", {
   a <- availability_year(x, "basic")
   expect_equal(a$available[a$variable == "a"], c(TRUE, FALSE))
   expect_equal(a$available[a$variable == "s"], c(TRUE, FALSE))
+  # missing counts per month, for the required-variables gate
+  expect_equal(a$n[a$variable == "s"], c(2L, 1L))
+  expect_equal(a$n_missing[a$variable == "s"], c(1L, 1L))
+  expect_equal(a$n_missing[a$variable == "year"], c(0L, 0L))
   expect_equal(unique(a$sample), "basic")
   expect_equal(nrow(availability_year(x[0, ], "org")), 0)
 })

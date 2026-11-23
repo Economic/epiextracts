@@ -41,6 +41,7 @@ Rscript tests/testthat.R
 | `variable_notes.csv` | Stata notes for each variable and sample set ("basic" for Basic/ORG/May, "march"; from `scripts/seed_notes.R`) |
 | `crosswalks/mocc10.csv` | `mocc10` occupation code ranges by era (from `scripts/convert_mocc10.R`) |
 | `parity_exceptions.csv` | Known, documented differences the gate reports but allows |
+| `required_variables.csv` | Variables that must never be missing, per sample, from a first year (`validate_required` gate) |
 | `R/raw_ascii.R`, `R/dictionary.R` | Raw fixed-width parsing with the NBER dictionaries, the telework supplement, and the Unicon .dta files |
 | `R/registry.R` | Reads the registry, computes variables in dependency order; per-sample function sets and registry slices for targets |
 | `R/recode.R`, `R/demographics.R`, `R/labor.R`, `R/industry.R`, `R/geography.R` | Column recode functions (Census era) |
@@ -51,6 +52,7 @@ Rscript tests/testthat.R
 | `R/parity.R` | Comparison with the published extracts and the gate |
 | `R/output.R`, `R/dta.R` | Labelled extract writing (.feather, and .dta in Stata 13 format) |
 | `R/stamp.R` | Copies the unstamped files to `output/` with the release version |
+| `R/validate.R` | Validation gates on the docs step's per-year summaries (assertr) |
 | `R/cpi.R` | Price index (chained CPI-U from realtalk, CBO projection for the current year) and wage limits |
 
 ## Adding a variable
@@ -90,3 +92,8 @@ Rscript tests/testthat.R
   and data label against each published year.
 - `parity_summary` target: fails the build if either report has a mismatch
   outside `parity_exceptions.csv`.
+- `validate_required` target: fails the build if a variable in
+  `required_variables.csv` is absent or has a missing value in any month from
+  its first year, naming the sample, variable and years. It reads the
+  missing-value counts the docs step computes for each year (`n_missing` in
+  `docs_availability`).
