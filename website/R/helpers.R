@@ -45,6 +45,30 @@ admonitions_to_callouts_fun <- function(lines) {
   out
 }
 
+# Blank lines where Pandoc needs them and MkDocs doesn't: around headings and
+# before the first item of a list. Without them Pandoc reads "### Version ..."
+# or "* item" right after a text line as part of that paragraph (the
+# changelog rendered as one run-on paragraph). Code fences are left as is.
+blank_lines_fun <- function(lines) {
+  out <- character(0)
+  in_fence <- FALSE
+  is_item <- function(x) grepl("^\\s*([*+-]|[0-9]+\\.)\\s", x)
+  for (line in lines) {
+    # inside a code fence, copy lines unchanged
+    if (grepl("^\\s*(```|~~~)", line)) in_fence <- !in_fence
+    prev <- if (length(out) > 0) out[length(out)] else ""
+    if (!in_fence && prev != "") {
+      heading <- grepl("^#{1,6}\\s", line)
+      after_heading <- grepl("^#{1,6}\\s", prev)
+      # a list starts after a line that is neither an item nor indented under one
+      list_start <- is_item(line) && !is_item(prev) && !grepl("^\\s", prev)
+      if (heading || after_heading || list_start) out <- c(out, "")
+    }
+    out <- c(out, line)
+  }
+  out
+}
+
 # A MkDocs page as Quarto markdown: callouts for admonitions, .qmd links,
 # the release values for {{ release.* }}, and without its "# Title" line
 # (the .qmd's YAML carries the title). Used for pages MkDocs still
@@ -55,6 +79,7 @@ mkdocs_page_fun <- function(path) {
   # drop the page's top-level title
   lines <- lines[-which(grepl("^# ", lines))[1]]
   admonitions_to_callouts_fun(lines) |>
+    blank_lines_fun() |>
     paste(collapse = "\n") |>
     gsub(pattern = "{{ release.version[:4] }}", replacement = substr(release$version, 1, 4), fixed = TRUE) |>
     gsub(pattern = "{{ release.version }}", replacement = release$version, fixed = TRUE) |>
