@@ -51,7 +51,10 @@ tar_option_set(
       r_arguments = worker_arguments
     ),
     # one worker for the small docs branches, reused across many of them
-    # (docs_resources below); its memory levels off at about 7 GB
+    # (docs_resources below). Those targets run gc() first: R doesn't free a
+    # dropped extract's memory-mapped storage on its own, so without it the
+    # worker's virtual memory reached 14.7 GB of its 16 GB cap by the second
+    # Basic year (failed on 2017, 2026-11-23); with it, 10.4 GB throughout
     crew::crew_controller_local(
       name = "docs",
       workers = 1,
@@ -387,16 +390,16 @@ tar_assign({
     tar_file()
 
   docs_availability_basic = availability_year(basic_extract, "basic") |>
-    tar_target(pattern = map(basic_extract), resources = docs_resources)
+    tar_target(pattern = map(basic_extract), resources = docs_resources, garbage_collection = TRUE)
 
   docs_availability_org = availability_year(org_extract, "org") |>
-    tar_target(pattern = map(org_extract), resources = docs_resources)
+    tar_target(pattern = map(org_extract), resources = docs_resources, garbage_collection = TRUE)
 
   docs_availability_may = availability_year(may_extract, "may") |>
-    tar_target(pattern = map(may_extract), resources = docs_resources)
+    tar_target(pattern = map(may_extract), resources = docs_resources, garbage_collection = TRUE)
 
   docs_availability_march = availability_year(march_extract, "march") |>
-    tar_target(pattern = map(march_extract), resources = docs_resources)
+    tar_target(pattern = map(march_extract), resources = docs_resources, garbage_collection = TRUE)
 
   # every sample-year's summaries in one table (docs and validation read it)
   docs_availability = dplyr::bind_rows(docs_availability_basic, docs_availability_org,
@@ -422,13 +425,13 @@ tar_assign({
   # figure data (R/figures.R): each year's summaries, then complete years
   # combined into one CSV per figure next to the metadata (website/data/figures/)
   docs_figures_basic = figure_summaries_year(basic_extract, "basic") |>
-    tar_target(pattern = map(basic_extract), format = "rds", resources = docs_resources)
+    tar_target(pattern = map(basic_extract), format = "rds", resources = docs_resources, garbage_collection = TRUE)
 
   docs_figures_org = figure_summaries_year(org_extract, "org") |>
-    tar_target(pattern = map(org_extract), format = "rds", resources = docs_resources)
+    tar_target(pattern = map(org_extract), format = "rds", resources = docs_resources, garbage_collection = TRUE)
 
   docs_figures_may = figure_summaries_year(may_extract, "may") |>
-    tar_target(pattern = map(may_extract), format = "rds", resources = docs_resources)
+    tar_target(pattern = map(may_extract), format = "rds", resources = docs_resources, garbage_collection = TRUE)
 
   docs_figure_end_year = figure_end_year(release_month) |>
     tar_target(format = "rds")
