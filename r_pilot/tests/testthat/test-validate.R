@@ -13,8 +13,10 @@ extracts_fun <- function() {
   list(basic = basic, march = march)
 }
 
+# summarised one year at a time, as the pipeline does
 availability_fun <- function(x) {
-  dplyr::bind_rows(availability_year(x$basic, "basic"), availability_year(x$march, "march"))
+  basic <- purrr::map(split(x$basic, x$basic$year), ~ summarise_year(.x, "basic"))
+  summary_table(dplyr::bind_rows(c(basic, list(summarise_year(x$march, "march")))), "months")
 }
 
 test_that("complete required variables pass, and a variable is required only from its first year", {
@@ -41,4 +43,37 @@ test_that("the required list names only exported variables of its sample", {
   required <- readr::read_csv(file.path(pilot_dir, "required_variables.csv"), col_types = "cci")
   expect_false(anyDuplicated(required[c("sample", "variable")]) > 0)
   expect_true(all(required$variable %in% registry$variable[registry$export]))
+})
+
+test_that("duplicated identifiers stop the build, unique ones pass", {
+  x <- tibble::tibble(year = 1979, month = 5, hrhhid = c("a", "a", "b"), pulineno = c(1, 2, 1), age = 30)
+  keys <- summary_table(summarise_year(x, "may"), "keys")
+  expect_equal(keys$n_duplicate, 0L)
+  expect_equal(check_unique_keys(keys)$rows, 3)
+  x$pulineno[2] <- 1
+  keys <- summary_table(summarise_year(x, "may"), "keys")
+  expect_equal(keys$n_duplicate, 2L)
+  expect_error(check_unique_keys(keys), "rows have unique identifiers:\n  may \\(1979; 1 month\\)")
+})
+
+test_that("values without a label are listed per variable and year", {
+  x <- tibble::tibble(year = 2005, month = 3, wbho = c(1, 2, 5, NA), age = c(10, 80, 40, 3))
+  variables <- summary_table(summarise_year(x, "march"), "variables")
+  labels <- tibble::tibble(variable = c("wbho", "wbho", "age"), value = c(1, 2, 80), label = c("w", "b", "80+"))
+  report <- unlabelled_values_report(variables, labels)
+  expect_equal(report$n_unlabelled[report$variable == "wbho"], 1L)
+  expect_equal(report$unlabelled[report$variable == "wbho"], "5")
+  # age labels only its top code: listed, for the categorical list to leave out
+  expect_equal(report$n_unlabelled[report$variable == "age"], 3L)
+})
+
+test_that("installed packages are checked against renv.lock", {
+  lockfile <- file.path(pilot_dir, "renv.lock")
+  expect_true(check_package_versions(lockfile, c("dplyr", "realtalk")))
+  lock <- jsonlite::read_json(lockfile)
+  lock$Packages$dplyr$Version <- "0.0.1"
+  lock$Packages$realtalk$RemoteSha <- "0000000000"
+  changed <- withr::local_tempfile(fileext = ".lock")
+  jsonlite::write_json(lock, changed, auto_unbox = TRUE)
+  expect_error(check_package_versions(changed, c("dplyr", "realtalk")), "dplyr: version .*realtalk: commit")
 })

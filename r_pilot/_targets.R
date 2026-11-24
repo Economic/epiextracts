@@ -1,6 +1,9 @@
 source("./packages.R")
 lapply(list.files("./R", full.names = TRUE), source)
 
+# the packages that shape the output must match renv.lock, or nothing runs
+check_package_versions("renv.lock", c("realtalk", "arrow", "dplyr", "haven", "readr", "targets", "assertr"))
+
 ## CONFIGURATION
 # Stable settings (paths, first year, skipped months): ../config/pipeline.yml.
 # The latest month (../config/release.yml) only reaches targets through
@@ -381,32 +384,44 @@ tar_assign({
   ########
   # DOCS #
   ########
-  # metadata for the Quarto site (website/, R/docs.R): availability computed
-  # from the extracts one year at a time, so a release recomputes only the
-  # latest year; the site renders separately (make docs)
+  # metadata for the Quarto site (website/, R/docs.R): availability from the
+  # per-year summaries below, so a release recomputes only the latest year;
+  # the site renders separately (make docs)
+  # per-year summaries of each extract (R/summaries.R), which the docs and
+  # the validation gates read: per variable and month (rows, missing, min,
+  # max, mean), per variable and year (distinct values), per month
+  # (duplicated identifiers)
+  year_summary_basic = summarise_year(basic_extract, "basic") |>
+    tar_target(pattern = map(basic_extract), format = "rds", resources = docs_resources, garbage_collection = TRUE)
+
+  year_summary_org = summarise_year(org_extract, "org") |>
+    tar_target(pattern = map(org_extract), format = "rds", resources = docs_resources, garbage_collection = TRUE)
+
+  year_summary_may = summarise_year(may_extract, "may") |>
+    tar_target(pattern = map(may_extract), format = "rds", resources = docs_resources, garbage_collection = TRUE)
+
+  year_summary_march = summarise_year(march_extract, "march") |>
+    tar_target(pattern = map(march_extract), format = "rds", resources = docs_resources, garbage_collection = TRUE)
+
+  # every sample-year's summaries, then one table of each kind
+  year_summaries = dplyr::bind_rows(year_summary_basic, year_summary_org, year_summary_may, year_summary_march) |>
+    tar_target(format = "rds")
+
+  month_summaries = summary_table(year_summaries, "months") |>
+    tar_target()
+
+  variable_summaries = summary_table(year_summaries, "variables") |>
+    tar_target(format = "rds")
+
+  key_summaries = summary_table(year_summaries, "keys") |>
+    tar_target()
+
   # docs availability set by hand: blank (Basic earnings variables) or a
   # later start than the data suggest (constant fills before a question existed)
   docs_overrides_file = "docs_availability_overrides.csv" |>
     tar_file()
 
-  docs_availability_basic = availability_year(basic_extract, "basic") |>
-    tar_target(pattern = map(basic_extract), resources = docs_resources, garbage_collection = TRUE)
-
-  docs_availability_org = availability_year(org_extract, "org") |>
-    tar_target(pattern = map(org_extract), resources = docs_resources, garbage_collection = TRUE)
-
-  docs_availability_may = availability_year(may_extract, "may") |>
-    tar_target(pattern = map(may_extract), resources = docs_resources, garbage_collection = TRUE)
-
-  docs_availability_march = availability_year(march_extract, "march") |>
-    tar_target(pattern = map(march_extract), resources = docs_resources, garbage_collection = TRUE)
-
-  # every sample-year's summaries in one table (docs and validation read it)
-  docs_availability = dplyr::bind_rows(docs_availability_basic, docs_availability_org,
-                                       docs_availability_may, docs_availability_march) |>
-    tar_target()
-
-  docs_variables = build_docs_variables(registry, docs_availability, docs_overrides_file) |>
+  docs_variables = build_docs_variables(registry, month_summaries, docs_overrides_file) |>
     tar_target()
 
   docs_metadata = write_docs_metadata(docs_variables, value_labels, variable_notes, docs_dir) |>
@@ -414,7 +429,7 @@ tar_assign({
 
   # variables holding one value for everyone in a year (often a default fill
   # where a question wasn't asked), for review: reports/constant_values.csv
-  docs_constant_values_csv = create_csv(constant_values_report(docs_availability),
+  docs_constant_values_csv = create_csv(constant_values_report(variable_summaries),
                                         file.path(basic_config$paths$reports, "constant_values.csv")) |>
     tar_target(format = "file")
 
@@ -444,12 +459,23 @@ tar_assign({
   ##############
   # VALIDATION #
   ##############
-  # gates on the per-year summaries (R/validate.R); each stops the build
-  # when it fails, listing what broke it
+  # gates on the per-year summaries (R/validate.R); each fails with what
+  # broke it, and error = "continue" lets every gate report and the rest of
+  # the build finish (tar_make() then lists the failed gates)
   # variables that must never be missing, per sample, from a given year
   required_variables_file = "required_variables.csv" |>
     tar_file()
 
-  validate_required = check_required_variables(docs_availability, required_variables_file) |>
-    tar_target()
+  validate_required = check_required_variables(month_summaries, required_variables_file) |>
+    tar_target(error = "continue")
+
+  # no two rows of a month share their identifiers
+  validate_keys = check_unique_keys(key_summaries) |>
+    tar_target(error = "continue")
+
+  # values without a value label, for review; the categorical variables
+  # drafted from it get a labelled-values gate (reports/unlabelled_values.csv)
+  unlabelled_values_csv = create_csv(unlabelled_values_report(variable_summaries, value_labels),
+                                     file.path(basic_config$paths$reports, "unlabelled_values.csv")) |>
+    tar_target(format = "file")
 })

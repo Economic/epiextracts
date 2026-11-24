@@ -1,59 +1,14 @@
 # Docs metadata for the Quarto site (website/): every exported variable's
 # label, group, value labels, notes and availability per sample, written as
 # small CSV files the site reads. Availability is computed from the extracts
-# (first/last month each variable has data), replacing the hand-typed
-# columns of code/docs/variables_groups.csv.
-
-#' The months each variable has data in one extract year: one row per
-#' variable and month present in the data, with the month's row count `n`,
-#' `n_missing` (empty strings count as missing) and available = any
-#' non-missing value. Months absent from the data (e.g. 2025m10) have no
-#' rows, so they never break a span. The missing counts also feed the
-#' required-variables gate (R/validate.R).
-#'
-#' constant_value: the value, as text, when a variable holds one value for
-#' everyone with data in the year (repeated on each of its rows that year),
-#' else NA. Such a year is often a default fill where a question wasn't asked;
-#' constant_values_report() lists them for review (some are legitimate, e.g.
-#' universe flags).
-availability_year <- function(extract, sample) {
-  if (nrow(extract) == 0) return(tibble::tibble(sample = character(), year = integer(), month = integer(),
-                                                variable = character(), n = integer(), n_missing = integer(),
-                                                available = logical(), constant_value = character()))
-  vars <- setdiff(names(extract), c("year", "month"))
-  constants <- constant_values_year(extract, vars)
-  extract |>
-    # missing values per variable and month; check the type first: comparing
-    # a numeric column with "" would convert every value to text (52 s
-    # instead of 4 s for a Basic year)
-    dplyr::summarise(.n = dplyr::n(),
-                     dplyr::across(dplyr::all_of(vars), ~ if (is.character(.x)) sum(is.na(.x) | .x == "") else sum(is.na(.x))),
-                     .by = c(year, month)) |>
-    # year and month are the grouping keys: never missing in a month present
-    dplyr::mutate(.year = 0L, .month = 0L) |>
-    tidyr_free_longer(c(".year", ".month", vars), value = "n_missing", n = ".n") |>
-    dplyr::mutate(variable = sub("^\\.", "", variable), available = n_missing < n) |>
-    dplyr::mutate(sample = sample, year = as.integer(year), month = as.integer(month), .before = 1) |>
-    dplyr::left_join(constants, by = "variable")
-}
-
-#' Each variable's single non-missing value in an extract year, as text (NA
-#' when it takes more than one value or has no data).
-constant_values_year <- function(extract, vars) {
-  values <- purrr::map_chr(vars, function(v) {
-    # non-missing values only (empty strings count as missing)
-    x <- extract[[v]]
-    x <- x[!is.na(x)]
-    if (is.character(x)) x <- x[x != ""]
-    if (length(x) > 0 && all(x == x[1])) as.character(x[1]) else NA_character_
-  })
-  tibble::tibble(variable = vars, constant_value = values)
-}
+# (the per-year summaries, R/summaries.R: the months each variable has
+# data), replacing the hand-typed columns of code/docs/variables_groups.csv.
 
 #' Variables holding one value for everyone in a year, per sample: each
-#' value with the years it fills (as spans), for review.
-constant_values_report <- function(availability) {
-  availability |>
+#' value with the years it fills (as spans), for review. `variable_summaries`
+#' is the per-year variables table (summary_table(summaries, "variables")).
+constant_values_report <- function(variable_summaries) {
+  variable_summaries |>
     dplyr::filter(!is.na(constant_value), !variable %in% c("year", "month")) |>
     dplyr::distinct(sample, variable, year, constant_value) |>
     dplyr::arrange(sample, variable, year) |>
@@ -67,18 +22,6 @@ year_spans <- function(years) {
   run <- cumsum(c(1, diff(years) != 1))
   purrr::map_chr(split(years, run), ~ if (length(.x) == 1) as.character(.x) else paste(min(.x), max(.x), sep = "-")) |>
     paste(collapse = ", ")
-}
-
-#' A wide year-month table to long (variable plus a `value` column), without
-#' tidyr; `n` names a column of row counts carried along as `n`, if any.
-tidyr_free_longer <- function(wide, vars, value = "available", n = NULL) {
-  purrr::map(vars, function(v) {
-    long <- tibble::tibble(year = wide$year, month = wide$month, variable = v)
-    if (!is.null(n)) long$n <- as.integer(wide[[n]])
-    long[[value]] <- if (is.null(n)) wide[[v]] else as.integer(wide[[v]])
-    long
-  }) |>
-    dplyr::bind_rows()
 }
 
 #' Availability as text, in variables_groups.csv's style: spans of

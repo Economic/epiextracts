@@ -52,7 +52,8 @@ Rscript tests/testthat.R
 | `R/parity.R` | Comparison with the published extracts and the gate |
 | `R/output.R`, `R/dta.R` | Labelled extract writing (.feather, and .dta in Stata 13 format) |
 | `R/stamp.R` | Copies the unstamped files to `output/` with the release version |
-| `R/validate.R` | Validation gates on the docs step's per-year summaries (assertr) |
+| `R/summaries.R` | Per-year summaries of each extract (missing counts, min/max/mean, distinct values, duplicated identifiers) for the docs and the gates |
+| `R/validate.R` | Validation gates on the per-year summaries (assertr) and the startup package check |
 | `R/cpi.R` | Price index (chained CPI-U from realtalk, CBO projection for the current year) and wage limits |
 
 ## Adding a variable
@@ -92,8 +93,21 @@ Rscript tests/testthat.R
   and data label against each published year.
 - `parity_summary` target: fails the build if either report has a mismatch
   outside `parity_exceptions.csv`.
-- `validate_required` target: fails the build if a variable in
-  `required_variables.csv` is absent or has a missing value in any month from
-  its first year, naming the sample, variable and years. It reads the
-  missing-value counts the docs step computes for each year (`n_missing` in
-  `docs_availability`).
+- `year_summary_*` targets: one summary per sample and year (R/summaries.R),
+  read by the docs metadata and the gates below, so neither loads the
+  extracts again; combined into `month_summaries`, `variable_summaries` and
+  `key_summaries`.
+- Validation gates (R/validate.R), each failing with the sample, variable and
+  years that broke it; they use `error = "continue"`, so every gate reports
+  and the rest of the build still finishes (`tar_make()` then lists the
+  failed gates):
+  - `validate_required`: a variable in `required_variables.csv` is absent or
+    has a missing value in any month from its first year.
+  - `validate_keys`: two rows of a month share their identifiers (the keys
+    the parity gate matches rows on).
+- `reports/unlabelled_values.csv`: values without a value label, per sample,
+  variable and year (the basis for a labelled-values gate on the categorical
+  variables).
+- Before anything runs, `_targets.R` checks that the packages that shape the
+  output (realtalk, arrow, dplyr, haven, readr, targets, assertr) match
+  `renv.lock`, and stops if not (`check_package_versions()`).

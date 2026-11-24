@@ -1,20 +1,21 @@
 # Validation gates that hold once there is no Stata output to compare with
-# (Phase 7 stage 3). They read the per-year summaries the docs step already
-# computes (availability_year()), so they cost no extra loads of the extracts.
-# A failed gate stops the build with a message naming what broke it
-# (gate_error_fun()).
+# (Phase 7 stage 3). They read the per-year summaries (R/summaries.R), so they
+# cost no extra loads of the extracts. A failed gate stops with a message
+# naming what broke it (gate_error_fun()); the gate targets use
+# error = "continue", so every gate reports and the rest of the build still
+# finishes. check_package_versions() runs before the pipeline starts.
 
 #' Required variables: every variable in `required_file`
 #' (required_variables.csv: sample, variable, from_year) must be present and
 #' never missing in every month of its sample from `from_year` on. The list
 #' was drafted (2026-11-23) from the published files: each variable complete
 #' in every year from that one on.
-check_required_variables <- function(availability, required_file) {
+check_required_variables <- function(month_summaries, required_file) {
   required <- readr::read_csv(required_file, col_types = "cci")
   stopifnot(all(required$sample %in% c("basic", "org", "may", "march")))
 
   # the months each sample has data in; year and month are never missing
-  months <- availability |>
+  months <- month_summaries |>
     dplyr::distinct(sample, year, month) |>
     assertr::assert(assertr::not_na, year, month, description = "year and month are never missing",
                     error_fun = gate_error_fun("sample"))
@@ -24,7 +25,7 @@ check_required_variables <- function(availability, required_file) {
   checked <- months |>
     dplyr::inner_join(required, by = "sample", relationship = "many-to-many") |>
     dplyr::filter(year >= from_year) |>
-    dplyr::left_join(dplyr::select(availability, sample, year, month, variable, n, n_missing),
+    dplyr::left_join(dplyr::select(month_summaries, sample, year, month, variable, n, n_missing),
                      by = c("sample", "year", "month", "variable"))
 
   # report both failures together, then stop
@@ -45,7 +46,7 @@ check_required_variables <- function(availability, required_file) {
 #' years (as spans), e.g. "required variable is never missing: basic cbsafips
 #' (2005-2007)". assertr's own error_stop prints the details but stops with
 #' only "assertr stopped execution", which is all a targets log would keep.
-gate_error_fun <- function(by) {
+gate_error_fun <- function(by, unit = "month") {
   function(errors, data = NULL) {
     lines <- purrr::map_chr(errors, function(e) {
       # the failing rows, grouped
@@ -54,9 +55,61 @@ gate_error_fun <- function(by) {
         dplyr::summarise(years = if ("year" %in% names(rows)) year_spans(year[!is.na(year)]) else "",
                          failures = dplyr::n(), .by = dplyr::all_of(by))
       detail <- paste0("  ", do.call(paste, groups[by]), " (", groups$years, "; ", groups$failures,
-                       ifelse(groups$failures == 1, " month)", " months)"))
+                       ifelse(groups$failures == 1, paste0(" ", unit, ")"), paste0(" ", unit, "s)")))
       paste(c(paste0(e$description, ":"), detail), collapse = "\n")
     })
     stop("Validation failed\n", paste(lines, collapse = "\n"), call. = FALSE)
   }
+}
+
+#' Unique keys: in every month, no two rows share their identifiers
+#' (sample_join_keys(), the keys the parity gate matches rows on).
+check_unique_keys <- function(key_summaries) {
+  key_summaries |>
+    assertr::verify(!is.na(n_duplicate), description = "the extract has identifier columns",
+                    error_fun = gate_error_fun("sample")) |>
+    assertr::verify(n_duplicate == 0, description = "rows have unique identifiers",
+                    error_fun = gate_error_fun("sample"))
+  dplyr::summarise(key_summaries, keys = dplyr::first(keys), months = dplyr::n(), rows = sum(n, na.rm = TRUE), .by = sample)
+}
+
+#' Values without a value label, per sample, variable and year, for every
+#' labelled variable whose values the summaries keep: the values and how
+#' many. The labelled-values gate will apply to the categorical variables
+#' only (drafted from this report); variables that label just a special
+#' value, such as age's top code, are covered by value ranges instead.
+unlabelled_values_report <- function(variable_summaries, value_labels) {
+  labelled <- split(value_labels$value, value_labels$variable)
+  variable_summaries |>
+    dplyr::filter(variable %in% names(labelled), !purrr::map_lgl(values, is.null)) |>
+    dplyr::mutate(unlabelled = purrr::map2(values, variable, ~ setdiff(as.double(.x), labelled[[.y]]))) |>
+    dplyr::transmute(sample, variable, year, n_distinct, n_unlabelled = lengths(unlabelled),
+                     unlabelled = purrr::map_chr(unlabelled, ~ paste(utils::head(.x, 20), collapse = " "))) |>
+    dplyr::arrange(sample, variable, year)
+}
+
+#' Before the pipeline runs: the packages that shape the output must be the
+#' versions renv.lock records (and, for GitHub packages such as realtalk, the
+#' same commit), so a stray update can't change the extracts unnoticed.
+#' Stops with what differs and how to fix it.
+check_package_versions <- function(lockfile, packages) {
+  lock <- jsonlite::read_json(lockfile)$Packages
+  differs <- purrr::map_chr(packages, function(p) {
+    want <- lock[[p]]
+    if (is.null(want)) return(paste0(p, ": not in renv.lock"))
+    have <- tryCatch(utils::packageDescription(p), warning = function(w) NULL)
+    if (is.null(have) || !is.list(have)) return(paste0(p, ": not installed"))
+    # GitHub packages: the commit; others: the version
+    if (!is.null(want$RemoteSha) && !identical(have$RemoteSha, want$RemoteSha)) {
+      return(sprintf("%s: commit %s, renv.lock has %s", p, substr(have$RemoteSha %||% "none", 1, 8), substr(want$RemoteSha, 1, 8)))
+    }
+    if (!identical(have$Version, want$Version)) return(sprintf("%s: version %s, renv.lock has %s", p, have$Version, want$Version))
+    NA_character_
+  })
+  differs <- differs[!is.na(differs)]
+  if (length(differs) > 0) {
+    stop("Installed packages differ from renv.lock (run renv::restore() or, if the update is intended, renv::snapshot()):\n  ",
+         paste(differs, collapse = "\n  "), call. = FALSE)
+  }
+  invisible(TRUE)
 }

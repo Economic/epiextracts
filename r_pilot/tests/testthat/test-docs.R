@@ -39,9 +39,12 @@ test_that("March and May show years only", {
   expect_equal(availability_text(may, may$year <= 1979), "1973 - 1979")
 })
 
+# the months table of one year's summary
+months_fun <- function(x, sample) summary_table(summarise_year(x, sample), "months")
+
 test_that("availability per year treats empty strings as missing", {
   x <- tibble::tibble(year = 2020, month = c(1, 1, 2), a = c(NA, 1, NA), s = c("", "x", ""))
-  a <- availability_year(x, "basic")
+  a <- months_fun(x, "basic")
   expect_equal(a$available[a$variable == "a"], c(TRUE, FALSE))
   expect_equal(a$available[a$variable == "s"], c(TRUE, FALSE))
   # missing counts per month, for the required-variables gate
@@ -49,7 +52,7 @@ test_that("availability per year treats empty strings as missing", {
   expect_equal(a$n_missing[a$variable == "s"], c(1L, 1L))
   expect_equal(a$n_missing[a$variable == "year"], c(0L, 0L))
   expect_equal(unique(a$sample), "basic")
-  expect_equal(nrow(availability_year(x[0, ], "org")), 0)
+  expect_equal(nrow(summarise_year(x[0, ], "org")), 0)
 })
 
 test_that("a sample that ended shows its last year, not present", {
@@ -60,7 +63,7 @@ test_that("a sample that ended shows its last year, not present", {
 
 test_that("year and month get availability too", {
   x <- tibble::tibble(year = 2020, month = c(1, 2), a = c(NA, 1))
-  a <- availability_year(x, "basic")
+  a <- months_fun(x, "basic")
   expect_setequal(unique(a$variable), c("year", "month", "a"))
   expect_true(all(a$available[a$variable %in% c("year", "month")]))
 })
@@ -80,7 +83,7 @@ test_that("overrides replace or blank the computed text", {
 test_that("variables with one value for everyone in a year are flagged", {
   extract <- tibble::tibble(year = 2010L, month = c(3L, 3L, 3L), flag = c(0, 0, NA), varies = c(1, 2, 3),
                             empty = NA_real_, text = c("a", "a", ""))
-  a <- availability_year(extract, "march")
+  a <- summary_table(summarise_year(extract, "march"), "variables")
   constant <- dplyr::distinct(a, variable, constant_value)
   expect_equal(constant$constant_value[constant$variable == "flag"], "0")
   expect_equal(constant$constant_value[constant$variable == "text"], "a")
