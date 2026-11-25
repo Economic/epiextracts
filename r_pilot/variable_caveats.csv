@@ -1,0 +1,293 @@
+samples,variable,text
+,year,Generated from file date
+,month,Generated from file date
+,minsamp,Caution using data in 1962 and 1967.
+,hrhhid,Used for joining EPI extracts to BLS/Census raw data
+,hrhhid2,Used for joining EPI extracts to BLS/Census raw data
+basic;org;may,hrsample,Used for joining EPI extracts to BLS/Census raw data
+basic;org;may,hrsersuf,Used for joining EPI extracts to BLS/Census raw data
+basic;org;may,huhhnum,Used for joining EPI extracts to BLS/Census raw data
+,pulineno,Used for joining EPI extracts to BLS/Census raw data
+,pulineno,Data missing 1976-1978
+,unicon_recnum,Used for joining EPI extracts to Unicon data
+basic;org;may,hhid,Household ID unique within year and month
+march;basic;org,famid,Family ID unique within year X month X household (Basic: hhid; March: hserial)
+march;basic;org,personid,"Person ID unique within year, month, household (Basic: hhid; March: hserial)"
+basic;org;may,proxy,Labor force information collected by self or proxy
+,hhtype,Type of household
+,famtype,Type of family
+march,famtype,1968-1975 Unicon March: famtyp missing data
+,finalwgt,"Sum to civilian, non-institutional population in each month"
+basic;org;may,cmpwgt,"Sum to civilian, non-institutional population age > 16 in each month"
+basic;org;may,cmpwgt,Use to replicate BLS statistics
+basic;org;may,basicwgt,"Sum to civilian, non-institutional population age > 16 in each month"
+basic;org;may,basicwgt,"Combination of finalwgt and pwcmpwgt, but defined only for age > 16"
+basic;org;may,basicwgt,Used by EPI for most labor force statistics
+org,orgwgt,Only for information collected only in ORG
+basic;org;may,orgwgt,"Sum to civilian, non-institutional population in each month"
+basic;org;may,orgwgt,"To obtain approximate US population with full year of data, divide orgwgt by 12"
+,hhwgt,"Household weight, based on head of household"
+basic;org,hhwgt,2000-2002 CPS Basic: original (1990-based) weight; revised 2000-based person weights have no family/household counterparts
+march,hhwgt,1962-1976: Unicon March: asecwgt of household head (_relhd)
+march,hhwgt,1968-1975: Unicon March: falls back to asecwgt of hhrel head if no _relhd head
+march,hhwgt,March population controls match Census's published historical income tables (see asecwgt)
+march,hhwgt,"1980: head's asecwgt (wgtalt); 1993: hhwgtalt; 2011, 2021, 2025: reference person's revised asecwgt"
+march,hhwgt,"March: missing for group quarters units (lvqtyp 1962-1975, htype2 1976-1987, hhtype 1988-present)"
+,famwgt,"Family weight, based on head of family"
+basic;org,famwgt,2000-2002 CPS Basic: original (1990-based) weight; revised 2000-based person weights have no family/household counterparts
+march,famwgt,1976 March: asecwgt (for first person in family)
+march,famwgt,"1963, 1964, 1966, 2011, 2021, 2025 March: asecwgt of family reference person (own asecwgt for unrelated individuals)"
+march,famwgt,1980 March: wgtalt of the member whose wgt equals Unicon famwgt (own wgtalt for individuals); 1993 March: fmwgtalt
+,division,derived from statefips
+,region,derived from statefips
+,countyfips,Not consistent over time
+,cbsafips,Not consistent over time
+,metstat,Missing for all observations during 1995m6-1995m8
+may,metstat,Based on SMSA central city/noncentral status for May 1973-1981
+,age,top-coded at 80 for consistency across years
+,age,1976-1981 range 14-80
+,age,1982-present range 0-80
+,hispanic,Hispanic ethnicity
+,hispanic,"Definition breaks in 1994, 2003, 2014"
+,hispanic,"not Hispanic includes nonresponse, missing, etc., in order to be consistent with other race variables like wbho"
+march,hispanic,"1971-2002 March: ""don't know"" and ""NA"" responses (_spneth, a_reorgn 9-10) are missing; wbho and other race variables still count them as not Hispanic"
+,wbho,Racial and ethnic categories are mutually exclusive
+,wbho,"Definition breaks in 1989, 1996, 2003, 2012m5, 2014"
+,wbho,Major recoding of race variable in 2003
+,wbho,"From 2003, black includes all respondents listing black; other includes all respondents listing non-white or non-black races, except those also listing black"
+,wbho,1973-present: Hispanic definition from variable hispanic
+,wbhao,Racial and ethnic categories are mutually exclusive
+,wbhao,Asians include Hawaiian/Pacific Islanders
+,wbhao,"Definition changes in 1996, 2003, 2012m5, 2014"
+,wbhao,"From 2003, black includes all respondents listing black; other includes all respondents listing non-white or non-black races, except those also listing black"
+,wbhao,1989-present: Hispanic definition from variable hispanic
+,wbhom,Racial and ethnic categories are mutually exclusive
+,wbhom,"Definition changes in 2012m5, 2014"
+,wbhom,Hispanic definition from variable hispanic
+,wbhom,"From 2003, black, white, and other exclude all respondents listing more than one race, except AI-Asian, AI-HP, Asian-HP, which are included in other"
+,wbhaom,Racial and ethnic categories are mutually exclusive
+,wbhaom,Asians include Hawaiian/Pacific Islanders
+,wbhaom,"Definition changes in 2012m5, 2014"
+,wbhaom,Hispanic definition from variable hispanic
+,raceorig,minimally recoded original race variable on file (mostly reordering)
+,raceorig,"Coding changes in 1989, 1996, 2003, 2012m5"
+,wbo_only,"Coding changes in 1989, 1996, 2003, 2012m5"
+,wbho_only,Racial and ethnic categories are mutually exclusive
+,wbho_only,"Coding changes in 1989, 1996, 2003, 2012m5"
+,wbho_only,Hispanic definition from variable hispanic
+march,married,1976-1982 March: Not married includes age < 14
+march,married,1983-1988 March: Not married includes age < 15
+,veteran,universe restricted to men before 1989
+,veteran,Significant question change in 2005m8
+march,veteran,"2011 March: differs from IPUMS VETSTAT for 403 16-17 year olds at the age-17 universe boundary (edited cases, pxafever); EPI follows the Census file"
+,emp,Derived from lfstat = 1
+,emp,Universe: lfstat!=.
+,unemp,Derived from lfstat = 2
+,unemp,Universe: lfstat!=.
+,nilf,Derived from lfstat = 3
+,nilf,Universe: lfstat!=.
+,selfemp,Unincorporated self-employed only
+,selfemp,1994-present: For first job
+,selfemp,Universe: Class of worker assigned (not necessarily employed)
+,selfemp,"Different definitions/universes: 1973-1988, 1989-1993, 1994-present"
+,selfinc,Incorporated self-employed only
+,selfinc,1994-present: For first job
+,selfinc,Universe: Class of worker assigned (not necessarily employed)
+,selfinc,"Different definitions/universes: 1989-1993, 1994-present"
+basic;org;may,multjobs,Universe = employed or unemployed
+basic;org;may,numjobs,"Universe = employed for one job, labor force for 2+ numjobs"
+basic;org;may,numjobs,Top-code: 4 = four or more jobs
+,uncov,Defined for non-members of unions
+,union,Not defined when union coverage is missing
+,union,Derived from unmem and uncov
+basic;org,pubsec,"Different definitions/universes CPS Basic: 1976-1988, 1989-1993, 1994-present"
+may,pubsec,Different definitions/universes CPS May: 1973-1981
+,pubsec,1994-present: For first job only
+,publoc,"Different definitions/universes in 1989-1993, 1994-present"
+,publoc,1994-present: For first job only
+,pubst,"Different definitions/universes in 1989-1993, 1994-present"
+,pubst,1994-present: For first job only
+,pubfed,"Different definitions/universes in 1989-1993, 1994-present"
+,pubfed,1994-present: For first job only
+,unempdur,Top-code inconsistent across time
+,unempdur,Top-code 1994-2011m3: 999; 2011m4-present: 119
+basic;org;may,lookdur,Top-code inconsistent across time
+basic;org;may,lookdur,Top-code 1976-1993: 99; 1994-2011m3: 999; 2011m4-present: 119
+basic;org;may,lookdur,"Definition/universe changes: 1973-1988, 1989-1993, 1994-present"
+march,lookdur,1963-1967 March: Excluded due to binning weeks above 6
+,discwork,"Definition/universe change 1989-1993, 1994-present"
+basic;org;may,ptecon,Universe = those usually FT or usually PT
+basic;org;may,ptecon,"Definition/universe change 1989-1993, 1994-present"
+march,ftptstat,"1976-1987 Unicon March: _wkstat (unemployed only), lfstat (not in labor force)"
+march,ftptstat,"1988-1993 Unicon March: wkstat, wksch (part-time for economic reasons, unemployed), lfstat (not in labor force)"
+march,ftptstat,1976-1993 March: employed full-time schedules and part-time workers (other than 1988-1993 economic reasons) are missing; no exact counterpart in prwkstat categories
+march,ftptstat,Not in labor force is coded 1; IPUMS WKSTAT includes it in NIU
+,paidhre,Indicates respondent is paid by hour
+may;basic;org,hoursu1,Only in May/Basic available 1994-present
+may;basic;org,hoursut,Only in May/Basic available 1994-present
+march,hoursut,1979-1993 March: 'Hours vary' coded as 0
+,hourslwt,"Universe/definition changes 1973-1988, 1989-1993, 1994-present"
+,hourslwt,Top-coding inconsistent across time
+,hourslwt,Top-code 1973-1993: 99
+,hourslwt,Top-code 1994-present: 198
+,hoursuorg,Definition break in 1994
+,hoursvary1,1994-present CPS: pehrusl1==-4
+,hoursvary2,1994-present CPS: pehrusl2==-4
+,hoursvaryt,1994-present CPS: pehruslt==-4
+basic;org,hoursvary,1994-present CPS Basic: pehrusl1==-4
+march,hoursvary,1994-1997 Unicon March: ernush==-4
+basic;org,hoursvary,1998-present CPS Basic: a_uslhrs==-4
+,ind70,Industry classification for 1973-1982
+,ind80,Industry classification for 1983-1991
+,ind90,Industry classification for 1992-2002
+,ind02,Industry classification for 2003-2008
+,ind07,Industry classification for 2009-2013
+,ind12,Industry classification for 2014-2019
+,ind17,Industry classification for 2020-2024
+,ind22,Industry classification for 2020-present
+,mind16,"Major industry classification, consistent for 1973-present"
+,manuf,"Manufacturing industry classification, consistent for 1973-present"
+,manuf,derived from mind16 == 3 | mind16 == 4
+,dind03,"Detailed industry recode by Census, consistent for 2003-present"
+,dind03,Industry codes from primary job
+,mind03,"Major industry recode by Census, consistent for 2003-present"
+,mind03,Industry codes from primary job
+,occcode,Not consistent over time
+,occ70,Occupation classification for 1973-1982
+,occ80,Occupation classification for 1983-1991
+,occ90,Occupation classification for 1992-2002
+,occ00,Occupation classification for 2003-2010m12
+,occ10,Occupation classification for 2011m1-2019m12
+,occ18,Occupation classification for 2020m1-present
+,mocc10,"Major occupation classification, consistent for 1973-present"
+,mocc03,"Major occupation recode by Census, consistent for 2003-present"
+,mocc03,Occupation codes from primary job
+,docc03,"Detailed occupation recode by Census, consistent for 2003-present"
+,docc03,Occupation codes from primary job
+basic;org;may,weekpay_noadj,Dollars per week for nonhourly and hourly workers
+basic;org;may,weekpay_noadj,"Includes overtime, tips, commissions"
+basic;org;may,weekpay_noadj,Top-code: 1973-88: 999; 1989-97: 1923; 1998-: 2884.61
+basic;org;may,weekpay_noadj,Some records in 1986-1988 may have earnings 999-1932
+basic;org;may,weekpay_noadj,"1986-1988 Unicon, ernwk4x for ernwkc > 999"
+basic;org;may,tc_weekpay,Top-code for weekpay: 1973-88: 999; 1989-97: 1923; 1998-2023m3: 2884.61
+,a_weekpay,Allocation coding inconsistent across time
+basic;org,a_weekpay,Basic: No allocation codes available during 1994m1-1995m8
+march,a_weekpay,March: No allocation codes available during 1994m1-2000m12
+,earnhour,Dollars per hour
+,earnhour,"For hourly workers only; excludes overtime, tips, commissions"
+,earnhour,Top-code 1973-84: 99.99
+,earnhour,"Top-code 1985-2002, < 20 usual hours: 99.99"
+,earnhour,"Top-code 1985-2002, 20+ usual hours: 1923.07/(usual hours)"
+,earnhour,"Top-code 2003-present, < 29 usual hours: 99.99"
+,earnhour,"Top-code 2003-present, 29+ usual hours: 2885.07/(usual hours)"
+,a_earnhour,Allocation coding inconsistent across time
+basic;org,a_earnhour,Basic: No allocation codes available during 1994m1-1995m8
+basic;org;may,otcrec,Hourly workers only
+basic;org;may,otcamt,Hourly workers only
+basic;org;may,wage_noadj,"Dollars per hour, for hourly & nonhourly workers"
+basic;org;may,wage_noadj,Approximates NBER's recommended wage variable
+basic;org;may,wage_noadj,"Includes overtime, tips, commissions for nonhourly"
+basic;org;may,wage_noadj,"Excludes overtime, tips, commissions for hourly"
+basic;org;may,wage_noadj,"No adjustments for top-coding, no trimming of outliers"
+basic;org;may,wage_noadj,Excludes nonhourly workers whose usual hours vary
+basic;org;may,wageotc_noadj,"Dollars per hour, for hourly and nonhourly workers"
+basic;org;may,wageotc_noadj,"Includes overtime, tips, commissions for nonhourly and hourly"
+basic;org;may,wageotc_noadj,Covers only hourly workers who report hourly rate of pay
+basic;org;may,wageotc_noadj,"No adjustments for top-coding, no trimming of outliers"
+basic;org;may,wageotc_noadj,Excludes nonhourly workers whose usual hours vary
+,i_faminc,Categories 13-15 differ after 2003m9
+,i_faminc,"Census imputes hefaminc to remove missing — zero or near-zero missing rates reflect Census imputation, not complete reporting"
+march,i_faminc,1989 March: hfminc data missing
+,ownchild,Universe: family reference person or spouse
+march,ownchild,1963-1967 March: topcode=7
+march,ownchild,1967-present March: topcode=9
+basic;org,ownchild,1984m1-1984m4 Basic: topcode=4
+basic;org,ownchild,1984m5-1993 Basic: topcode=8
+,famrel,Census recode of family relationship
+march,famrel,"1976-1987 March: famrel only breaks down sub- and secondary families, excluded"
+basic;org;may,telework,Universe restricted to employed at work
+basic;org;may,hourslwtw,Universe restricted to employed at work
+,schenrl,1983-2012 universe: ages 16-24
+,schenrl,2013-present universe: ages 16-54
+basic;org;may,hoursu1i,"Same as hoursu1, except for those whose usual hours vary at main job"
+basic;org;may,weekpay,Dollars per week for nonhourly and hourly workers
+basic;org;may,weekpay,"Includes overtime, tips, commissions"
+basic;org;may,weekpay,Original top-code values replaced with Pareto-distribution implied mean above top-code
+basic;org;may,weekpay,Separate imputations for men and women
+basic;org;may,weekpay,Original top-code: 1973-88: 999; 1989-97: 1923; 1998-2023: 2884.61
+basic;org;may,weekpay,"Beginning in 2023, top-code value is the weighted average of the top 3% of earners in a given month"
+org,weekpay,Data 2023m4-2024m3 replace final ORG (minsamp == 8) topcoded value with average full-year topcoded value for first ORG (minsamp == 4)
+basic;org;may,weekpay,Derived from weekpay_noadj and tc_weekpay
+basic;org;may,wage,"Dollars per hour, for hourly and nonhourly workers"
+basic;org;may,wage,Approximates NBER's recommended wage variable
+basic;org;may,wage,"Adjustments for weekly earnings top-coding, trimming of outliers"
+basic;org;may,wage,Includes nonhourly workers whose usual hours vary
+basic;org;may,wage,"Includes overtime, tips, commissions for nonhourly"
+basic;org;may,wage,"Excludes overtime, tips, commissions for hourly"
+basic;org;may,wageotc,"Dollars per hour, for hourly and nonhourly workers"
+basic;org;may,wageotc,"Includes overtime, tips, commissions for nonhourly and hourly"
+basic;org;may,wageotc,"Adjustments for top-coding, trimming of outliers"
+basic;org;may,wageotc,Includes nonhourly workers whose usual hours vary
+basic;org;may,wageotc,Covers only hourly workers who report hourly rate of pay
+march,year,"March CPS: year is the survey year, not the reference year; use year - 1 for the calendar year referenced by prior-year variables (e.g., povrate, povlev, offpov)"
+march,hserial,"Household identifier, unique within year"
+march,hserial,"1963-1967 Unicon March: sequential households in record order, derived from _hhid"
+march,hserial,1969-1971 Unicon March: four related subfamily heads with the previous household's _hhid are moved to the household they sit in (hrhhid also corrected)
+march,asecwgt,Population controls match Census's published historical income tables
+march,asecwgt,"1980, 1993: wgtalt (1980 and 1990 Census-based alternate weights)"
+march,asecwgt,2011: 2010 Census-based revised weights (from IPUMS ASECWT)
+march,asecwgt,2021: 2020 Census-based revised weights; 2025: Vintage 2025 revised weights
+march,faminc,Income of the person's own family; related subfamilies have their own income (see offfaminc for primary and related subfamilies combined)
+march,wagesal,"Universe: age 14+ for 1962-1979, age 15+ for 1980-present"
+march,wrkly,1988-present universe: age 15+
+march,weeksly,Zero weeks worked coded as missing
+march,weeksly,See i_weeksly for intervalled values back to 1963
+march,i_weeksly,Binned values exist for 1963-1975 in Unicon
+march,hicov,2014-present universe: All persons (not infants born after calendar year)
+march,hicovly1,Census original as-published series; no verification question or 2007/2011 revisions
+march,hicovly1,"Covered: Medicaid, Medicare, private, or military health care (Census definition)"
+march,hicovly2,Census HIA series (March 2007 revision); calendar year 1999 not reproducible from public file
+march,hicovly2,"Covered: Medicaid, Medicare, private, or military health care (Census definition)"
+march,hicovly3,Census HIB series (September 2011 revision); includes verification question
+march,hicovly3,"Covered: Medicaid, Medicare, private, or military health care (Census definition)"
+march,hicovly3,2000 uses 1990-based weights; Census HIB 1999 uses 2000-based weights
+march,hicovly3,2014: traditional-questionnaire records only; for population counts divide the weights by 5/8
+march,hicovly4,Redesigned questionnaire processed with Census legacy system
+march,hicovly4,"Covered: Medicaid, Medicare, private, or military health care (Census definition)"
+march,hicovly4,2014: redesigned-questionnaire records only; for population counts divide the weights by 3/8
+march,hicovly5,Redesigned questionnaire processed with Census updated system
+march,hicovly5,2018: 2018 CPS ASEC Bridge File coverage merged onto production records; production weights
+march,penplan,1980-present universe: Those who worked last year
+march,penincl,1980-present universe: Employer-provided pension plan
+march,hiihsly,1995-present universe: All persons (not infants born after calendar year)
+march,himcaidly,1980-present universe: All persons (not infants born after calendar year)
+march,himcarely,1980-present universe: All persons (not infants born after calendar year)
+march,hiprivly,1988-present universe: All persons (not infants born after calendar year)
+march,hiprivly,"1988-1994 Unicon: adds children covered by private plans (chhi), consistent with hicovly1; differs from IPUMS COVERPI"
+march,hiprivly,"1998-1999 CPS: adds allempl, allpriv from Census June 2007 health insurance revision"
+march,hiprivly,2000-2010 CPS: recodes from Census September 2011 health insurance revision
+march,higotherly,1980-present universe: All persons (not infants born after calendar year)
+march,pubhouse,1976-1988 universe: Households not buying and do not own their own
+march,pubhouse,1988-present: Households renting
+march,hhtenure,1976-present universe: All households
+march,rentsub,"1976-present universe: Households not buying and do not own their own, but don't live in public housing, pubhouse == 0"
+march,offpovuniverse,Universe definition from 1980-present: all persons except for unrelated individuals under age 15
+march,offfaminc,offfaminc treats primary and related subfamilies as one household in accordance with the official poverty rate measure
+march,offpov,Universe definition from 1980-present: all persons except for unrelated individuals under age 15
+march,offpov,"2000-2001: differs from IPUMS OFFPOV, which uses related subfamilies' own thresholds (2000) and codes a zero-income unrelated subfamily without a threshold as above poverty (2001); EPI agrees with Census famlis and IPUMS POVERTY"
+march,povrate,Coding changes in 1975
+march,povrate,Universe definition from 1968-1979: all persons except for unrelated individuals under age 14
+march,povrate,Universe definition from 1968-1979: all persons except for unrelated individuals under age 15
+march,spmfamtype,"2010-2014 ""Unrelated individuals"" includes individuals in new SPM unit"
+march,cowly,"1962-1975: Self-employed, incorporated included in Private"
+march,cowly,1988-1989 Unicon March: universe limited to civilians (_popstat) who worked last year per interviewer check item (chkwrk)
+march,dhhtype,Universe defined for all persons that moved in the previous year
+march,famkind,Universe defined for all families
+march,parent,Universe defined for all family members under 18
+march,lookdurly,1968-1997 Unicon March: missing for persons under 14 (1968-1979) or 15 (1980-1997); 1994 children miscoded as civilian adults
+march,lookdurly,"1998-present CPS March: not looking if detailed weeks looking (nwlkwk) is 0 (one record each in 2011, 2013, 2014)"
+march,hiownemp,Universe: all persons with employment-based coverage
+march,hiownemply,Universe 1998-2018: those who worked last year
+march,hiownemply,Universe 2019-present: all persons with employment-based coverage
+march,hiownpaid,Universe: policyholders of employer/union-provided health insurance in their own name (hiownemp == 1)
+march,hiownpaidly,Universe: policyholders of employer/union-provided health insurance in their own name last year (hiownemply == 1)

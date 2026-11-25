@@ -109,19 +109,37 @@ characteristic_bytes <- function(variable, name, contents) {
   c(tag("<ch>"), int_bytes(length(body), 4), body, tag("</ch>"))
 }
 
+#' The characteristics section's entries: _dta[note0] and _dta[note1] (the
+#' data label with the version), then each variable's notes (note0 = count,
+#' note1, note2, ...) for the variables in `vars`, in the notes' order.
+#' notes: rows with variable, note, text (NULL = none).
+notes_characteristics <- function(notes, vars, data_label) {
+  notes <- if (is.null(notes)) tibble::tibble(variable = character(), note = integer(), text = character()) else notes
+  notes <- notes[notes$variable %in% vars, ]
+  c(
+    characteristic_bytes("_dta", "note0", "1"),
+    characteristic_bytes("_dta", "note1", data_label),
+    unlist(lapply(split(notes, factor(notes$variable, levels = unique(notes$variable))), function(d) {
+      c(characteristic_bytes(d$variable[1], "note0", as.character(nrow(d))),
+        unlist(purrr::map2(d$note, d$text, ~ characteristic_bytes(d$variable[1], paste0("note", .x), .y))))
+    }))
+  )
+}
+
 #' Write a labelled table as a Stata 13 (format 117) .dta file.
 #'
 #' data: columns with "label" attributes and, for value-labelled ones,
 #'   haven_labelled "labels"; attr(data, "label") is the data label.
-#' notes: variable_notes.csv rows (variable, note, text); the data label is
-#'   also written as _dta[note1], as Stata's `notes _dta:` does.
+#' notes: rows with variable, note, text (NULL = none; the release files get
+#'   theirs when stamped, R/stamp.R); the data label is also written as
+#'   _dta[note1], as Stata's `notes _dta:` does.
 #' label_names: value-label names that differ from the variable's
 #'   (mocc10's label is called occ_lab).
 #' uncompressed: variables Stata creates after `compress` (adjust_wages.do's
 #'   hoursu1i, weekpay, wage, wageotc), which keep Stata's default float.
 #' integer_vars: variables the scripts create as byte/int/long (stata_type in
 #'   variables.csv; see stata_storage_type()).
-write_stata_dta <- function(data, path, notes, label_names = c(mocc10 = "occ_lab"), uncompressed = character(0),
+write_stata_dta <- function(data, path, notes = NULL, label_names = c(mocc10 = "occ_lab"), uncompressed = character(0),
                             integer_vars = character(0)) {
   k <- ncol(data)
   n <- nrow(data)
@@ -155,17 +173,9 @@ write_stata_dta <- function(data, path, notes, label_names = c(mocc10 = "occ_lab
                         unlist(lapply(data, function(x) fixed_text(attr(x, "label") %||% "", 81))), tag("</variable_labels>"))
   )
 
-  # characteristics: each variable's notes (note0 = count), then the version note
-  notes <- notes[notes$variable %in% vars, ]
-  chars <- c(
-    characteristic_bytes("_dta", "note0", "1"),
-    characteristic_bytes("_dta", "note1", data_label),
-    unlist(lapply(split(notes, factor(notes$variable, levels = unique(notes$variable))), function(d) {
-      c(characteristic_bytes(d$variable[1], "note0", as.character(nrow(d))),
-        unlist(purrr::map2(d$note, d$text, ~ characteristic_bytes(d$variable[1], paste0("note", .x), .y))))
-    }))
-  )
-  sections$characteristics <- c(tag("<characteristics>"), chars, tag("</characteristics>"))
+  # characteristics: the version note, then each variable's notes
+  sections$characteristics <- c(tag("<characteristics>"), notes_characteristics(notes, vars, data_label),
+                                tag("</characteristics>"))
 
   # data: rows of fixed-width fields, built column by column
   row_width <- sum(type_size)

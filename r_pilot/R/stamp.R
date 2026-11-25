@@ -7,19 +7,24 @@
 # minutes instead of rewriting them all, and the parity gate (which reads the
 # content files) reruns nothing.
 
+# The variables' notes (R/notes.R) are written here too, not into the content
+# files, so a notes change restamps the files instead of rewriting them.
+
 # version written into the content files, replaced when stamping
 unstamped_version <- "unstamped"
 
 #' Copy a sample's content files to the release folder with `data_label`
-#' (data_label(sample, release_version)). Each file is written to a temporary
-#' name, then renamed, so a stopped run never leaves a half-written file.
-stamp_release_files <- function(content_files, output_dir, data_label) {
+#' (data_label(sample, release_version)) and, in the .dta files, the
+#' sample's variable notes (notes_for(variable_notes, sample)). Each file is
+#' written to a temporary name, then renamed, so a stopped run never leaves a
+#' half-written file.
+stamp_release_files <- function(content_files, output_dir, data_label, notes = NULL) {
   fs::dir_create(output_dir)
   purrr::map_chr(content_files, function(content) {
     out <- file.path(output_dir, basename(content))
     tmp <- paste0(out, ".tmp")
     if (grepl("\\.dta$", content)) {
-      stamp_dta(content, tmp, data_label)
+      stamp_dta(content, tmp, data_label, notes)
     } else {
       stamp_feather(content, tmp, data_label)
       # release the Arrow table now: R doesn't see its size, so without this
@@ -43,10 +48,11 @@ stamp_feather <- function(content, out, data_label) {
   invisible(out)
 }
 
-#' .dta (format 117, as R/dta.R writes it): a new header label and
-#' _dta[note1], the map's section offsets moved by the change in length, then
-#' the data and everything after it copied unchanged, in chunks.
-stamp_dta <- function(content, out, data_label, chunk_bytes = 64e6) {
+#' .dta (format 117, as R/dta.R writes it): a new header label, a new
+#' characteristics section (_dta[note1] with the version and the variables'
+#' notes), the map's section offsets moved by the change in length, then the
+#' data and everything after it copied unchanged, in chunks.
+stamp_dta <- function(content, out, data_label, notes = NULL, chunk_bytes = 64e6) {
   con_in <- file(content, "rb")
   on.exit(close(con_in), add = TRUE)
   head_bytes <- readBin(con_in, "raw", 4096)
@@ -70,22 +76,16 @@ stamp_dta <- function(content, out, data_label, chunk_bytes = 64e6) {
               meta[(label_at + 1 + old_length):map[2]])
   header_shift <- length(new_label) - old_length
 
-  # characteristics with _dta[note1] replaced: <ch> length varname[33] charname[33] contents </ch>
+  # the file's variable names (<varnames>: K fields of 33 bytes)
+  k <- read_uint(head_bytes, grepRaw("<K>", head_bytes) + 3, 2)
+  vars <- vapply(seq_len(k), function(i) {
+    field <- meta[map[4] + nchar("<varnames>") + (i - 1) * 33 + seq_len(33)]
+    rawToChar(field[seq_len(max(0, which(field == as.raw(0))[1] - 1))])
+  }, character(1))
+
+  # a new characteristics section: the version note and the variables' notes
   chars_old <- meta[(map[9] + 1):map[10]]
-  open_tag <- nchar("<characteristics>")
-  pieces <- list(chars_old[seq_len(open_tag)])
-  at <- open_tag + 1
-  while (identical(rawToChar(chars_old[at + 0:3]), "<ch>")) {
-    len <- read_uint(chars_old, at + 4, 4)
-    whole <- chars_old[at:(at + 8 + len + 4)]
-    body <- chars_old[at + 8 + seq_len(len) - 1]
-    field <- function(b) rawToChar(b[seq_len(max(0, which(b == as.raw(0))[1] - 1))])
-    is_version_note <- field(body[1:33]) == "_dta" && field(body[34:66]) == "note1"
-    pieces[[length(pieces) + 1]] <- if (is_version_note) characteristic_bytes("_dta", "note1", data_label) else whole
-    at <- at + 8 + len + 5
-  }
-  pieces[[length(pieces) + 1]] <- chars_old[at:length(chars_old)]
-  chars_new <- unlist(pieces)
+  chars_new <- c(tag("<characteristics>"), notes_characteristics(notes, vars, data_label), tag("</characteristics>"))
   chars_shift <- length(chars_new) - length(chars_old)
 
   # offsets after the label move by its change; after the characteristics, by both

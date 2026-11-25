@@ -29,14 +29,16 @@ year_spans <- function(years) {
 #' its year's first data month shows the year, otherwise year-m-month; one
 #' ending at the sample's last data month shows "present" if that month is in
 #' `latest_year` (May ended in 1981, so its spans end in a year); one covering
-#' every data month is "All years". March and May show years only. "" = never.
-availability_text <- function(months_with_data, available, latest_year = max(months_with_data$year)) {
+#' every data month is "All years" (or, with all_years = NULL, its span, e.g.
+#' "1994 - present"). March and May show years only. "" = never.
+availability_text <- function(months_with_data, available, latest_year = max(months_with_data$year),
+                              all_years = "All years") {
   ym <- months_with_data$year * 12L + months_with_data$month - 1L
   ord <- order(ym)
   ym <- ym[ord]
   available <- available[ord]
   if (!any(available)) return("")
-  if (all(available)) return("All years")
+  if (all(available) && !is.null(all_years)) return(all_years)
   # runs of available months over the data months, in order
   runs <- rle(available)
   ends <- cumsum(runs$lengths)
@@ -109,8 +111,8 @@ tidyr_free_wider <- function(long) {
 
 #' Write the docs metadata files the site reads (format = "file" target):
 #' variables.csv (label, group, availability per sample), value_labels.csv
-#' (variable, value, label) and notes.csv (sample basic/march, variable,
-#' note, text) for the exported variables.
+#' (variable, value, label) and notes.csv (sample, variable, note, text,
+#' kind; R/notes.R) for the exported variables.
 write_docs_metadata <- function(variables, value_labels, notes, docs_dir) {
   fs::dir_create(docs_dir)
   files <- file.path(docs_dir, c("variables.csv", "value_labels.csv", "notes.csv"))

@@ -83,9 +83,11 @@ test_that("March has its own column order, join keys and notes", {
   expect_equal(sum(labels_1999$variable == "statecensus"), 51)
   expect_identical(sample_value_labels(value_labels, "march", 2001), value_labels)
   expect_identical(sample_value_labels(value_labels, "basic", 1999), value_labels)
-  notes <- readr::read_csv(file.path(pilot_dir, "variable_notes.csv"), col_types = "ccic")
-  expect_setequal(unique(notes$sample), c("basic", "march"))
-  expect_true(all(notes_for(notes, "org")$sample == "basic"))
+  # the hand-written caveats name exported variables and known samples
+  caveats <- readr::read_csv(file.path(pilot_dir, "variable_caveats.csv"), col_types = "ccc", na = "")
+  expect_true(all(caveats$variable %in% registry$variable[registry$export]))
+  expect_true(all(unlist(strsplit(stats::na.omit(caveats$samples), ";")) %in% c("basic", "org", "may", "march")))
+  expect_false(anyDuplicated(caveats) > 0)
 })
 
 test_that("each sample's config leaves out the other samples' settings", {

@@ -101,8 +101,8 @@ tar_assign({
   parity_metadata_exceptions_file = "parity_metadata_exceptions.csv" |>
     tar_file()
 
-  # Stata notes for each variable (written into the .dta files)
-  notes_file = "variable_notes.csv" |>
+  # hand-written caveats for the variable notes (R/notes.R)
+  caveats_file = "variable_caveats.csv" |>
     tar_file()
 
   telework_zips = telework_zip_paths(basic_config) |>
@@ -262,7 +262,19 @@ tar_assign({
   # write unstamped files to cache/files/ (only when a year's data change);
   # *_release copies them to output_dir with the release version (R/stamp.R),
   # so a new release restamps every file in minutes and reruns no parity
-  variable_notes = readr::read_csv(notes_file, col_types = "ccic") |>
+  # the variables' notes, written into the .dta files when stamping: sources
+  # from the recode functions and the raw files' columns, availability from
+  # the summaries, and the caveats (R/notes.R)
+  raw_columns_by_month = raw_column_months(c(raw_parquet, may_raw, march_raw), telework_parquet) |>
+    tar_target()
+
+  availability_for_notes = notes_availability(month_summaries, docs_overrides_file) |>
+    tar_target()
+
+  variable_notes = build_variable_notes(recode_registry,
+                                        list(basic = basic_recode_functions(), org = basic_recode_functions(),
+                                             may = may_recode_functions(), march = march_recode_functions()),
+                                        raw_columns_by_month, month_summaries, availability_for_notes, caveats_file) |>
     tar_target()
 
   basic_feather = label_extract(basic_extract, files_registry, value_labels, "basic", data_label("basic", unstamped_version)) |>
@@ -274,24 +286,26 @@ tar_assign({
     tar_target(pattern = map(org_extract, year_spec), format = "file")
 
   # Stata .dta (format 117, as saveold version(13) writes): storage types,
-  # labels and notes as in the Stata-made files. The wages-stage variables
+  # labels as in the Stata-made files (notes are added when stamping). The wages-stage variables
   # stay float, as they're created after Stata's compress (R/dta.R).
   basic_dta = label_extract(basic_extract, files_registry, value_labels, "basic", data_label("basic", unstamped_version)) |>
-    write_extract("basic", content_dir, year_spec, "dta", notes_for(variable_notes, "basic"),
+    write_extract("basic", content_dir, year_spec, "dta",
                   uncompressed = files_registry$variable[files_registry$stage == "wages"],
                   integer_vars = files_registry$variable[files_registry$stata_type == "integer"]) |>
     tar_target(pattern = map(basic_extract, year_spec), format = "file")
 
   org_dta = label_extract(org_extract, files_registry, value_labels, "org", data_label("org", unstamped_version)) |>
-    write_extract("org", content_dir, year_spec, "dta", notes_for(variable_notes, "org"),
+    write_extract("org", content_dir, year_spec, "dta",
                   uncompressed = files_registry$variable[files_registry$stage == "wages"],
                   integer_vars = files_registry$variable[files_registry$stata_type == "integer"]) |>
     tar_target(pattern = map(org_extract, year_spec), format = "file")
 
-  basic_release = stamp_release_files(c(basic_feather, basic_dta), output_dir, data_label("basic", release_version)) |>
+  basic_release = stamp_release_files(c(basic_feather, basic_dta), output_dir, data_label("basic", release_version),
+                                    notes_for(variable_notes, "basic")) |>
     tar_target(format = "file")
 
-  org_release = stamp_release_files(c(org_feather, org_dta), output_dir, data_label("org", release_version)) |>
+  org_release = stamp_release_files(c(org_feather, org_dta), output_dir, data_label("org", release_version),
+                                    notes_for(variable_notes, "org")) |>
     tar_target(format = "file")
 
   #######
@@ -317,11 +331,12 @@ tar_assign({
     tar_target(pattern = map(may_extract, may_years), format = "file")
 
   may_dta = label_extract(may_extract, files_registry, value_labels, "may", data_label("may", unstamped_version)) |>
-    write_extract("may", content_dir, annual_spec(may_years), "dta", notes_for(variable_notes, "may"),
+    write_extract("may", content_dir, annual_spec(may_years), "dta",
                   integer_vars = files_registry$variable[files_registry$stata_type == "integer"]) |>
     tar_target(pattern = map(may_extract, may_years), format = "file")
 
-  may_release = stamp_release_files(c(may_feather, may_dta), output_dir, data_label("may", release_version)) |>
+  may_release = stamp_release_files(c(may_feather, may_dta), output_dir, data_label("may", release_version),
+                                    notes_for(variable_notes, "may")) |>
     tar_target(format = "file")
 
   reference_may_dta = reference_dta_path(annual_spec(may_years), "may", may_config) |>
@@ -363,11 +378,12 @@ tar_assign({
     tar_target(pattern = map(march_extract, march_years), format = "file")
 
   march_dta = label_extract(march_extract, files_registry, value_labels, "march", data_label("march", unstamped_version)) |>
-    write_extract("march", content_dir, annual_spec(march_years, 3), "dta", notes_for(variable_notes, "march"),
+    write_extract("march", content_dir, annual_spec(march_years, 3), "dta",
                   integer_vars = files_registry$variable[files_registry$stata_type == "integer"]) |>
     tar_target(pattern = map(march_extract, march_years), format = "file")
 
-  march_release = stamp_release_files(c(march_feather, march_dta), output_dir, data_label("march", release_version)) |>
+  march_release = stamp_release_files(c(march_feather, march_dta), output_dir, data_label("march", release_version),
+                                    notes_for(variable_notes, "march")) |>
     tar_target(format = "file")
 
   reference_march_dta = reference_dta_path(annual_spec(march_years, 3), "march", march_config) |>
