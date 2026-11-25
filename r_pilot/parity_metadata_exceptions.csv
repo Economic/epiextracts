@@ -1,0 +1,3 @@
+sample,variable,check,reason
+,ind17,value labels,"Label 3191 was a typo for code 3291 (Machinery manufacturing, n.e.c. or not specified), and 480 (Not specified type of mining) was missing; fixed in R and Stata 2026-11-25, after the published files"
+,ind22,value labels,"Label 3191 was a typo for code 3291 (Machinery manufacturing, n.e.c. or not specified), and 480 (Not specified type of mining) was missing; fixed in R and Stata 2026-11-25, after the published files"

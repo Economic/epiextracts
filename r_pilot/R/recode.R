@@ -48,9 +48,11 @@ recode_huhhnum <- function(huhhnum, year, month) in_window(huhhnum, year, month,
 recode_unavailable <- function(year) rep(NA_real_, length(year))
 
 # --- household and family (generate_famid/proxy/hhtype/famtype.do) ---------
-recode_famid <- function(prfamnum) as.numeric(prfamnum)
-recode_hhtype <- function(hrhtype) as.numeric(hrhtype)
-recode_famtype <- function(prfamtyp) as.numeric(prfamtyp)
+# raw -1 (blank: 2 people in 2005 for famid/famtype, 3 in 1994 for hhtype)
+# is missing; Stata published -1 (fixed 2026-11-25)
+recode_famid <- function(prfamnum) nonnegative(prfamnum)
+recode_hhtype <- function(hrhtype) nonnegative(hrhtype)
+recode_famtype <- function(prfamtyp) nonnegative(prfamtyp)
 
 # self or proxy response: 1 self, 2 proxy, 3 both
 recode_proxy <- function(puslfprx) {

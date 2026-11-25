@@ -126,7 +126,8 @@ test_that("March industry and occupation rules", {
   expect_equal(recode_occcode_census_march(c(0, 5), c(9, 9), c(2001, 2001)), c(NA, 5))
   expect_equal(recode_occcode_census_march(5, 4700, 2003), 4700)
   # Census recodes from 2003, each with its own floor
-  expect_equal(recode_mocc03_census_march(c(0, 3), c(2005, 2005)), c(0, 3))
+  # mocc03's 0 (not in universe) is missing since 2026-11-25, as in Basic
+  expect_equal(recode_mocc03_census_march(c(0, 3), c(2005, 2005)), c(NA, 3))
   expect_equal(recode_mind03_census_march(c(0, 3), c(2005, 2005)), c(NA, 3))
 })
 

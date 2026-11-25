@@ -97,6 +97,10 @@ tar_assign({
   parity_exceptions_file = "parity_exceptions.csv" |>
     tar_file()
 
+  # intended metadata differences (corrected labels), allowed by the gate
+  parity_metadata_exceptions_file = "parity_metadata_exceptions.csv" |>
+    tar_file()
+
   # Stata notes for each variable (written into the .dta files)
   notes_file = "variable_notes.csv" |>
     tar_file()
@@ -246,7 +250,8 @@ tar_assign({
   # fails the build on any mismatch; runs after both reports are written
   parity_summary = parity_gate(
       dplyr::bind_rows(parity_basic_values, parity_org_values, parity_may_values, parity_march_values),
-      dplyr::bind_rows(parity_basic_metadata, parity_org_metadata, parity_may_metadata, parity_march_metadata)
+      dplyr::bind_rows(parity_basic_metadata, parity_org_metadata, parity_may_metadata, parity_march_metadata),
+      read_parity_metadata_exceptions(parity_metadata_exceptions_file)
     ) |>
     tar_target()
 

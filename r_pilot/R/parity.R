@@ -73,6 +73,17 @@ read_parity_exceptions <- function(exceptions_file) {
     dplyr::mutate(from = to_ym(from), to = to_ym(to))
 }
 
+#' Intended metadata differences from the published extracts
+#' (parity_metadata_exceptions.csv: sample, variable, check, reason; a blank
+#' sample means every sample), e.g. a corrected value label. Their metadata
+#' mismatches are still in reports/parity_metadata.csv but don't fail the gate.
+read_parity_metadata_exceptions <- function(exceptions_file) {
+  exceptions <- readr::read_csv(exceptions_file, col_types = "cccc", na = "")
+  dplyr::bind_rows(dplyr::filter(exceptions, !is.na(sample)),
+                   purrr::map(c("basic", "org", "may", "march"),
+                              ~ dplyr::mutate(dplyr::filter(exceptions, is.na(sample)), sample = .x)))
+}
+
 #' Compare one year's values: rows matched on the join keys, then every
 #' exported column with its registry tolerance. Columns with tolerance 0
 #' must also be whole numbers in R (they are byte/int/long in Stata); string
@@ -212,13 +223,18 @@ compare_metadata_year <- function(reference_meta, registry, value_labels, sample
   dplyr::mutate(checks, sample = sample, year = year, ok = published == r, .before = 1)
 }
 
-#' Stop the build if any value or metadata check failed; otherwise return a
+#' Stop the build if any value or metadata check failed (apart from the
+#' intended metadata changes in `metadata_exceptions`); otherwise return a
 #' one-row-per-variable summary.
-parity_gate <- function(value_report, metadata_report) {
+parity_gate <- function(value_report, metadata_report, metadata_exceptions = NULL) {
   value_failures <- value_report |>
     dplyr::filter(!in_reference | n_only_r > 0 | n_only_stata > 0 |
                     n_missingness_mismatch > 0 | n_value_mismatch > 0 | n_not_whole > 0)
   metadata_failures <- dplyr::filter(metadata_report, !ok)
+  # intended metadata changes (e.g. corrected labels) don't fail the gate
+  if (!is.null(metadata_exceptions) && nrow(metadata_failures) > 0) {
+    metadata_failures <- dplyr::anti_join(metadata_failures, metadata_exceptions, by = c("sample", "variable", "check"))
+  }
 
   if (nrow(value_failures) > 0 || nrow(metadata_failures) > 0) {
     # one line per failing variable, with the years it fails in

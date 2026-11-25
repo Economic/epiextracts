@@ -505,10 +505,12 @@ recode_lfstat_unicon_march <- function(u__esr, u_mlr, year) {
   dplyr::case_when(u__esr %in% c(1, 2) ~ 1, u__esr == 3 ~ 2, u__esr == 7 ~ 3, TRUE ~ NA_real_)
 }
 recode_lfstat_census_march <- function(m_pemlr) recode_lfstat(m_pemlr)
+# 0 (not in universe: under 15) is missing, as in Basic; Stata kept it as 0
+# (fixed 2026-11-25)
 recode_dlfstat_unicon_march <- function(u_mlr, year) {
-  dplyr::if_else(year >= 1994 & u_mlr != -1, as.numeric(u_mlr), NA_real_)
+  dplyr::if_else(year >= 1994 & u_mlr > 0, as.numeric(u_mlr), NA_real_)
 }
-recode_dlfstat_census_march <- function(m_pemlr) dplyr::if_else(m_pemlr == -1, NA_real_, as.numeric(m_pemlr))
+recode_dlfstat_census_march <- function(m_pemlr) dplyr::if_else(m_pemlr <= 0, NA_real_, as.numeric(m_pemlr))
 
 #' reason absent from work: whyabs through 1993, coded onto the 1994 codes
 #' (1962 and 1963-1967 number them differently); absrsn after
@@ -692,9 +694,12 @@ recode_a_earnhour_census_march <- function(earnhour, m_aphrs, m_a1hrs, m_axhrs, 
 #' family income in 14 categories: hfminc in 1988 and 1990-1997 (none in
 #' 1989), h_faminc 1998-2004 (codes 0-10 up one, 11-12 into 12); hufaminc
 #' 2005-2009 and hefaminc 2010-2018 (12-13 into 12, above down one); from 2019
-#' family income (ftot_r) grouped into the same categories.
+#' family income (ftot_r) grouped into the same categories. Negative raw
+#' codes (h_faminc -1 in 2000-2001, hufaminc -1/-2/-3 in 2005-2009: not in
+#' universe, refused, don't know) are missing; Stata passed them through as
+#' i_faminc 0 and -1 to -3 (fixed 2026-11-25).
 march_faminc_old <- function(x) {
-  dplyr::case_when(x <= 10 ~ x + 1, x >= 11 & x <= 12 ~ 12, x >= 13 & x < 19 ~ as.numeric(x), TRUE ~ NA_real_)
+  dplyr::case_when(x < 0 ~ NA_real_, x <= 10 ~ x + 1, x >= 11 & x <= 12 ~ 12, x >= 13 & x < 19 ~ as.numeric(x), TRUE ~ NA_real_)
 }
 recode_i_faminc_unicon_march <- function(u_hfminc, year) {
   dplyr::if_else(year == 1988 | year >= 1990, march_faminc_old(u_hfminc), NA_real_)
@@ -704,7 +709,7 @@ recode_i_faminc_census_march <- function(m_h_faminc, m_hufaminc, m_hefaminc, m_f
   if (yr <= 2004) return(march_faminc_old(m_h_faminc))
   if (yr <= 2018) {
     x <- if (yr <= 2009) m_hufaminc else m_hefaminc
-    return(dplyr::case_when(x <= 11 ~ as.numeric(x), x >= 12 & x <= 13 ~ 12, x >= 14 ~ x - 1, TRUE ~ NA_real_))
+    return(dplyr::case_when(x < 0 ~ NA_real_, x <= 11 ~ as.numeric(x), x >= 12 & x <= 13 ~ 12, x >= 14 ~ x - 1, TRUE ~ NA_real_))
   }
   # ftot_r's $5,000 brackets (2,500 at the bottom) grouped
   dplyr::case_when(
@@ -832,11 +837,12 @@ recode_mind16_march <- function(indcode, year) {
 
 # Census detailed/major industry and occupation recodes from 2003; each
 # script sets a different floor to missing (dind03/docc03 0 or less,
-# mind03 below 1, mocc03 below 0)
+# mind03 below 1); mocc03's script kept 0 (not in universe), which is missing
+# here, as in Basic (fixed 2026-11-25)
 recode_dind03_census_march <- function(m_a_dtind, year) march_recode_2003(m_a_dtind, year, 1)
 recode_mind03_census_march <- function(m_a_mjind, year) march_recode_2003(m_a_mjind, year, 1)
 recode_docc03_census_march <- function(m_a_dtocc, year) march_recode_2003(m_a_dtocc, year, 1)
-recode_mocc03_census_march <- function(m_a_mjocc, year) march_recode_2003(m_a_mjocc, year, 0)
+recode_mocc03_census_march <- function(m_a_mjocc, year) march_recode_2003(m_a_mjocc, year, 1)
 march_recode_2003 <- function(x, year, lowest) {
   dplyr::if_else(year >= 2003 & x >= lowest, as.numeric(x), NA_real_)
 }

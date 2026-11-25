@@ -138,3 +138,19 @@ test_that("March a_earnhour counts allocation codes 1 (to 1987) and 4 (from 1988
   expect_equal(recode_a_earnhour_census_march(c(12, 12), c(4, 0), c(0, 0), c(0, 0), c(2005, 2005)), c(1, 0))
   expect_equal(recode_a_earnhour_census_march(c(12, 12), c(0, 0), c(0, 0), c(4, 0), c(2015, 2015)), c(1, 0))
 })
+
+test_that("codes fixed to missing on 2026-11-25 are missing", {
+  # March family income: negative raw codes (not in universe, refused, don't know)
+  expect_equal(recode_i_faminc_census_march(c(-1, 0, 5), NA, NA, NA, rep(2000, 3)), c(NA, 1, 6))
+  expect_equal(recode_i_faminc_census_march(NA, c(-3, -2, -1, 4), NA, NA, rep(2006, 4)), c(NA, NA, NA, 4))
+  # March dlfstat and mocc03: 0 (not in universe) is missing, as in Basic
+  expect_equal(recode_dlfstat_census_march(c(-1, 0, 1, 7)), c(NA, NA, 1, 7))
+  expect_equal(recode_dlfstat_unicon_march(c(-1, 0, 1), rep(1995, 3)), c(NA, NA, 1))
+  expect_equal(recode_mocc03_census_march(c(0, 1, 11), rep(2010, 3)), c(NA, 1, 11))
+  # Unicon highest grade: grdhi 0 (1983) has no grade
+  expect_equal(recode_gradehi_unicon(c(0, 1, 5), rep(1983, 3)), c(NA, 0, 4))
+  # Census household/family codes: -1 (blank)
+  expect_equal(recode_famid(c(-1, 0, 2)), c(NA, 0, 2))
+  expect_equal(recode_famtype(c(-1, 1)), c(NA, 1))
+  expect_equal(recode_hhtype(c(-1, 0)), c(NA, 0))
+})

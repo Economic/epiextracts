@@ -144,8 +144,11 @@ recode_veteran_unicon <- function(u_vet) {
 recode_gradecom_unicon <- function(u_grdcom, year) {
   dplyr::case_when(year <= 1991 & u_grdcom == 1 ~ 1, year <= 1991 & u_grdcom == 2 ~ 0, TRUE ~ NA_real_)
 }
+# grdhi 0 (1983 only) would become -1, which has no meaning: missing
+# (fixed 2026-11-25; Stata published -1)
 recode_gradehi_unicon <- function(u_grdhi, year) {
-  dplyr::case_when(year <= 1988 ~ u_grdhi - 1, year <= 1991 ~ as.numeric(u_grdhi), TRUE ~ NA_real_)
+  gradehi <- dplyr::case_when(year <= 1988 ~ u_grdhi - 1, year <= 1991 ~ as.numeric(u_grdhi), TRUE ~ NA_real_)
+  nonnegative(gradehi)
 }
 recode_gradeatn_unicon <- function(u_grdatn, year) {
   gradeatn <- dplyr::if_else(year >= 1992, u_grdatn - 30, NA_real_)

@@ -17,3 +17,18 @@ test_that("wages outside the limits both pipelines share are excepted, others st
   expect_equal(report$n_value_mismatch, 1)
   expect_equal(report$n_missingness_mismatch, 0)
 })
+
+test_that("listed metadata changes don't fail the gate, others still do", {
+  values <- tibble::tibble(sample = "basic", year = 2024L, variable = "age", in_reference = TRUE, n_only_r = 0,
+                           n_only_stata = 0, n_missingness_mismatch = 0, n_value_mismatch = 0, n_not_whole = 0,
+                           n_compared = 10, n_excepted_mismatch = 0)
+  metadata <- tibble::tibble(sample = "basic", year = 2024L, check = "value labels",
+                             variable = c("ind17", "ind22"), published = "a", r = "b", ok = FALSE)
+  # a blank sample in the file stands for every sample
+  path <- withr::local_tempfile(fileext = ".csv")
+  writeLines(c("sample,variable,check,reason", ",ind17,value labels,corrected"), path)
+  exceptions <- read_parity_metadata_exceptions(path)
+  expect_setequal(exceptions$sample, c("basic", "org", "may", "march"))
+  expect_error(parity_gate(values, metadata, exceptions), "ind22")
+  expect_no_error(parity_gate(values, metadata[1, ], exceptions))
+})

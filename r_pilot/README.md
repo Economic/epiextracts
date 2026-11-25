@@ -41,6 +41,7 @@ Rscript tests/testthat.R
 | `variable_notes.csv` | Stata notes for each variable and sample set ("basic" for Basic/ORG/May, "march"; from `scripts/seed_notes.R`) |
 | `crosswalks/mocc10.csv` | `mocc10` occupation code ranges by era (from `scripts/convert_mocc10.R`) |
 | `parity_exceptions.csv` | Known, documented differences the gate reports but allows |
+| `parity_metadata_exceptions.csv` | Intended metadata changes (corrected value labels) the gate allows |
 | `required_variables.csv` | Variables that must never be missing, per sample, from a first year (`validate_required` gate) |
 | `unlabelled_values_allowed.csv` | Values allowed without a value label, and variables that label only a top code (`validate_labelled` gate) |
 | `R/raw_ascii.R`, `R/dictionary.R` | Raw fixed-width parsing with the NBER dictionaries, the telework supplement, and the Unicon .dta files |
@@ -93,7 +94,7 @@ Rscript tests/testthat.R
 - `reports/parity_metadata.csv`: variable labels, value labels, column order
   and data label against each published year.
 - `parity_summary` target: fails the build if either report has a mismatch
-  outside `parity_exceptions.csv`.
+  outside `parity_exceptions.csv` (metadata: `parity_metadata_exceptions.csv`).
 - `year_summary_*` targets: one summary per sample and year (R/summaries.R),
   read by the docs metadata and the gates below, so neither loads the
   extracts again; combined into `month_summaries`, `variable_summaries` and

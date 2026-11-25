@@ -2002,6 +2002,7 @@ ind17,370,Oil and gas extraction
 ind17,380,Coal mining
 ind17,390,Metal ore mining
 ind17,470,Nonmetallic mineral mining and quarrying and not specified type of mining
+ind17,480,Not specified type of mining
 ind17,490,Support activities for mining
 ind17,570,"Electric power generation, transmission and distribution"
 ind17,580,Natural gas distribution
@@ -2067,7 +2068,7 @@ ind17,3080,"Construction, and mining and oil and gas field machinery manufacturi
 ind17,3095,Commercial and service industry machinery manufacturing
 ind17,3170,Metalworking machinery manufacturing
 ind17,3180,"Engines, turbines, and power transmission equipment manufacturing"
-ind17,3191,"Machinery manufacturing, n.e.c. or not specified"
+ind17,3291,"Machinery manufacturing, n.e.c. or not specified"
 ind17,3365,Computer and peripheral equipment manufacturing
 ind17,3370,"Communications, and audio and video equipment manufacturing"
 ind17,3380,"Navigational, measuring, electromedical, and control instruments manufacturing"
@@ -2266,6 +2267,7 @@ ind22,370,Oil and gas extraction
 ind22,380,Coal mining
 ind22,390,Metal ore mining
 ind22,470,Nonmetallic mineral mining and quarrying and not specified type of mining
+ind22,480,Not specified type of mining
 ind22,490,Support activities for mining
 ind22,570,"Electric power generation, transmission and distribution"
 ind22,580,Natural gas distribution
@@ -2331,7 +2333,7 @@ ind22,3080,"Construction, and mining and oil and gas field machinery manufacturi
 ind22,3095,Commercial and service industry machinery manufacturing
 ind22,3170,Metalworking machinery manufacturing
 ind22,3180,"Engines, turbines, and power transmission equipment manufacturing"
-ind22,3191,"Machinery manufacturing, n.e.c. or not specified"
+ind22,3291,"Machinery manufacturing, n.e.c. or not specified"
 ind22,3365,Computer and peripheral equipment manufacturing
 ind22,3370,"Communications, and audio and video equipment manufacturing"
 ind22,3380,"Navigational, measuring, electromedical, and control instruments manufacturing"
