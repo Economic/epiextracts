@@ -1,0 +1,38 @@
+sample,variable,value,reason
+,age,,a number; labels only its top code (80+)
+,cbsafips,,area code; labels only 0 (not identified)
+,countyfips,,area code; labels only 0 (not identified)
+,hourslw1,,hours; labels only the top code
+,hourslw2,,hours; labels only the top code
+,hourslwtw,,hours; labels only the top code
+,hoursu1,,hours; labels only the top code
+,hoursu1i,,hours; labels only the top code
+,hoursu2,,hours; labels only the top code
+,hoursumay,,hours; labels only the top code
+,hoursuorg,,hours; labels only the top code
+,hoursut,,hours; labels only the top code
+basic,famid,-1,to decide: 2 people in 2005
+basic,famtype,-1,to decide: 2 people in 2005
+basic,hhtype,-1,to decide: 3 people in 1994
+basic,gradehi,-1,to decide: 4694 people in 1983 (Unicon grdhi 0)
+,cbsasize,1,"to decide: Census size code 1, no label (Basic 556, ORG 78 people in 2014, 2025-2026; March 40 in 2026)"
+,ind17,3291,"to decide: Census industry code without a label (2020-2024; Basic 14287, ORG 3686, March 1663 people)"
+,ind22,3291,"to decide: Census industry code without a label (2025-2026; Basic 4513, ORG 1192, March 622 people)"
+,ind22,480,"to decide: Census industry code without a label (2025-2026; Basic 118, ORG 29, March 11 people)"
+basic,ind70,497,to decide: 1 person in 1978 (Unicon code outside the 1970 list)
+basic,ind70,129,to decide: 1 person in 1981 (Unicon code outside the 1970 list)
+basic,occ70,294,to decide: 1 person in 1976 (Unicon code outside the 1970 list)
+basic,occ70,393,to decide: 1 person in 1976 (Unicon code outside the 1970 list)
+basic,occ70,659,to decide: 3 people in 1977 (Unicon code outside the 1970 list)
+basic,occ70,684,to decide: 1 person in 1977 (Unicon code outside the 1970 list)
+basic,occ70,875,to decide: 1 person in 1977 (Unicon code outside the 1970 list)
+basic,occ70,346,to decide: 1 person in 1981 (Unicon code outside the 1970 list)
+march,occ70,659,to decide: 1 person in 1977 (Unicon code outside the 1970 list)
+march,occ70,833,to decide: 1 person in 1980 (Unicon code outside the 1970 list)
+march,occ70,346,to decide: 1 person in 1981 (Unicon code outside the 1970 list)
+march,dlfstat,0,"to decide: raw 0 (not in universe, under 15) kept as 0; Basic has missing (1994-2026, about 42,000 people a year)"
+march,mocc03,0,"to decide: raw 0 (not in universe, no occupation) kept as 0; Basic has missing (2003-2026, about 94,000 people a year)"
+march,i_faminc,0,"to decide: 46,334 people in 2000-2001 (raw h_faminc below 0, shifted up one)"
+march,i_faminc,-1,"to decide: 1,240 people in 2005-2009 (raw hufaminc -1, passed through)"
+march,i_faminc,-2,"to decide: 24,995 people in 2005-2009 (raw hufaminc -2, passed through)"
+march,i_faminc,-3,"to decide: 136,869 people in 2005-2009 (raw hufaminc -3, passed through)"

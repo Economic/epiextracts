@@ -473,8 +473,15 @@ tar_assign({
   validate_keys = check_unique_keys(key_summaries) |>
     tar_target(error = "continue")
 
-  # values without a value label, for review; the categorical variables
-  # drafted from it get a labelled-values gate (reports/unlabelled_values.csv)
+  # every value of a labelled variable has a label, apart from the listed
+  # exceptions and the variables that label just a top code
+  unlabelled_values_allowed_file = "unlabelled_values_allowed.csv" |>
+    tar_file()
+
+  validate_labelled = check_labelled_values(variable_summaries, value_labels, unlabelled_values_allowed_file) |>
+    tar_target(error = "continue")
+
+  # values without a value label, for review (reports/unlabelled_values.csv)
   unlabelled_values_csv = create_csv(unlabelled_values_report(variable_summaries, value_labels),
                                      file.path(basic_config$paths$reports, "unlabelled_values.csv")) |>
     tar_target(format = "file")

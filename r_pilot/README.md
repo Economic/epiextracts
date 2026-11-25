@@ -42,6 +42,7 @@ Rscript tests/testthat.R
 | `crosswalks/mocc10.csv` | `mocc10` occupation code ranges by era (from `scripts/convert_mocc10.R`) |
 | `parity_exceptions.csv` | Known, documented differences the gate reports but allows |
 | `required_variables.csv` | Variables that must never be missing, per sample, from a first year (`validate_required` gate) |
+| `unlabelled_values_allowed.csv` | Values allowed without a value label, and variables that label only a top code (`validate_labelled` gate) |
 | `R/raw_ascii.R`, `R/dictionary.R` | Raw fixed-width parsing with the NBER dictionaries, the telework supplement, and the Unicon .dta files |
 | `R/registry.R` | Reads the registry, computes variables in dependency order; per-sample function sets and registry slices for targets |
 | `R/recode.R`, `R/demographics.R`, `R/labor.R`, `R/industry.R`, `R/geography.R` | Column recode functions (Census era) |
@@ -105,9 +106,12 @@ Rscript tests/testthat.R
     has a missing value in any month from its first year.
   - `validate_keys`: two rows of a month share their identifiers (the keys
     the parity gate matches rows on).
+  - `validate_labelled`: a labelled variable has a value without a label
+    that `unlabelled_values_allowed.csv` doesn't list (a blank sample there
+    means every sample; a blank value, a variable that labels only a top
+    code, such as `age`).
 - `reports/unlabelled_values.csv`: values without a value label, per sample,
-  variable and year (the basis for a labelled-values gate on the categorical
-  variables).
+  variable and year (for reviewing the allowed list).
 - Before anything runs, `_targets.R` checks that the packages that shape the
   output (realtalk, arrow, dplyr, haven, readr, targets, assertr) match
   `renv.lock`, and stops if not (`check_package_versions()`).

@@ -73,6 +73,47 @@ check_unique_keys <- function(key_summaries) {
   dplyr::summarise(key_summaries, keys = dplyr::first(keys), months = dplyr::n(), rows = sum(n, na.rm = TRUE), .by = sample)
 }
 
+#' Labelled values: every value of a labelled variable has a label, except
+#' the values in `allowed_file` (unlabelled_values_allowed.csv: sample,
+#' variable, value, reason; a blank sample means every sample, a blank value
+#' any value, for variables that aren't coded but label just a special value,
+#' such as age's top code 80+). Catches new Census codes a recode passes
+#' through, and codes a misread layout produces. A labelled variable must
+#' have at most max_kept_values distinct values, or its values can't be
+#' checked. Drafted from the 2026-11-25 run (reports/unlabelled_values.csv).
+check_labelled_values <- function(variable_summaries, value_labels, allowed_file) {
+  samples <- c("basic", "org", "may", "march")
+  allowed <- readr::read_csv(allowed_file, col_types = "ccdc", na = "")
+  stopifnot(all(is.na(allowed$sample) | allowed$sample %in% samples), all(!is.na(allowed$reason)))
+  # a blank sample stands for each sample
+  allowed <- dplyr::bind_rows(dplyr::filter(allowed, !is.na(sample)),
+                              purrr::map(samples, ~ dplyr::mutate(dplyr::filter(allowed, is.na(sample)), sample = .x)))
+  any_value <- dplyr::filter(allowed, is.na(value))
+  listed_values <- dplyr::filter(allowed, !is.na(value))
+
+  # labelled variables, minus those whose values aren't all coded
+  labelled <- split(value_labels$value, value_labels$variable)
+  checked <- variable_summaries |>
+    dplyr::filter(variable %in% names(labelled)) |>
+    dplyr::anti_join(any_value, by = c("sample", "variable")) |>
+    assertr::verify(!purrr::map_lgl(values, is.null),
+                    description = "labelled variable has few enough values to check (at most max_kept_values)",
+                    error_fun = gate_error_fun(c("sample", "variable"), unit = "year"))
+
+  # one row per unlabelled value and year, marked when the list allows it
+  unlabelled <- purrr::map2(checked$values, checked$variable, ~ setdiff(as.double(.x), labelled[[.y]]))
+  n <- lengths(unlabelled)
+  tibble::tibble(sample = rep(checked$sample, n), variable = rep(checked$variable, n),
+                 year = rep(checked$year, n), value = unlist(unlabelled, use.names = FALSE) %||% double()) |>
+    dplyr::left_join(dplyr::transmute(listed_values, sample, variable, value, allowed = TRUE),
+                     by = c("sample", "variable", "value")) |>
+    assertr::verify(!is.na(allowed), description = "every value has a label (or is in unlabelled_values_allowed.csv)",
+                    error_fun = gate_error_fun(c("sample", "variable", "value"), unit = "year"))
+
+  # what was checked, per sample
+  dplyr::summarise(checked, variables = dplyr::n_distinct(variable), years = dplyr::n_distinct(year), .by = sample)
+}
+
 #' Values without a value label, per sample, variable and year, for every
 #' labelled variable whose values the summaries keep: the values and how
 #' many. The labelled-values gate will apply to the categorical variables

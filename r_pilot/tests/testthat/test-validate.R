@@ -67,6 +67,24 @@ test_that("values without a label are listed per variable and year", {
   expect_equal(report$n_unlabelled[report$variable == "age"], 3L)
 })
 
+test_that("unlabelled values stop the build unless listed", {
+  x <- tibble::tibble(year = 2005, month = 3, wbho = c(1, 2, 5, NA), age = c(10, 80, 40, 3))
+  variables <- summary_table(summarise_year(x, "march"), "variables")
+  labels <- tibble::tibble(variable = c("wbho", "wbho", "age"), value = c(1, 2, 80), label = c("w", "b", "80+"))
+  allowed_fun <- function(rows) {
+    path <- withr::local_tempfile(fileext = ".csv", .local_envir = parent.frame())
+    writeLines(c("sample,variable,value,reason", rows), path)
+    path
+  }
+  # age isn't coded (any value allowed, every sample); wbho's 5 isn't listed
+  expect_error(check_labelled_values(variables, labels, allowed_fun(",age,,top code only")),
+               "every value has a label.*\n  march wbho 5 \\(2005; 1 year\\)")
+  # listing wbho's 5 for March lets it pass; listing it for Basic doesn't
+  expect_error(check_labelled_values(variables, labels, allowed_fun(c(",age,,top code only", "basic,wbho,5,x"))))
+  result <- check_labelled_values(variables, labels, allowed_fun(c(",age,,top code only", "march,wbho,5,x")))
+  expect_equal(result$variables, 1)
+})
+
 test_that("installed packages are checked against renv.lock", {
   lockfile <- file.path(pilot_dir, "renv.lock")
   expect_true(check_package_versions(lockfile, c("dplyr", "realtalk")))
