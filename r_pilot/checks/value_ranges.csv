@@ -1,0 +1,25 @@
+sample,variable,from_year,to_year,min,max,whole,reason
+,age,,,0,80,TRUE,top-coded at 80
+org,age,,,16,80,TRUE,the ORG universe is 16 and older
+,hoursu1,,,0,99,TRUE,hours; top-coded at 99
+,hoursu1i,,,0,99,TRUE,hours; top-coded at 99
+,hoursu2,,,0,99,TRUE,hours; top-coded at 99
+,hourslw1,,,0,99,TRUE,hours; top-coded at 99
+,hourslw2,,,0,99,TRUE,hours; top-coded at 99
+,hourslwtw,,,0,99,TRUE,hours; top-coded at 99
+,hoursumay,,,0,99,TRUE,hours; top-coded at 99
+,hoursuorg,,,0,99,TRUE,hours; top-coded at 99
+,hoursut,,,0,198,TRUE,"total of two jobs, each top-coded at 99"
+,hourslwt,,,0,198,TRUE,"total of two jobs, each top-coded at 99"
+,countyfips,,,0,999,TRUE,"county code (0 = not identified); validate_area_codes checks the codes"
+,cbsafips,,,0,99999,TRUE,"metro area code (0 = not identified); validate_area_codes checks the codes"
+,finalwgt,,,0,1000000,FALSE,a weight: never negative or implausibly large
+,basicwgt,,,0,1000000,FALSE,a weight: never negative or implausibly large
+,cmpwgt,,,0,1000000,FALSE,a weight: never negative or implausibly large
+,orgwgt,,,0,1000000,FALSE,a weight: never negative or implausibly large
+,hhwgt,,,0,1000000,FALSE,a weight: never negative or implausibly large
+,famwgt,,,0,1000000,FALSE,a weight: never negative or implausibly large (Basic 1989-1993 reach 460000: under review)
+,asecwgt,,,0,1000000,FALSE,a weight: never negative or implausibly large
+,weekpay,,,0,100000,FALSE,weekly earnings after the top-code adjustment
+,wage,,,wage_lower,wage_upper,FALSE,trimmed to each year's wage limits (wage_bounds)
+,wageotc,,,wage_lower,wage_upper,FALSE,trimmed to each year's wage limits (wage_bounds)

@@ -1,0 +1,13 @@
+variable,statefips,code,reason
+cbsafips,,460,"1990s MSA code (pre-2003 definitions) the CPS kept for some areas while it phased in CBSAs, 2004-2005"
+cbsafips,,3000,"1990s MSA code (pre-2003 definitions) the CPS kept for some areas while it phased in CBSAs, 2004-2005"
+cbsafips,,3160,"1990s MSA code (pre-2003 definitions) the CPS kept for some areas while it phased in CBSAs, 2004-2005"
+cbsafips,,3610,"1990s MSA code (pre-2003 definitions) the CPS kept for some areas while it phased in CBSAs, 2004-2005"
+cbsafips,,3720,"1990s MSA code (pre-2003 definitions) the CPS kept for some areas while it phased in CBSAs, 2004-2005"
+cbsafips,,6450,"1990s MSA code (pre-2003 definitions) the CPS kept for some areas while it phased in CBSAs, 2004-2005"
+cbsafips,,22460,"2003 CBSA definitions, renumbered or merged before the 2009 list (CPS 2004-2015)"
+cbsafips,,23020,"2003 CBSA definitions, renumbered or merged before the 2009 list (CPS 2004-2015)"
+cbsafips,,42260,"2003 CBSA definitions, renumbered or merged before the 2009 list (CPS 2004-2015)"
+cbsafips,,46940,"2003 CBSA definitions, renumbered or merged before the 2009 list (CPS 2004-2015)"
+cbsafips,,77350,"2003 NECTA definitions, renumbered or merged before the 2013 list (CPS 2004-2015)"
+countyfips,12,25,"Dade County, Florida, before it became Miami-Dade (12086) in 1997 (CPS 1995-2005)"

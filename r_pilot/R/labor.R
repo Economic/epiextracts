@@ -97,5 +97,7 @@ recode_hourslwtw <- function(year, month, ptcovr2, pttlwkhr) {
     date >= ym(2024, 6) ~ as.numeric(pttlwkhr),
     TRUE ~ NA_real_
   )
-  nonnegative(hours)
+  # top-coded at 99, as its label (99+) and the other hours variables say;
+  # the supplement's ptcovr2 reaches 100 (fixed 2026-11-25)
+  pmin(nonnegative(hours), 99)
 }

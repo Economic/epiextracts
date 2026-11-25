@@ -50,8 +50,13 @@ recode_paidhre_may <- function(u_hourpd, u__ernpdh, year) {
 # usual weekly hours (May supplement question)
 recode_hoursumay <- function(u_wkhrswk) nonnegative(u_wkhrswk)
 
-# usual hours at the earnings job, 1979+
-recode_hoursuorg_may <- function(u_ernush, year) nonnegative(dplyr::if_else(year >= 1979, as.numeric(u_ernush), NA_real_))
+# usual hours at the earnings job, 1979+. Missing in 1980, like the other
+# May 1980 earnings variables: that file's ernush holds only the last digit
+# of the hours (0 for 40 hours, 5-9 for 35-39), for twice as many people as
+# the earnings questions reach (fixed 2026-11-25; published 0-9)
+recode_hoursuorg_may <- function(u_ernush, year) {
+  nonnegative(dplyr::if_else(year >= 1979 & year != 1980, as.numeric(u_ernush), NA_real_))
+}
 
 # weekly earnings: wkusern through 1978, ernwkc after; the 1980 May earnings
 # are set missing (a known problem with that file)

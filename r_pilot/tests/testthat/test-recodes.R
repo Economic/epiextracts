@@ -154,3 +154,10 @@ test_that("codes fixed to missing on 2026-11-25 are missing", {
   expect_equal(recode_famtype(c(-1, 1)), c(NA, 1))
   expect_equal(recode_hhtype(c(-1, 0)), c(NA, 0))
 })
+
+test_that("May 1980 usual hours and telework hours over 99 are fixed (2026-11-25)", {
+  # May 1980's ernush holds only the last digit of the hours: missing
+  expect_equal(recode_hoursuorg_may(c(40, 0, 5), c(1979, 1980, 1981)), c(40, NA, 5))
+  # telework hours are top-coded at 99, as the label says
+  expect_equal(recode_hourslwtw(rep(2023, 3), rep(2, 3), c(100, 99, -1), NA), c(99, 99, NA))
+})

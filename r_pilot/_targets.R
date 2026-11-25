@@ -392,20 +392,28 @@ tar_assign({
   # metadata for the Quarto site (website/, R/docs.R): availability from the
   # per-year summaries below, so a release recomputes only the latest year;
   # the site renders separately (make docs)
+  # rules across variables (checks/value_rules.csv), counted row by row as
+  # each year is summarised; editing the rules reruns every summary
+  value_rules_file = "checks/value_rules.csv" |>
+    tar_file()
+
+  value_rules = readr::read_csv(value_rules_file, col_types = "cccc", na = "") |>
+    tar_target()
+
   # per-year summaries of each extract (R/summaries.R), which the docs and
   # the validation gates read: per variable and month (rows, missing, min,
-  # max, mean), per variable and year (distinct values), per month
-  # (duplicated identifiers)
-  year_summary_basic = summarise_year(basic_extract, "basic") |>
+  # max, mean, fractions), per variable and year (distinct values and their
+  # counts), per month (duplicated identifiers, rule breaks), state-county pairs
+  year_summary_basic = summarise_year(basic_extract, "basic", value_rules) |>
     tar_target(pattern = map(basic_extract), format = "rds", resources = docs_resources, garbage_collection = TRUE)
 
-  year_summary_org = summarise_year(org_extract, "org") |>
+  year_summary_org = summarise_year(org_extract, "org", value_rules) |>
     tar_target(pattern = map(org_extract), format = "rds", resources = docs_resources, garbage_collection = TRUE)
 
-  year_summary_may = summarise_year(may_extract, "may") |>
+  year_summary_may = summarise_year(may_extract, "may", value_rules) |>
     tar_target(pattern = map(may_extract), format = "rds", resources = docs_resources, garbage_collection = TRUE)
 
-  year_summary_march = summarise_year(march_extract, "march") |>
+  year_summary_march = summarise_year(march_extract, "march", value_rules) |>
     tar_target(pattern = map(march_extract), format = "rds", resources = docs_resources, garbage_collection = TRUE)
 
   # every sample-year's summaries, then one table of each kind
@@ -419,6 +427,12 @@ tar_assign({
     tar_target(format = "rds")
 
   key_summaries = summary_table(year_summaries, "keys") |>
+    tar_target()
+
+  pair_summaries = summary_table(year_summaries, "pairs") |>
+    tar_target()
+
+  rule_summaries = summary_table(year_summaries, "rules") |>
     tar_target()
 
   # docs availability set by hand: blank (Basic earnings variables) or a
@@ -468,7 +482,7 @@ tar_assign({
   # broke it, and error = "continue" lets every gate report and the rest of
   # the build finish (tar_make() then lists the failed gates)
   # variables that must never be missing, per sample, from a given year
-  required_variables_file = "required_variables.csv" |>
+  required_variables_file = "checks/required_variables.csv" |>
     tar_file()
 
   validate_required = check_required_variables(month_summaries, required_variables_file) |>
@@ -480,7 +494,7 @@ tar_assign({
 
   # every value of a labelled variable has a label, apart from the listed
   # exceptions and the variables that label just a top code
-  unlabelled_values_allowed_file = "unlabelled_values_allowed.csv" |>
+  unlabelled_values_allowed_file = "checks/unlabelled_values_allowed.csv" |>
     tar_file()
 
   validate_labelled = check_labelled_values(variable_summaries, value_labels, unlabelled_values_allowed_file) |>
@@ -490,4 +504,39 @@ tar_assign({
   unlabelled_values_csv = create_csv(unlabelled_values_report(variable_summaries, value_labels),
                                      file.path(basic_config$paths$reports, "unlabelled_values.csv")) |>
     tar_target(format = "file")
+
+  # values within each variable's limits (age, hours, weights, wages, ...)
+  value_ranges_file = "checks/value_ranges.csv" |>
+    tar_file()
+
+  validate_ranges = check_value_ranges(month_summaries, value_ranges_file, wage_bounds) |>
+    tar_target(error = "continue")
+
+  # metro area and state-county codes in Census's lists
+  area_codes_file = "checks/area_codes.csv" |>
+    tar_file()
+
+  area_codes_extra_file = "checks/area_codes_extra.csv" |>
+    tar_file()
+
+  validate_area_codes = check_area_codes(variable_summaries, pair_summaries, area_codes_file, area_codes_extra_file) |>
+    tar_target(error = "continue")
+
+  # no row breaks a rule across variables, apart from the listed months
+  value_rules_allowed_file = "checks/value_rules_allowed.csv" |>
+    tar_file()
+
+  validate_rules = check_value_rules(rule_summaries, value_rules_allowed_file) |>
+    tar_target(error = "continue")
+
+  # year-to-year shifts in each variable's values: a report, and a warning
+  # (not a failure) for the large ones (reports/distribution_shifts.csv)
+  distribution_shifts = distribution_shifts_report(variable_summaries, skip = registry$variable[registry$family == "ids"]) |>
+    tar_target()
+
+  distribution_shifts_csv = create_csv(distribution_shifts, file.path(basic_config$paths$reports, "distribution_shifts.csv")) |>
+    tar_target(format = "file")
+
+  warn_shifts = warn_distribution_shifts(distribution_shifts) |>
+    tar_target()
 })

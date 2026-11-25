@@ -154,3 +154,151 @@ check_package_versions <- function(lockfile, packages) {
   }
   invisible(TRUE)
 }
+
+# --- the checks on numbers, area codes and rules (2026-11-25) ----------------
+samples_all <- c("basic", "org", "may", "march")
+
+#' A check list's rows with a blank sample repeated for each sample.
+for_each_sample <- function(rows) {
+  dplyr::bind_rows(dplyr::filter(rows, !is.na(sample)),
+                   purrr::map(samples_all, ~ dplyr::mutate(dplyr::filter(rows, is.na(sample)), sample = .x)))
+}
+
+#' Value ranges: in every month, each listed variable's values lie within
+#' its limits and, where `whole`, have no fraction. `ranges_file`
+#' (checks/value_ranges.csv: sample, variable, from_year, to_year, min, max,
+#' whole, reason; blank sample = every sample, blank years = all) may name
+#' the year's wage limits ("wage_lower"/"wage_upper", from `wage_bounds`) as
+#' limits. Catches out-of-range values a recode or a misread layout produces.
+check_value_ranges <- function(month_summaries, ranges_file, wage_bounds) {
+  ranges <- readr::read_csv(ranges_file, col_types = "cciiccl", col_select = 1:7, na = "") |>
+    for_each_sample() |>
+    dplyr::rename(low = min, high = max)
+  # a limit is a number or one of the year's wage limits
+  limit_fun <- function(limit, wage_lower, wage_upper) {
+    dplyr::case_when(limit == "wage_lower" ~ wage_lower, limit == "wage_upper" ~ wage_upper,
+                     TRUE ~ suppressWarnings(as.numeric(limit)))
+  }
+
+  # each listed variable's months with data, with the limits for the year
+  checked <- month_summaries |>
+    dplyr::filter(available) |>
+    dplyr::select(sample, year, month, variable, min, max, n_not_whole) |>
+    dplyr::inner_join(ranges, by = c("sample", "variable"), relationship = "many-to-many") |>
+    dplyr::filter(is.na(from_year) | year >= from_year, is.na(to_year) | year <= to_year) |>
+    dplyr::left_join(wage_bounds, by = "year") |>
+    dplyr::mutate(low = limit_fun(low, wage_lower, wage_upper), high = limit_fun(high, wage_lower, wage_upper))
+
+  # report every failure together (1e-6 for stored float precision)
+  checked |>
+    assertr::chain_start() |>
+    assertr::verify(!is.na(low) & !is.na(high), description = "the range has limits for the year (value_ranges.csv, wage_bounds)") |>
+    assertr::verify(is.na(low) | min >= low - 1e-6, description = "values are at least the range's minimum") |>
+    assertr::verify(is.na(high) | max <= high + 1e-6, description = "values are at most the range's maximum") |>
+    assertr::verify(!whole | n_not_whole == 0, description = "values are whole numbers") |>
+    assertr::chain_end(error_fun = gate_error_fun(c("sample", "variable")))
+
+  dplyr::summarise(checked, variables = dplyr::n_distinct(variable), months = dplyr::n_distinct(year * 12L + month),
+                   .by = sample)
+}
+
+#' Area codes: every non-zero cbsafips is a metro or New England area code,
+#' and every state + county pair (countyfips non-zero) a county, in Census's
+#' lists (checks/area_codes.csv, built by scripts/build_area_codes.R) or the
+#' hand-kept extras (checks/area_codes_extra.csv: codes from older
+#' definitions, with the reason). 0 means not identified.
+check_area_codes <- function(variable_summaries, pair_summaries, codes_file, extra_file) {
+  codes <- dplyr::bind_rows(readr::read_csv(codes_file, col_types = "cdd", col_select = 1:3, na = ""),
+                            readr::read_csv(extra_file, col_types = "cdd", col_select = 1:3, na = "")) |>
+    dplyr::mutate(known = TRUE) |>
+    dplyr::distinct()
+
+  # the CBSA codes present each year (a variable with too many to keep fails)
+  cbsa <- dplyr::filter(variable_summaries, variable == "cbsafips", n_distinct > 0) |>
+    assertr::verify(!purrr::map_lgl(values, is.null),
+                    description = "cbsafips has few enough codes to check (at most max_kept_values)",
+                    error_fun = gate_error_fun("sample", unit = "year"))
+  cbsa <- tibble::tibble(sample = rep(cbsa$sample, lengths(cbsa$values)), year = rep(cbsa$year, lengths(cbsa$values)),
+                         variable = "cbsafips", statefips = NA_real_,
+                         code = as.double(unlist(cbsa$values, use.names = FALSE)) %||% double())
+  # the state and county pairs present each year
+  county <- dplyr::filter(pair_summaries, variables == "statefips, countyfips") |>
+    dplyr::transmute(sample, year, variable = "countyfips", statefips = value1, code = value2)
+
+  checked <- dplyr::bind_rows(cbsa, county) |>
+    dplyr::filter(code != 0) |>
+    dplyr::left_join(codes, by = c("variable", "statefips", "code")) |>
+    dplyr::mutate(known = dplyr::coalesce(known, FALSE),
+                  area = ifelse(is.na(statefips), code, paste0("state ", statefips, " county ", code)))
+  assertr::verify(checked, known, description = "area codes are in Census's lists (checks/area_codes*.csv)",
+                  error_fun = gate_error_fun(c("sample", "variable", "area"), unit = "year"))
+
+  dplyr::summarise(checked, codes = dplyr::n_distinct(paste(statefips, code)), years = dplyr::n_distinct(year),
+                   .by = c(sample, variable))
+}
+
+#' Rules across variables: in every month, no row breaks a rule of
+#' checks/value_rules.csv (counted by summarise_rules()), except in the
+#' months `allowed_file` lists (checks/value_rules_allowed.csv: rule, sample,
+#' from, to as e.g. 2024m1, reason).
+check_value_rules <- function(rule_summaries, allowed_file) {
+  to_ym <- function(x) purrr::map_dbl(x, ~ { d <- as.numeric(strsplit(.x, "m")[[1]]); ym(d[1], d[2]) })
+  allowed <- readr::read_csv(allowed_file, col_types = "ccccc") |>
+    dplyr::mutate(from = to_ym(from), to = to_ym(to))
+
+  # each month and rule, marked when an allowed window covers it
+  checked <- rule_summaries |>
+    dplyr::mutate(date = ym(year, month),
+                  allowed = purrr::pmap_lgl(list(rule, sample, date), function(r, s, d) {
+                    any(allowed$rule == r & allowed$sample == s & allowed$from <= d & allowed$to >= d)
+                  }))
+  assertr::verify(checked, n_broken == 0 | allowed, description = "rows follow the rules across variables (checks/value_rules.csv)",
+                  error_fun = gate_error_fun(c("sample", "rule")))
+
+  dplyr::summarise(checked, months = dplyr::n(), rows_checked = sum(n_checked), rows_allowed = sum(n_broken[allowed]),
+                   .by = c(sample, rule))
+}
+
+# a year-to-year shift at least this large is warned about (total variation
+# distance: the share of rows that would have to change value)
+shift_warning_threshold <- 0.3
+
+#' Year-to-year shifts: for each variable whose values the summaries keep,
+#' the total variation distance between one year's distribution of values
+#' and the previous year's (0 = the same shares, 1 = no value in common), for
+#' reports/distribution_shifts.csv. Years without data are skipped, and so
+#' are the `skip` variables (identifiers, whose values change by design).
+distribution_shifts_report <- function(variable_summaries, skip = c("year", "month")) {
+  kept <- variable_summaries |>
+    dplyr::filter(!variable %in% skip, n_distinct > 0, !purrr::map_lgl(counts, is.null)) |>
+    dplyr::arrange(sample, variable, year)
+  # consecutive rows of the same sample and variable
+  same <- which(kept$sample[-1] == kept$sample[-nrow(kept)] & kept$variable[-1] == kept$variable[-nrow(kept)])
+  shift <- purrr::map_dbl(same, function(i) {
+    a <- kept[i, ]
+    b <- kept[i + 1, ]
+    values <- union(as.character(a$values[[1]]), as.character(b$values[[1]]))
+    share <- function(d) {
+      x <- numeric(length(values))
+      x[match(as.character(d$values[[1]]), values)] <- d$counts[[1]] / sum(d$counts[[1]])
+      x
+    }
+    sum(abs(share(a) - share(b))) / 2
+  })
+  tibble::tibble(sample = kept$sample[same + 1], variable = kept$variable[same + 1], year = kept$year[same + 1],
+                 previous_year = kept$year[same], shift = round(shift, 4)) |>
+    dplyr::arrange(dplyr::desc(shift))
+}
+
+#' Warn (not fail) about year-to-year shifts of at least `threshold`, naming
+#' the largest; returns them. Some are expected (new code lists, redesigns).
+warn_distribution_shifts <- function(shifts, threshold = shift_warning_threshold) {
+  large <- dplyr::filter(shifts, shift >= threshold)
+  if (nrow(large) > 0) {
+    top <- utils::head(large, 10)
+    warning(nrow(large), " year-to-year shifts of at least ", threshold, " (reports/distribution_shifts.csv); largest:\n",
+            paste0("  ", top$sample, " ", top$variable, " ", top$previous_year, "-", top$year, ": ", top$shift, collapse = "\n"),
+            call. = FALSE)
+  }
+  large
+}

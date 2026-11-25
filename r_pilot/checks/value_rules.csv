@@ -1,0 +1,6 @@
+rule,samples,expression,description
+hours_employed,,is.na(hoursu1) | emp == 1,usual hours only for the employed
+hourslw_employed,,is.na(hourslw1) | emp == 1,hours worked last week only for the employed
+wage_employed,,is.na(wage) | emp == 1,a wage only for the employed
+emp_lfstat,,is.na(emp) | is.na(lfstat) | (emp == 1) == (lfstat == 1),emp agrees with lfstat
+telework_hours,,is.na(hourslwtw) | is.na(hourslwt) | hourslwtw <= hourslwt,telework hours at most the hours worked last week

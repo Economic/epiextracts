@@ -13,3 +13,4 @@ gradehi,basic,1983m1,1983m12,"Unicon grdhi 0 became gradehi -1 (4,694 people); R
 famid,basic,2005m1,2005m12,Raw prfamnum -1 (2 people) was published as -1; R sets it missing (fixed 2026-11-25).
 famtype,basic,2005m1,2005m12,Raw prfamtyp -1 (2 people) was published as -1; R sets it missing (fixed 2026-11-25).
 hhtype,basic,1994m1,1994m12,Raw hrhtype -1 (3 people) was published as -1; R sets it missing (fixed 2026-11-25).
+hoursuorg,may,1980m1,1980m12,"The May 1980 file's ernush holds only the last digit of the hours (0 for 40, 5-9 for 35-39), like that year's other broken earnings items; R sets hoursuorg missing as both pipelines do for weekpay and wage (fixed 2026-11-25)."

@@ -27,3 +27,21 @@ test_that("variables with many distinct values keep only their count", {
   expect_null(v$values[[which(v$variable == "wgt")]])
   expect_equal(v$n_distinct[v$variable == "wgt"], max_kept_values + 1L)
 })
+
+test_that("summaries keep value counts, fractions, area pairs and rule breaks", {
+  x <- tibble::tibble(year = 2010, month = c(1, 1, 2, 2), hours = c(40, 40.5, 20, NA), emp = c(1, 1, 0, 0),
+                      statefips = c(12, 12, 6, 6), countyfips = c(86, 86, 37, 0))
+  rules <- tibble::tibble(rule = c("hours_employed", "needs_other"), samples = c(NA, NA),
+                          expression = c("is.na(hours) | emp == 1", "is.na(other)"), description = "")
+  s <- summarise_year(x, "basic", rules)
+  months <- summary_table(s, "months")
+  expect_equal(months$n_not_whole[months$variable == "hours"], c(1L, 0L))
+  variables <- summary_table(s, "variables")
+  expect_equal(variables$counts[variables$variable == "emp"][[1]], c(2L, 2L))
+  pairs <- summary_table(s, "pairs")
+  expect_equal(pairs$n[pairs$value1 == 12], 2L)
+  # a rule whose columns aren't all present doesn't apply
+  r <- summary_table(s, "rules")
+  expect_equal(unique(r$rule), "hours_employed")
+  expect_equal(r$n_broken, c(0L, 1L))
+})
