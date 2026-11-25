@@ -18,7 +18,15 @@ stamp_release_files <- function(content_files, output_dir, data_label) {
   purrr::map_chr(content_files, function(content) {
     out <- file.path(output_dir, basename(content))
     tmp <- paste0(out, ".tmp")
-    if (grepl("\\.dta$", content)) stamp_dta(content, tmp, data_label) else stamp_feather(content, tmp, data_label)
+    if (grepl("\\.dta$", content)) {
+      stamp_dta(content, tmp, data_label)
+    } else {
+      stamp_feather(content, tmp, data_label)
+      # release the Arrow table now: R doesn't see its size, so without this
+      # each year's table stays in memory (about 1 GB per Basic year; the
+      # 2026-11-24 run hit the 16 GB worker cap at the 15th Basic file)
+      invisible(gc())
+    }
     file.rename(tmp, out)
     out
   })
