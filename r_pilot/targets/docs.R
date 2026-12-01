@@ -4,7 +4,7 @@
 # (release.R), *_extract, cpi and wage_bounds.
 
 docs_targets <- tar_assign({
-  # metadata for the Quarto site (website/, R/docs.R), from the summaries;
+  # metadata for the Quarto site (website/, R/docs/docs.R), from the summaries;
   # the site renders separately (make docs)
   docs_variables = build_docs_variables(registry, month_summaries, docs_overrides_file) |>
     tar_target()
@@ -22,7 +22,7 @@ docs_targets <- tar_assign({
   docs_wage_limits = write_wage_limits(cpi, wage_bounds, docs_dir) |>
     tar_target(format = "file")
 
-  # figure data (R/figures.R): each year's summaries, then complete years
+  # figure data (R/docs/figures.R): each year's summaries, then complete years
   # combined into one CSV per figure next to the metadata (website/data/figures/)
   docs_figures_basic = figure_summaries_year(basic_extract, "basic") |>
     tar_target(pattern = map(basic_extract), format = "rds", resources = docs_resources, garbage_collection = TRUE)

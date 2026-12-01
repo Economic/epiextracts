@@ -11,7 +11,7 @@
 # The comparison with Stata's published files is its own project (parity/).
 # tar_manifest() lists every target; tar_visnetwork() shows how they connect.
 source("./packages.R")
-lapply(list.files("./R", full.names = TRUE), source)
+lapply(list.files("./R", pattern = "\\.R$", full.names = TRUE, recursive = TRUE), source)
 
 # the packages that shape the output must match renv.lock, or nothing runs
 check_package_versions("renv.lock", c("realtalk", "arrow", "dplyr", "haven", "readr", "targets", "assertr"))
@@ -20,7 +20,7 @@ check_package_versions("renv.lock", c("realtalk", "arrow", "dplyr", "haven", "re
 # Stable settings (paths, first year, skipped months): ../config/pipeline.yml.
 # The latest month (../config/release.yml) only reaches targets through
 # `years` and `year_spec`, so a new release rebuilds just the current year
-# (see R/config.R). The version reaches them through release_version.
+# (see R/core/config.R). The version reaches them through release_version.
 pipeline_config_file <- "../config/pipeline.yml"
 config <- read_pipeline_config(pipeline_config_file)
 # each sample's targets see only their own settings (see sample_config())
@@ -33,10 +33,10 @@ latest_march <- read_latest_march("../config/release.yml")
 # set parallelization parameters
 worker_settings <- read_worker_settings(pipeline_config_file)
 output_dir <- read_output_dir(pipeline_config_file)
-# unstamped release files (R/stamp.R), written only when a year's data change
+# unstamped release files (R/write/stamp.R), written only when a year's data change
 content_dir <- file.path(config$paths$cache, "files")
 docs_dir <- read_output_dir(pipeline_config_file, "docs_dir")
-# variable registry: what to compute and export (see R/registry.R)
+# variable registry: what to compute and export (see R/core/registry.R)
 registry <- read_registry("variables.csv")
 # each kind of step gets only the registry columns it reads, so editing a
 # label doesn't rerun the recodes (registry_slice())

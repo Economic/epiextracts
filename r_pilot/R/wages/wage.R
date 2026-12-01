@@ -1,5 +1,5 @@
 # wage (generate_wage.do): assembled from wage_noadj/weekpay/hoursu1(i) and
-# trimmed by the CPI-based limits from build_wage_bounds() (R/cpi.R).
+# trimmed by the CPI-based limits from build_wage_bounds() (R/wages/cpi.R).
 
 #' Assemble wage from wage_noadj/weekpay/hoursu1(i), trimmed by CPI bounds.
 #' (generate_wage.do, Census era Basic/ORG 1994+)

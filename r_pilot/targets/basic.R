@@ -56,7 +56,7 @@ basic_targets <- tar_assign({
 
   # Stata .dta (format 117, as saveold version(13) writes): storage types,
   # labels as in the Stata-made files (notes are added when stamping). The wages-stage variables
-  # stay float, as they're created after Stata's compress (R/dta.R).
+  # stay float, as they're created after Stata's compress (R/write/dta.R).
   basic_dta = label_extract(basic_extract, files_registry, value_labels, "basic", data_label("basic", unstamped_version)) |>
     write_extract("basic", content_dir, year_spec, "dta",
                   uncompressed = files_registry$variable[files_registry$stage == "wages"],

@@ -1,13 +1,13 @@
-# The release files: the variables' notes (R/notes.R: sources from the
+# The release files: the variables' notes (R/write/notes.R: sources from the
 # recode functions and the raw files' columns, availability from the
 # summaries, the hand-written caveats), then each sample's unstamped files
-# copied to output_dir with the release version and the notes (R/stamp.R).
+# copied to output_dir with the release version and the notes (R/write/stamp.R).
 # Reads from other files: the raw caches and *_feather/*_dta (basic.R,
 # may.R, march.R), month_summaries (summaries.R), release_version and
 # docs_overrides_file (inputs.R).
 
 release_targets <- tar_assign({
-  # hand-written caveats for the variable notes (R/notes.R)
+  # hand-written caveats for the variable notes (R/write/notes.R)
   caveats_file = "variable_caveats.csv" |>
     tar_file()
 
@@ -25,7 +25,7 @@ release_targets <- tar_assign({
     tar_target()
 
   # each sample's files copied to output_dir with the release version and
-  # the notes (R/stamp.R), so a new release restamps every file in minutes
+  # the notes (R/write/stamp.R), so a new release restamps every file in minutes
   basic_release = stamp_release_files(c(basic_feather, basic_dta), output_dir, data_label("basic", release_version),
                                     notes_for(variable_notes, "basic")) |>
     tar_target(format = "file")

@@ -1,6 +1,6 @@
 # Shared pieces of the variable-page figures (R/figures/*_figure.R). The data
 # are small yearly tables the R pipeline writes to data/figures/ (tar_make in
-# r_pilot/, R/figures.R there).
+# r_pilot/, R/docs/figures.R there).
 library(ggplot2)
 
 # ColorBrewer Set1, the palette the Stata figures used

@@ -4,7 +4,7 @@
 # From 2026-11-23 the index is the chained CPI-U (C-CPI-U), extended before
 # 2000 with CPI-U-RS, from EPI's realtalk package. Stata (until cutover) still
 # uses CPI-U-RS from suppdata/cpiurs_extended.csv; the parity check rebuilds
-# Stata's limits from it (cpi_u_rs_annual_fun(), R/parity.R).
+# Stata's limits from it (cpi_u_rs_annual_fun(), R/checks/parity.R).
 
 #' Annual price index: realtalk's extended C-CPI-U for every year it has,
 #' then any later year projected with CBO's CPI-U growth

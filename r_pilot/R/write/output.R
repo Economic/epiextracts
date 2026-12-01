@@ -1,5 +1,5 @@
 # Writing extracts: exported columns in registry order, with variable labels,
-# value labels and the dataset label, as .feather and as Stata .dta (R/dta.R),
+# value labels and the dataset label, as .feather and as Stata .dta (R/write/dta.R),
 # so both carry the same values and metadata as the Stata-made extracts.
 
 #' Store a numeric column as the published files do: whole numbers as
@@ -51,12 +51,12 @@ label_extract <- function(data, registry, value_labels, sample, label) {
   data
 }
 
-#' One sample's variable notes (build_variable_notes(), R/notes.R).
+#' One sample's variable notes (build_variable_notes(), R/write/notes.R).
 notes_for <- function(notes, sample) notes[notes$sample == sample, ]
 
 #' Write one year's labelled extract as .feather or .dta: one annual file, or
 #' one file per month for a partial year (epi_cps<sample>_<year>_<month>.<ext>,
-#' as Stata does). The variables' notes are written when stamping (R/stamp.R); `uncompressed`
+#' as Stata does). The variables' notes are written when stamping (R/write/stamp.R); `uncompressed`
 #' lists the wages-stage variables, which Stata's annual files store as float
 #' (see write_stata_dta()). A partial year's monthly files are compressed
 #' after the wage adjustments (create_extracts.ado), so there they shrink too.

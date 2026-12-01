@@ -1,4 +1,4 @@
-# Validation gates on the summaries (R/validate.R). Each fails with the
+# Validation gates on the summaries (R/checks/validate.R). Each fails with the
 # sample, variable and years that broke it; error = "continue" lets every
 # gate report and the rest of the build finish (tar_make() then lists the
 # failed gates). Lists in checks/. Reads from other files: the summaries

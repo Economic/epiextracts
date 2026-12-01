@@ -1,4 +1,4 @@
-# Per-year summaries of every sample's extract (R/summaries.R), read by the
+# Per-year summaries of every sample's extract (R/checks/summaries.R), read by the
 # checks, the notes and the docs, so none of them loads the extracts again.
 # A year's summary reruns only when its extract (or the rules) changes.
 # Reads from other files: *_extract (basic.R, may.R, march.R).
@@ -12,7 +12,7 @@ summaries_targets <- tar_assign({
   value_rules = readr::read_csv(value_rules_file, col_types = "cccc", na = "") |>
     tar_target()
 
-  # per-year summaries of each extract (R/summaries.R), which the docs and
+  # per-year summaries of each extract (R/checks/summaries.R), which the docs and
   # the validation gates read: per variable and month (rows, missing, min,
   # max, mean, fractions), per variable and year (distinct values and their
   # counts), per month (duplicated identifiers, rule breaks), state-county pairs

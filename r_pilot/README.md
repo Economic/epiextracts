@@ -62,7 +62,7 @@ first run). `parity_summary` fails on any difference outside
 | `variable_functions.csv` | Each variable's recode function per data source (`census_basic`, `unicon_basic`, `unicon_may`, `unicon_march`, `census_march`) |
 | `sample_columns.csv` | Column order for samples whose published order differs from the registry's (March) |
 | `value_labels.csv` | Value labels for exported variables |
-| `variable_caveats.csv` | Hand-written variable notes the pipeline can't generate (top codes, universes, definition breaks); a blank `samples` means every sample. Source and availability notes are generated (R/notes.R) |
+| `variable_caveats.csv` | Hand-written variable notes the pipeline can't generate (top codes, universes, definition breaks); a blank `samples` means every sample. Source and availability notes are generated (R/write/notes.R) |
 | `crosswalks/mocc10.csv` | `mocc10` occupation code ranges by era (from `scripts/convert_mocc10.R`) |
 | `parity_exceptions.csv` | Known, documented differences the parity check reports but allows |
 | `parity_metadata_exceptions.csv` | Intended metadata changes (corrected value labels) the parity check allows |
@@ -74,24 +74,20 @@ first run). `parity_summary` fails on any difference outside
 | `checks/area_codes_extra.csv` | Codes the CPS used from older definitions, by hand, with the reason |
 | `checks/value_rules.csv` | Rules across variables as R expressions, counted per month in the summaries (`validate_rules`; editing it reruns every summary) |
 | `checks/value_rules_allowed.csv` | Months where a rule may break, with the reason |
-| `R/raw_ascii.R`, `R/dictionary.R` | Raw fixed-width parsing with the NBER dictionaries, the telework supplement, and the Unicon .dta files |
-| `R/registry.R` | Reads the registry, computes variables in dependency order; per-sample function sets and registry slices for targets |
-| `R/recode.R`, `R/demographics.R`, `R/labor.R`, `R/industry.R`, `R/geography.R` | Column recode functions (Census era) |
-| `R/unicon.R`, `R/may.R`, `R/march.R` | Recode functions for the Unicon Basic, May and March sources |
-| `R/helpers.R` | Stata semantics in R: rounding, `replace ... if`, missing as +∞ |
-| `R/org.R` | Universe filters; builds each sample's extract |
-| `R/hoursu1i.R`, `R/topcode.R`, `R/wage.R` | The `wages` stage: hours imputation, top-coding, wage, wageotc (run on Basic and ORG) |
-| `R/parity.R` | The parity check: comparison with the published extracts, Stata's CPI-U-RS wage limits |
-| `R/output.R`, `R/dta.R` | Labelled extract writing (.feather, and .dta in Stata 13 format) |
-| `R/stamp.R` | Copies the unstamped files to `output/` with the release version |
-| `R/summaries.R` | Per-year summaries of each extract (missing counts, min/max/mean, distinct values, duplicated identifiers) for the docs and the gates |
-| `R/validate.R` | Validation gates on the per-year summaries (assertr) and the startup package check |
-| `R/cpi.R` | Price index (chained CPI-U from realtalk, CBO projection for the current year) and wage limits |
+| `R/core/` | Settings (`config.R`), the registry (`registry.R`: reads it, computes variables in dependency order, per-sample function sets and registry slices for targets) and Stata semantics in R (`helpers.R`: rounding, `replace ... if`, missing as +∞) |
+| `R/read/` | Reading each source's raw files into the parquet cache: `census_basic.R` (Census ASCII with the NBER dictionaries, telework supplement), `census_march.R` (Census ASEC files from 1998), `unicon.R` (Unicon Basic, ORG, May and March .dta files), `cache.R` (March inputs for either era; `read_raw_year()` reads cached months back) |
+| `R/recode/` | Recode functions by data source, as in `variable_functions.csv`: `census_basic/` (by topic: `ids_weights.R`, `demographics.R`, `labor.R`, `earnings.R`, `industry.R`, `geography.R`), `unicon_basic.R`, `unicon_may.R`, `census_march.R`, `unicon_march.R`, `march_both_eras.R` (what both March eras call), and `all_sources/` (recodes every source uses alike, and the industry and occupation classifications) |
+| `R/build/years.R` | Universe filters; builds each sample's extract for a year |
+| `R/wages/` | The `wages` stage, run on Basic and ORG: hours imputation (`hours_imputation.R`), top-coding, wage and wageotc; the price index (chained CPI-U from realtalk, CBO projection for the current year) and wage limits (`cpi.R`) |
+| `R/write/` | Labelled extract writing (`output.R`; `dta.R`, Stata 13 format), variable notes (`notes.R`), and copying the unstamped files to `output/` with the release version (`stamp.R`) |
+| `R/checks/` | Per-year summaries of each extract (`summaries.R`: missing counts, min/max/mean, distinct values, duplicated identifiers), the validation gates on them and the startup package check (`validate.R`), the parity check (`parity.R`) and the release comparison with Stata's files (`release_compare.R`) |
+| `R/docs/` | Docs metadata (`docs.R`) and figure data (`figures.R`) for the Quarto site |
 
 ## Adding a variable
 
-1. Write a recode function for each data source. Its arguments are the
-   columns it reads: raw columns, or other registry variables. Unicon columns
+1. Write a recode function for each data source, in that source's file
+   under `R/recode/` (`R/recode/all_sources/` when every source computes it
+   alike). Its arguments are the columns it reads: raw columns, or other registry variables. Unicon columns
    are prefixed `u_`; use `unicon_missing` where a source has no data. Context objects
    (`reweight_years`, `state_geocodes`, `wage_bounds`, `mocc10_crosswalk`)
    can also be arguments.
@@ -113,11 +109,11 @@ first run). `parity_summary` fails on any difference outside
 - `cache/files/`: each year's files without the version ("unstamped"),
   rewritten only when that year's data change; the parity check reads these.
 - `output/epi_cps{basic,org,may,march}_<year>.feather` and `.dta`: the same
-  files stamped with the release version (`*_release` targets, R/stamp.R), so
+  files stamped with the release version (`*_release` targets, R/write/stamp.R), so
   a new release restamps every file in minutes. Labelled extracts with
   the data label `EPI CPS Basic Monthly Extracts, Version <version>` (ORG:
   `EPI CPS ORG Extracts, ...`). The `.dta` files are Stata 13 format with
-  Stata's storage types and each variable's notes (generated by R/notes.R
+  Stata's storage types and each variable's notes (generated by R/write/notes.R
   and written when stamping: the caveats, an availability note, and the raw
   columns each source reads, e.g. "1994-2012m4 CPS Basic: peage"),
   including `_dta[note1]`, which `load_epiextracts` reads.
@@ -128,11 +124,11 @@ first run). `parity_summary` fails on any difference outside
   and data label against each published year.
 - `parity_summary` target (parity check): fails if either report has a mismatch
   outside `parity_exceptions.csv` (metadata: `parity_metadata_exceptions.csv`).
-- `year_summary_*` targets: one summary per sample and year (R/summaries.R),
+- `year_summary_*` targets: one summary per sample and year (R/checks/summaries.R),
   read by the docs metadata and the gates below, so neither loads the
   extracts again; combined into `month_summaries`, `variable_summaries`,
   `key_summaries`, `pair_summaries` and `rule_summaries`.
-- Validation gates (R/validate.R), each failing with the sample, variable and
+- Validation gates (R/checks/validate.R), each failing with the sample, variable and
   years that broke it; they use `error = "continue"`, so every gate reports
   and the rest of the build still finishes (`tar_make()` then lists the
   failed gates):

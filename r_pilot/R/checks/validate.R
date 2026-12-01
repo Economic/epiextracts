@@ -1,5 +1,5 @@
 # Validation gates that hold once there is no Stata output to compare with
-# (Phase 7 stage 3). They read the per-year summaries (R/summaries.R), so they
+# (Phase 7 stage 3). They read the per-year summaries (R/checks/summaries.R), so they
 # cost no extra loads of the extracts. A failed gate stops with a message
 # naming what broke it (gate_error_fun()); the gate targets use
 # error = "continue", so every gate reports and the rest of the build still

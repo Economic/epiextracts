@@ -1,7 +1,7 @@
 # hoursu1i (generate_hoursu1i.do): regression-imputed hours for nonhourly
 # workers whose hours vary. The 8 demographic/employment/industry covariates
 # it regresses on now live directly on the (basic-level) recoded table --
-# see R/demographics.R -- so this file only needs the regression machinery.
+# see R/recode/census_basic/ -- so this file only needs the regression machinery.
 
 # --- regression design matrix + 4-way fit/predict --------------------------
 # Explicit design-matrix construction (not lm(formula=...)) so the factor

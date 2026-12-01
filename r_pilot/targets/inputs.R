@@ -15,7 +15,7 @@ inputs_targets <- tar_assign({
     tar_file()
 
   # chained CPI-U (extended) from the realtalk package, plus the CBO
-  # projection for the current year (R/cpi.R). Package data isn't a file
+  # projection for the current year (R/wages/cpi.R). Package data isn't a file
   # targets can watch, so this always reruns (instantly); the wage stage
   # reruns only when the values change, e.g. after renv::update("realtalk")
   cpi = cpi_annual_fun(cpi_projection_file) |>
@@ -43,7 +43,7 @@ inputs_targets <- tar_assign({
   docs_overrides_file = "docs_availability_overrides.csv" |>
     tar_file()
 
-  # objects every recode function can take as arguments (see R/registry.R)
+  # objects every recode function can take as arguments (see R/core/registry.R)
   recode_context = list(
       reweight_years = basic_config$reweight_years,
       state_geocodes = state_geocodes,

@@ -1,5 +1,5 @@
 # Per-year summaries of each extract: one pass over a year that the docs
-# metadata and the validation gates (R/validate.R) both read, so neither
+# metadata and the validation gates (R/checks/validate.R) both read, so neither
 # loads the extracts again. A year's summary reruns only when its extract
 # (or the rules list) changes; a release recomputes just the latest year.
 

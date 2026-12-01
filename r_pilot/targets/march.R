@@ -1,5 +1,5 @@
 # March (ASEC), 1962 to latestmarch: Unicon .dta files to 1997, raw Census
-# files from 1998 (R/asec.R), sources unicon_march/census_march, no wage stage.
+# files from 1998 (R/read/census_march.R), sources unicon_march/census_march, no wage stage.
 # Reads from other files: recode_context (inputs.R).
 
 march_targets <- tar_assign({

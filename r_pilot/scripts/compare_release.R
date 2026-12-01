@@ -7,7 +7,7 @@
 # whole .dta files takes about a minute per Basic year.
 suppressMessages({
   source("packages.R")
-  invisible(lapply(list.files("R", full.names = TRUE), source))
+  invisible(lapply(list.files("R", pattern = "\\.R$", full.names = TRUE, recursive = TRUE), source))
 })
 
 args <- commandArgs(trailingOnly = TRUE)

@@ -55,7 +55,7 @@ share_by_gender <- function(d, var) {
     dplyr::summarise(share = 100 * wmean({{ var }}, wgt), .by = c(year, female))
 }
 
-#' Dollar columns in end-year dollars, with the pipeline's price index (R/cpi.R).
+#' Dollar columns in end-year dollars, with the pipeline's price index (R/wages/cpi.R).
 deflate <- function(d, cols, cpi, end_year) {
   base <- cpi$price_index[cpi$year == end_year]
   d |>

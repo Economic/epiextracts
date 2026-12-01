@@ -1,4 +1,4 @@
-# Figure data (R/figures.R): which sample-years feed each figure
+# Figure data (R/docs/figures.R): which sample-years feed each figure
 
 test_that("each sample-year feeds only the figures that use it", {
   d <- tibble::tibble(year = 1975, age = c(30, 40), female = c(0, 1), emp = 1, pubsec = c(1, 0),

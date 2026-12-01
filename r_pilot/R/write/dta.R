@@ -131,7 +131,7 @@ notes_characteristics <- function(notes, vars, data_label) {
 #' data: columns with "label" attributes and, for value-labelled ones,
 #'   haven_labelled "labels"; attr(data, "label") is the data label.
 #' notes: rows with variable, note, text (NULL = none; the release files get
-#'   theirs when stamped, R/stamp.R); the data label is also written as
+#'   theirs when stamped, R/write/stamp.R); the data label is also written as
 #'   _dta[note1], as Stata's `notes _dta:` does.
 #' label_names: value-label names that differ from the variable's
 #'   (mocc10's label is called occ_lab).

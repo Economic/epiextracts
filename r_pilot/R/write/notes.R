@@ -8,7 +8,7 @@
 # - caveats: what the code and data can't say (top codes, universes,
 #   definition breaks), kept by hand in variable_caveats.csv (samples,
 #   variable, text; a blank sample means every sample)
-# Notes are written when the files are stamped (R/stamp.R), so changing one
+# Notes are written when the files are stamped (R/write/stamp.R), so changing one
 # restamps the files instead of rewriting them.
 
 # how each data source is named in the notes

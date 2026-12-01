@@ -10,7 +10,7 @@ code_block_fun <- function(path, lang) {
 }
 
 # Hourly wage trimming limits by year, as the pipeline applied them
-# (written by tar_make to data/metadata/wage_limits.csv, R/cpi.R in r_pilot):
+# (written by tar_make to data/metadata/wage_limits.csv, R/wages/cpi.R in r_pilot):
 # year, price index (chained CPI-U, extended), lower and upper limit.
 wage_limits_fun <- function() read.csv("data/metadata/wage_limits.csv")
 

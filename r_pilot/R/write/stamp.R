@@ -7,7 +7,7 @@
 # minutes instead of rewriting them all, and the parity check (which reads
 # the content files) reruns nothing.
 
-# The variables' notes (R/notes.R) are written here too, not into the content
+# The variables' notes (R/write/notes.R) are written here too, not into the content
 # files, so a notes change restamps the files instead of rewriting them.
 
 # version written into the content files, replaced when stamping
@@ -48,7 +48,7 @@ stamp_feather <- function(content, out, data_label) {
   invisible(out)
 }
 
-#' .dta (format 117, as R/dta.R writes it): a new header label, a new
+#' .dta (format 117, as R/write/dta.R writes it): a new header label, a new
 #' characteristics section (_dta[note1] with the version and the variables'
 #' notes), the map's section offsets moved by the change in length, then the
 #' data and everything after it copied unchanged, in chunks.

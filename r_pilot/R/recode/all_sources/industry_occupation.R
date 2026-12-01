@@ -1,12 +1,8 @@
-# Industry and occupation recodes (Census era, Basic/ORG). Each function's
-# arguments are the columns it reads; see R/registry.R. Code labels for the
-# era classifications (ind90, occ18, ...) live in value_labels.csv.
-
-# --- indcode (generate_indcode.do), 1994+ ----------------------------------
-recode_indcode <- function(peio1icd) {
-  indcode <- as.numeric(peio1icd)
-  dplyr::if_else(indcode < 0, NA_real_, indcode)
-}
+# Industry and occupation classifications computed from indcode and occcode,
+# the same for every source: each Census era's codes (ind70-ind22,
+# occ70-occ18), kept in the years that era used them; the major industries
+# (mind16, manuf); and mocc10 through its crosswalk. Code labels for the era
+# classifications live in value_labels.csv.
 
 # --- mind16 (generate_mind16.do) -------------------------------------------
 # Major-industry bucket boundaries differ between the pre-2003 (3-digit,
@@ -113,12 +109,6 @@ recode_mind16 <- function(indcode, year) {
   }
 }
 
-# --- occcode (generate_occcode.do): peio1ocd, renamed ptio1ocd from 2021m3 --
-recode_occcode <- function(year, month, peio1ocd, ptio1ocd) {
-  occcode <- dplyr::if_else(ym(year, month) <= ym(2021, 2), as.numeric(peio1ocd), as.numeric(ptio1ocd))
-  dplyr::if_else(occcode < 1, NA_real_, occcode)
-}
-
 # --- era classifications (generate_ind90..ind22.do, generate_occ90..occ18.do)
 # the original code, kept only in the years its Census classification was used
 recode_ind70 <- function(indcode, year, month) in_window(indcode, year, month, c(1973, 1), c(1982, 12))
@@ -140,12 +130,6 @@ recode_occ18 <- function(occcode, year, month) in_window(occcode, year, month, f
 recode_manuf <- function(mind16) {
   dplyr::case_when(mind16 %in% c(3, 4) ~ 1, !is.na(mind16) ~ 0, TRUE ~ NA_real_)
 }
-
-# --- Census industry/occupation recodes, 2003+ (generate_dind03/mind03/docc03/mocc03.do)
-recode_dind03 <- function(prdtind1, year) nonnegative(dplyr::if_else(year >= 2003, as.numeric(prdtind1), NA_real_))
-recode_mind03 <- function(prmjind1, year) nonnegative(dplyr::if_else(year >= 2003, as.numeric(prmjind1), NA_real_))
-recode_docc03 <- function(prdtocc1, year) nonnegative(dplyr::if_else(year >= 2003, as.numeric(prdtocc1), NA_real_))
-recode_mocc03 <- function(prmjocc1, year) nonnegative(dplyr::if_else(year >= 2003, as.numeric(prmjocc1), NA_real_))
 
 # --- mocc10 (generate_mocc10.do): consistent major occupation ---------------
 # crosswalks/mocc10.csv lists each era's code ranges in the script's order

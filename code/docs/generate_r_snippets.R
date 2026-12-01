@@ -74,7 +74,7 @@ registry <- registry[!is.na(registry$snippet), ]
 dir.create(out_dir, showWarnings = FALSE, recursive = TRUE)
 
 # which file defines each top-level function
-r_files <- list.files(r_pilot_dir, pattern = "\\.R$", full.names = TRUE)
+r_files <- list.files(r_pilot_dir, pattern = "\\.R$", full.names = TRUE, recursive = TRUE)
 defined_in <- unlist(lapply(r_files, function(f) {
   exprs <- parse(f, keep.source = FALSE)
   is_fn <- vapply(exprs, function(e) is.call(e) && as.character(e[[1]]) %in% c("<-", "=") &&

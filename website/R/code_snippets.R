@@ -27,7 +27,7 @@ skip_helpers <- c("nonnegative", "stata_store", "float_round", "in_window")
 # every top-level function in r_pilot/R: its source text, including the
 # comment block right above it, and the function object (to find its callees)
 read_pipeline_functions_fun <- function(dir = file.path(r_pilot_dir, "R")) {
-  list.files(dir, pattern = "\\.R$", full.names = TRUE) |>
+  list.files(dir, pattern = "\\.R$", full.names = TRUE, recursive = TRUE) |>
     map(function(file) {
       lines <- readLines(file, warn = FALSE)
       exprs <- parse(file, keep.source = TRUE)

@@ -1,25 +1,13 @@
-# Geography (code/docs/variables_groups.csv group "geography").
-# statecensus/division/region come from suppdata/state_geocodes.csv, looked
-# up by statefips; countyfips/cbsafips/cbsasize/metstat are recodes of raw
-# Census fields (no external crosswalk).
+# Census Basic and ORG recodes (1994+): state, county, CBSA and metropolitan
+# status from the Census geography fields. These are the census_basic source in variable_functions.csv, split by
+# topic across recode/census_basic/; each function's arguments are the
+# columns it reads (see R/core/registry.R). Variables every source computes
+# alike are in recode/all_sources/.
 
-#' suppdata/state_geocodes.csv: state -> statecensus/division/region lookup.
-#' Only the codes are needed; the names become value labels (value_labels.csv).
-build_state_geocodes <- function(geocodes_file) {
-  readr::read_csv(geocodes_file, show_col_types = FALSE) |>
-    dplyr::select(statefips, statecensus, division, region)
-}
-
-# --- statecensus/division/region (generate_statefips.do merge) -----------
-recode_statecensus <- function(statefips, state_geocodes) {
-  state_geocodes$statecensus[match(statefips, state_geocodes$statefips)]
-}
-recode_division <- function(statefips, state_geocodes) {
-  state_geocodes$division[match(statefips, state_geocodes$statefips)]
-}
-recode_region <- function(statefips, state_geocodes) {
-  state_geocodes$region[match(statefips, state_geocodes$statefips)]
-}
+# --- statefips (generate_statefips.do), 1994+ ------------------------------
+# statecensus/division/region are looked up from it in
+# R/recode/all_sources/common.R.
+recode_statefips <- function(gestfips) as.numeric(gestfips)
 
 # --- countyfips (generate_countyfips.do), Basic Monthly only --------------
 # geco (1995m9-2004m4) -> gtco (2004m5+), missing before 1995m9; direct

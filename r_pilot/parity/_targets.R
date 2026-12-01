@@ -11,7 +11,7 @@
 # parity_metadata_exceptions.csv. Each year is a branch tracked by its files,
 # so a rerun compares only the years whose R or published files changed.
 source("./packages.R")
-lapply(list.files("./R", full.names = TRUE), source)
+lapply(list.files("./R", pattern = "\\.R$", full.names = TRUE, recursive = TRUE), source)
 
 ## CONFIGURATION
 # the same settings as the main pipeline (_targets.R)
@@ -23,7 +23,7 @@ march_config <- sample_config(config, "march")
 release_month <- read_release_month("../config/release.yml")
 latest_march <- read_latest_march("../config/release.yml")
 worker_settings <- read_worker_settings(pipeline_config_file)
-# the main pipeline's unstamped release files (R/stamp.R)
+# the main pipeline's unstamped release files (R/write/stamp.R)
 content_dir <- file.path(config$paths$cache, "files")
 
 # registry columns the comparisons read (registry_slice())

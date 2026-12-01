@@ -20,7 +20,7 @@ paths:
   unicon_basic: /data/cps/basic/unicon
   unicon_org: /data/cps/org/unicon
   unicon_may: /data/cps/may/unicon
-  # March: Unicon .dta 1962-1997; Census raw ASEC files from 1998 (R/asec.R)
+  # March: Unicon .dta 1962-1997; Census raw ASEC files from 1998 (R/read/census_march.R)
   unicon_march: /data/cps/march/unicon
   census_march: /data/cps/march/census/raw
   reference: /data/cps

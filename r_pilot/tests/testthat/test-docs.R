@@ -1,4 +1,4 @@
-# Docs metadata (R/docs.R): availability computed from the extracts
+# Docs metadata (R/docs/docs.R): availability computed from the extracts
 
 # data months from first to last (inclusive), minus any skipped months
 months_between <- function(from, to, skip = character()) {

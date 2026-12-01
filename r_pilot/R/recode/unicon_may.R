@@ -1,6 +1,6 @@
 # May supplement recodes (1973-1981): the unicon_may source in
 # variable_functions.csv. Most May variables follow the Unicon Basic rules
-# (R/unicon.R; the scripts' `$monthlycps == 1 | $maycps == 1` branches);
+# (R/recode/unicon_basic.R; the scripts' `$monthlycps == 1 | $maycps == 1` branches);
 # these are the May-only branches (`$maycps == 1`). Stata runs each May file
 # as May of its year with $earnerinfo = 1 and $basicfile = 0.
 

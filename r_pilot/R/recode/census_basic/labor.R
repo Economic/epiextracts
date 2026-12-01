@@ -1,6 +1,39 @@
-# Labor force, class of worker, unemployment durations and hours recodes
-# (Census era, Basic/ORG). Each function's arguments are the columns it
-# reads; see R/registry.R.
+# Census Basic and ORG recodes (1994+): labor force status, class of worker,
+# union, unemployment, work status, hours and telework. These are the census_basic source in variable_functions.csv, split by
+# topic across recode/census_basic/; each function's arguments are the
+# columns it reads (see R/core/registry.R). Variables every source computes
+# alike are in recode/all_sources/.
+
+# --- lfstat (generate_lfstat.do), Census era Basic Monthly 1998+ -----------
+recode_lfstat <- function(pemlr) {
+  pemlr <- as.numeric(pemlr)
+  dplyr::case_when(
+    pemlr >= 1 & pemlr <= 2 ~ 1,  # employed
+    pemlr >= 3 & pemlr <= 4 ~ 2,  # unemployed
+    pemlr >= 5 & pemlr <= 7 ~ 3,  # NILF
+    TRUE                    ~ NA_real_
+  )
+}
+
+# --- unmem/uncov/union (generate_unmem.do, generate_uncov.do,
+# generate_union.do), 1994+, ORG-supplement questions (earnerinfo==1) -------
+# IMPORTANT: dplyr::if_else()'s default NA-propagation does NOT match Stata's
+# `replace x = y if cond` (which leaves x unchanged when cond is missing/false)
+# -- every sequential replace-if here MUST pass missing = <current value>,
+# or NA condition values silently corrupt rows instead of leaving them as-is.
+recode_unmem <- function(peernlab) {
+  dplyr::case_when(peernlab == 2 ~ 0, peernlab == 1 ~ 1, TRUE ~ NA_real_)
+}
+
+recode_uncov <- function(peerncov) {
+  dplyr::case_when(peerncov == 2 ~ 0, peerncov == 1 ~ 1, TRUE ~ NA_real_)
+}
+
+# --- pubsec (generate_pubsec.do), 1994+ ------------------------------------
+recode_pubsec <- function(peio1cow) {
+  pubsec <- dplyr::case_when(peio1cow >= 1 & !is.na(peio1cow) ~ 0, TRUE ~ NA_real_)
+  dplyr::if_else(peio1cow >= 1 & peio1cow <= 3, 1, pubsec, missing = pubsec)
+}
 
 # --- labor force detail (generate_dlfstat/emphrs/whyabsent/whyunemp.do) ----
 # raw codes kept as-is; only "not in universe" (-1) is set missing
@@ -12,10 +45,6 @@ recode_dlfstat <- function(pemlr) drop_niu(pemlr)
 recode_emphrs <- function(premphrs) drop_niu(premphrs)
 recode_whyabsent <- function(peabsrsn) drop_niu(peabsrsn)
 recode_whyunemp <- function(pruntype) drop_niu(pruntype)
-
-# --- unemp/nilf (generate_unemp.do, generate_nilf.do) -----------------------
-recode_unemp <- function(lfstat) dplyr::if_else(lfstat == 2, 1, 0)
-recode_nilf <- function(lfstat) dplyr::if_else(lfstat == 3, 1, 0)
 
 # --- job changes and multiple jobs (generate_samejob/multjobs/numjobs.do) --
 recode_samejob <- function(puiodp1) yes_no(puiodp1)

@@ -3,7 +3,7 @@ pilot_dir <- normalizePath("../..")
 repo_dir <- dirname(pilot_dir)
 
 suppressMessages(source(file.path(pilot_dir, "packages.R")))
-for (f in list.files(file.path(pilot_dir, "R"), full.names = TRUE)) source(f)
+for (f in list.files(file.path(pilot_dir, "R"), pattern = "\\.R$", full.names = TRUE, recursive = TRUE)) source(f)
 
 registry <- read_registry(file.path(pilot_dir, "variables.csv"))
 recode_functions <- registry_functions(registry)

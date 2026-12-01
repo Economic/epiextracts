@@ -1,7 +1,7 @@
 # Docs metadata for the Quarto site (website/): every exported variable's
 # label, group, value labels, notes and availability per sample, written as
 # small CSV files the site reads. Availability is computed from the extracts
-# (the per-year summaries, R/summaries.R: the months each variable has
+# (the per-year summaries, R/checks/summaries.R: the months each variable has
 # data), replacing the hand-typed columns of code/docs/variables_groups.csv.
 
 #' Variables holding one value for everyone in a year, per sample: each
@@ -112,7 +112,7 @@ tidyr_free_wider <- function(long) {
 #' Write the docs metadata files the site reads (format = "file" target):
 #' variables.csv (label, group, availability per sample), value_labels.csv
 #' (variable, value, label) and notes.csv (sample, variable, note, text,
-#' kind; R/notes.R) for the exported variables.
+#' kind; R/write/notes.R) for the exported variables.
 write_docs_metadata <- function(variables, value_labels, notes, docs_dir) {
   fs::dir_create(docs_dir)
   files <- file.path(docs_dir, c("variables.csv", "value_labels.csv", "notes.csv"))

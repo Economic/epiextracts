@@ -1,4 +1,4 @@
-# Census ASEC raw parsing (R/asec.R), replacing process_rawmarch.ado
+# Census ASEC raw parsing (R/read/census_march.R), replacing process_rawmarch.ado
 
 test_that("March dictionaries keep entries without a label", {
   dct <- withr::local_tempfile(fileext = ".dct")

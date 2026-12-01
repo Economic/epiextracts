@@ -1,5 +1,25 @@
-# Demographic, education, family and disability recodes (Census era, Basic/ORG).
-# Each function's arguments are the columns it reads; see R/registry.R.
+# Census Basic and ORG recodes (1994+): age, sex, race and ethnicity,
+# education, citizenship, veteran status, family and disability. These are the census_basic source in variable_functions.csv, split by
+# topic across recode/census_basic/; each function's arguments are the
+# columns it reads (see R/core/registry.R). Variables every source computes
+# alike are in recode/all_sources/.
+# Census March reuses several of these (race, Hispanic origin, education).
+
+# --- age (generate_age.do) --------------------------------------------------
+# peage covers 1994m1-2012m4, prtage covers 2012m5+; the two never co-occur
+# within a given row, so coalesce() picks whichever is populated.
+recode_raw_age <- function(peage, prtage) {
+  dplyr::coalesce(as.numeric(peage), as.numeric(prtage))
+}
+
+# --- female (generate_female.do), Census era Basic Monthly -----------------
+recode_female <- function(pesex) {
+  dplyr::case_when(
+    pesex == 1 ~ 0,
+    pesex == 2 ~ 1,
+    TRUE       ~ NA_real_
+  )
+}
 
 # --- educ (generate_educ.do), 1994+ ----------------------------------------
 recode_educ <- function(peeduca) {
@@ -243,35 +263,4 @@ recode_married <- function(prmarsta) {
     prmarsta >= 1 & prmarsta <= 3 ~ 1,
     TRUE                          ~ NA_real_
   )
-}
-
-# --- statefips (generate_statefips.do), 1994+ ------------------------------
-# statecensus/division/region are looked up from it in R/geography.R.
-recode_statefips <- function(gestfips) as.numeric(gestfips)
-
-# --- unmem/uncov/union (generate_unmem.do, generate_uncov.do,
-# generate_union.do), 1994+, ORG-supplement questions (earnerinfo==1) -------
-# IMPORTANT: dplyr::if_else()'s default NA-propagation does NOT match Stata's
-# `replace x = y if cond` (which leaves x unchanged when cond is missing/false)
-# -- every sequential replace-if here MUST pass missing = <current value>,
-# or NA condition values silently corrupt rows instead of leaving them as-is.
-recode_unmem <- function(peernlab) {
-  dplyr::case_when(peernlab == 2 ~ 0, peernlab == 1 ~ 1, TRUE ~ NA_real_)
-}
-
-recode_uncov <- function(peerncov) {
-  dplyr::case_when(peerncov == 2 ~ 0, peerncov == 1 ~ 1, TRUE ~ NA_real_)
-}
-
-recode_union <- function(unmem, uncov) {
-  union <- dplyr::case_when(!is.na(unmem) | !is.na(uncov) ~ 0, TRUE ~ NA_real_)
-  union <- dplyr::if_else(unmem == 1, 1, union, missing = union)
-  union <- dplyr::if_else(uncov == 1, 1, union, missing = union)
-  union
-}
-
-# --- pubsec (generate_pubsec.do), 1994+ ------------------------------------
-recode_pubsec <- function(peio1cow) {
-  pubsec <- dplyr::case_when(peio1cow >= 1 & !is.na(peio1cow) ~ 0, TRUE ~ NA_real_)
-  dplyr::if_else(peio1cow >= 1 & peio1cow <= 3, 1, pubsec, missing = pubsec)
 }
