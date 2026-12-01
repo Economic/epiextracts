@@ -41,7 +41,7 @@ shared_settings <- list(
   paths = c("reference", "dictionaries", "suppdata", "cache", "reports")
 )
 
-#' The config one sample's targets depend on: shared settings plus its own,
+#' Isolate config to running sample: shared settings plus its own,
 #' without the other samples' (sample_settings). targets rebuilds whatever
 #' mentions a changed object, so a new March setting never re-parses Basic
 #' months. Basic and ORG share "basic".

@@ -55,6 +55,8 @@ first run). `parity_summary` fails on any difference outside
 | `../config/release.yml` | Release version (written into each extract's data label) |
 | `../config/cpi_projection.yml` | CBO levels used to project the price index past the last actual year |
 | `_targets.yaml` | The two targets projects: `main` (`_targets.R`) and `parity` (`parity/_targets.R`) |
+| `_targets.R` | Setup for the main pipeline (packages, settings, registry slices, workers); combines the files in `targets/` |
+| `targets/` | The main pipeline's targets, one file per part: `inputs.R` (release, price index, wage limits, lookups), `basic.R` (Basic and ORG), `may.R`, `march.R`, `summaries.R`, `checks.R` (validation gates), `release.R` (notes, stamped files), `docs.R`. Each file's header lists the targets it reads from other files |
 | `parity/_targets.R` | The parity check's pipeline (comparison with Stata's published files) |
 | `variables.csv` | The variable registry: one row per variable (see below) |
 | `variable_functions.csv` | Each variable's recode function per data source (`census_basic`, `unicon_basic`, `unicon_may`, `unicon_march`, `census_march`) |

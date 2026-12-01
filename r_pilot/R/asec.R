@@ -133,7 +133,10 @@ destring_all <- function(data) {
 
 #' A Census .dta supplement as a plain table, names lowercased.
 read_supplement_dta <- function(path) {
-  d <- haven::read_dta(path) |> haven::zap_labels() |> haven::zap_formats() |> haven::zap_label()
+  d <- haven::read_dta(path) |> 
+    haven::zap_labels() |> 
+    haven::zap_formats() |> 
+    haven::zap_label()
   rlang::set_names(d, tolower(names(d)))
 }
 
@@ -150,16 +153,42 @@ sort_by_keys <- function(data, keys) {
 merge_revised_hi <- function(data, year, raw_dir) {
   shortyear <- sprintf("%02d", year %% 100)
   if (year >= 1997 && year <= 2004) {
-    flags <- destring_all(read_supplement_dta(file.path(raw_dir, sprintf("hi_pu_xtrct%s.dta", shortyear))))
-    data <- stata_merge(data, flags, "h_seq", many = TRUE, label = "revised hi flags") |> sort_by_keys("h_seq")
+    flags <- 
+      destring_all(
+        read_supplement_dta(
+          file.path(
+            raw_dir, 
+            sprintf("hi_pu_xtrct%s.dta", shortyear)
+          )
+        )
+      )
+    data <- 
+      stata_merge(
+        data, 
+        flags, 
+        "h_seq", 
+        many = TRUE, label = "revised hi flags") |> 
+      sort_by_keys("h_seq")
   }
   if (year >= 2000 && year <= 2010) {
     # keep the as-published recodes (clonevar adds them at the end)
     for (v in c("cov_hi", "mcaid", "mcare", "champ")) data[[paste0(v, "_orig")]] <- data[[v]]
-    rev <- destring_all(read_supplement_dta(file.path(raw_dir, sprintf("hlthins_sy%d_rev.dta", year))))
+    rev <- 
+      destring_all(
+        read_supplement_dta(
+          file.path(
+            raw_dir, 
+            sprintf("hlthins_sy%d_rev.dta", year)
+          )
+        )
+      )
     keys <- c("ph_seq", "pppos")
     if (anyDuplicated(rev[, keys])) stop("revised hi: keys not unique")
-    m <- match(do.call(paste, data[keys]), do.call(paste, rev[keys]))
+    m <- 
+      match(
+        do.call(paste, data[keys]), 
+        do.call(paste, rev[keys])
+      )
     if (anyNA(m) || length(unique(m)) != nrow(rev)) stop("revised hi: unmatched rows")
     for (v in setdiff(names(rev), keys)) {
       new <- rev[[v]][m]
