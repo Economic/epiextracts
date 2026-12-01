@@ -3,8 +3,8 @@
 #
 # From 2026-11-23 the index is the chained CPI-U (C-CPI-U), extended before
 # 2000 with CPI-U-RS, from EPI's realtalk package. Stata (until cutover) still
-# uses CPI-U-RS from suppdata/cpiurs_extended.csv; cpi_u_rs_annual_fun()
-# rebuilds Stata's limits so the parity gate can tell the two apart.
+# uses CPI-U-RS from suppdata/cpiurs_extended.csv; the parity check rebuilds
+# Stata's limits from it (cpi_u_rs_annual_fun(), R/parity.R).
 
 #' Annual price index: realtalk's extended C-CPI-U for every year it has,
 #' then any later year projected with CBO's CPI-U growth
@@ -15,14 +15,6 @@ cpi_annual_fun <- function(projection_file) {
     dplyr::transmute(year = as.integer(year), price_index = c_cpi_u_extended) |>
     dplyr::filter(!is.na(price_index))
   project_cpi_fun(cpi, projection_file)
-}
-
-#' Stata's index until cutover: CPI-U-RS from the CSV, projected the same way
-#' (create_extracts.ado). Used only to rebuild Stata's wage limits for parity.
-cpi_u_rs_annual_fun <- function(cpi_file, projection_file) {
-  readr::read_csv(cpi_file, show_col_types = FALSE) |>
-    dplyr::transmute(year = as.integer(year), price_index = cpiurs_extended) |>
-    project_cpi_fun(projection_file)
 }
 
 #' Extend an annual index past its last actual year: each projected year
@@ -60,14 +52,6 @@ build_wage_bounds <- function(cpi, years = integer()) {
     wage_lower = stata_round(0.50 * price_index / cpibase, 2),
     wage_upper = stata_round(100 * price_index / cpibase, 2)
   )
-}
-
-#' The wage limits both pipelines agree on, per year: the higher lower limit
-#' and the lower upper limit. The parity gate sets aside wages outside them,
-#' since only one pipeline trims those (until cutover).
-shared_wage_bounds <- function(wage_bounds, reference_bounds) {
-  dplyr::inner_join(wage_bounds, reference_bounds, by = "year", suffix = c("", "_ref")) |>
-    dplyr::transmute(year, lower = pmax(wage_lower, wage_lower_ref), upper = pmin(wage_upper, wage_upper_ref))
 }
 
 #' The wage-limit table for the docs site (website/methodology/wagevariables.qmd).

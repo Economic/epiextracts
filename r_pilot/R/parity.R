@@ -1,28 +1,56 @@
-# Parity gate: compare the R extracts against the published Stata extracts.
-# Values are checked per variable with registry tolerances, against the
-# released .feather files; labels, column
-# order and the dataset label are checked against the published metadata.
-# parity_gate() stops the build if anything doesn't match, except documented
-# exceptions (parity_exceptions.csv), which are reported but allowed.
+# Parity check: compare the R extracts against the published Stata extracts.
+# Runs as its own targets project (parity/_targets.R), on demand, against the
+# unstamped files the main pipeline writes to cache/files/; it isn't part of
+# tar_make() for the main pipeline. Values are checked per variable with
+# registry tolerances; labels, column order and the dataset label against
+# the published metadata. parity_gate() fails if anything doesn't match,
+# except documented exceptions (parity_exceptions.csv), which are reported
+# but allowed. Retired with the Stata pipeline at cutover.
 
-# unique in every year: personid is missing before 1998 and hhid before 1984,
-# so Unicon years add Unicon's record number (missing, and so matching, from 1994).
-# March has no hhid: hrhhid2 (2005-2018) and hserial (2001 SCHIP, 2014's two
-# samples) make its rows unique.
-join_keys <- c("year", "month", "hrhhid", "hhid", "pulineno", "unicon_recnum")
-march_join_keys <- c("year", "month", "hrhhid", "hrhhid2", "hserial", "pulineno", "unicon_recnum")
-sample_join_keys <- function(sample) if (sample == "march") march_join_keys else join_keys
+#' File names of one year and sample's extract: the annual file, or one per
+#' month for a partial year (as write_extract() names them); none for ORG
+#' before 1979.
+extract_file_names <- function(spec, sample, ext) {
+  # ORG starts in 1979
+  if (sample == "org" && spec$year < 1979) return(character(0))
+  # a partial year is released as monthly files
+  if (spec$partial) return(sprintf("epi_cps%s_%d_%d.%s", sample, spec$year, spec$months, ext))
+  sprintf("epi_cps%s_%d.%s", sample, spec$year, ext)
+}
+
+#' The main pipeline's unstamped .feather file(s) for one year and sample
+#' (cache/files/). Stops if one is missing: the main pipeline builds them.
+content_file_paths <- function(spec, sample, content_dir) {
+  paths <- file.path(content_dir, extract_file_names(spec, sample, "feather"))
+  # a missing file means the main pipeline hasn't built this year yet
+  missing <- paths[!file.exists(paths)]
+  if (length(missing) > 0) {
+    stop("not built yet (run tar_make() for the main pipeline first): ",
+         paste(basename(missing), collapse = ", "), call. = FALSE)
+  }
+  paths
+}
 
 #' Published Stata extract(s) for one year and sample: the annual file, or
 #' the monthly files for a partial year (spec: see build_year_spec()).
 reference_dta_path <- function(spec, sample, config) {
-  # ORG starts in 1979
-  if (sample == "org" && spec$year < 1979) return(character(0))
-  dir <- file.path(config$paths$reference, sample, "epi")
-  if (spec$partial) {
-    return(file.path(dir, sprintf("epi_cps%s_%d_%d.dta", sample, spec$year, spec$months)))
-  }
-  file.path(dir, sprintf("epi_cps%s_%d.dta", sample, spec$year))
+  file.path(config$paths$reference, sample, "epi", extract_file_names(spec, sample, "dta"))
+}
+
+#' Stata's index until cutover: CPI-U-RS from the CSV, projected the same way
+#' (create_extracts.ado). Used only to rebuild Stata's wage limits for parity.
+cpi_u_rs_annual_fun <- function(cpi_file, projection_file) {
+  readr::read_csv(cpi_file, show_col_types = FALSE) |>
+    dplyr::transmute(year = as.integer(year), price_index = cpiurs_extended) |>
+    project_cpi_fun(projection_file)
+}
+
+#' The wage limits both pipelines agree on, per year: the higher lower limit
+#' and the lower upper limit. The parity gate sets aside wages outside them,
+#' since only one pipeline trims those (until cutover).
+shared_wage_bounds <- function(wage_bounds, reference_bounds) {
+  dplyr::inner_join(wage_bounds, reference_bounds, by = "year", suffix = c("", "_ref")) |>
+    dplyr::transmute(year, lower = pmax(wage_lower, wage_lower_ref), upper = pmin(wage_upper, wage_upper_ref))
 }
 
 #' Cache one year's published values as parquet (labels dropped), so the

@@ -1,8 +1,8 @@
 # One-off helper: turn generate_mocc10.do's code ranges into
 # crosswalks/mocc10.csv, which recode_mocc10() applies. Run from r_pilot/:
 #   Rscript scripts/convert_mocc10.R [path/to/generate_mocc10.do]
-# After converting, the CSV is the spec: edit it by hand, and the parity gate
-# checks the result against the published extracts.
+# After converting, the CSV is the spec: edit it by hand, and the parity check
+# (parity/) compares the result against the published extracts.
 library(dplyr)
 
 args <- commandArgs(trailingOnly = TRUE)

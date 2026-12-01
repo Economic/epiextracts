@@ -272,7 +272,7 @@ The R pipeline in `r_pilot/` crashed the shared server (Oct 2026) by running 8 c
 - **Set a safety limit.** Call `unix::rlimit_as(12e9)` inside each worker. A worker that goes over about 12 GB then errors out instead of taking down the server.
 - **Measured (Oct 2026, year 1996, the heaviest step is parity):** one worker peaks at about 9.2 GB resident and 14.2 GB virtual. The server then had 27 GB of RAM, so `config/pipeline.yml` uses 2 workers. `rlimit_as` caps *virtual* memory, which arrow pushes to about 1.5x resident, so the cap there is 16 GB (`worker_memory_gb`, set as each crew worker starts via `r_arguments`). A 12 GB cap stops the parity step at about 8 GB resident.
 - **Check before scaling up.** Run one worker first (e.g. one year's target) and watch its memory in `top`/`htop`. Multiply that by the number of workers before launching the full `tar_make()`.
-- **Don't build the extracts yourself (Claude).** Never run `tar_make()` or any full extract build, in the background or otherwise. Finish all the work for a phase (code, registry, tests, docs), then ask the user to run `tar_make()` from `r_pilot/`. Small checks on one month or one year are fine.
+- **Don't build the extracts yourself (Claude).** Never run `tar_make()` or any full extract build, in the background or otherwise. The same goes for a full run of the parity check (`r_pilot/parity/`, `make parity`), which compares every year with Stata's published files. Finish all the work for a phase (code, registry, tests, docs), then ask the user to run `tar_make()` from `r_pilot/`. Small checks on one month or one year are fine.
 
 ## Common Gotchas
 

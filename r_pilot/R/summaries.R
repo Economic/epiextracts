@@ -3,6 +3,15 @@
 # loads the extracts again. A year's summary reruns only when its extract
 # (or the rules list) changes; a release recomputes just the latest year.
 
+# identifiers that make a row unique in every year (unique-keys check; the
+# parity check matches rows on them): personid is missing before 1998 and
+# hhid before 1984, so Unicon years add Unicon's record number (missing, and
+# so matching, from 1994). March has no hhid: hrhhid2 (2005-2018) and hserial
+# (2001 SCHIP, 2014's two samples) make its rows unique.
+join_keys <- c("year", "month", "hrhhid", "hhid", "pulineno", "unicon_recnum")
+march_join_keys <- c("year", "month", "hrhhid", "hrhhid2", "hserial", "pulineno", "unicon_recnum")
+sample_join_keys <- function(sample) if (sample == "march") march_join_keys else join_keys
+
 # variables whose distinct values are kept, with their counts (labelled-values
 # check, constant fills, year-to-year shifts); more than this are continuous
 # amounts

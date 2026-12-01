@@ -2,7 +2,7 @@
 
 Every place the R pipeline deliberately does something different from the
 Stata code, or doesn't (yet) do something it does. Add an entry before
-porting anything that departs from Stata; the parity gate assumes everything
+porting anything that departs from Stata; the parity check assumes everything
 not listed here matches.
 
 ## Deliberate differences

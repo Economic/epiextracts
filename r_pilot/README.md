@@ -1,7 +1,8 @@
 # EPI CPS extracts in R (targets pipeline)
 
 Builds the EPI CPS Basic and ORG extracts from raw Census files without
-Stata, and checks every output column against the published Stata extracts.
+Stata; a separate check compares every output column with the published
+Stata extracts (see "Parity check" below).
 Covers Basic from 1976 and ORG from 1979 through the latest month in
 `config/release.yml`, all 140 published variables (`variables.csv`): Unicon
 .dta files for 1976-1993 (with separate ORG files for 1979-1983) and raw
@@ -18,8 +19,7 @@ targets::tar_make()
 ```
 
 The first run parses every raw month (about 18 seconds each) into
-`cache/raw/` and caches the published extracts in `cache/reference/`. Later
-runs only redo what changed. Run the tests with:
+`cache/raw/`. Later runs only redo what changed. Run the tests with:
 
 ```sh
 Rscript tests/testthat.R
@@ -27,21 +27,43 @@ Rscript tests/testthat.R
 
 `renv` pins package versions (`renv.lock`); run `renv::restore()` on a new machine.
 
+### Parity check (until cutover)
+
+The comparison with Stata's published files is its own targets project
+(`parity/_targets.R`, store `parity/_targets/`; both projects are named in
+`_targets.yaml`), so `tar_make()` doesn't run it. Run it after the main
+pipeline, at least once per release until cutover:
+
+```r
+# from r_pilot/
+Sys.setenv(TAR_PROJECT = "parity")
+targets::tar_make()
+```
+
+or `make parity` from the repo root. It reads the unstamped files in
+`cache/files/` and the published `.dta` files, caches the published values
+in `cache/reference/`, and compares only the years whose files changed. Its
+first run reads every published file (a few hours, like the main pipeline's
+first run). `parity_summary` fails on any difference outside
+`parity_exceptions.csv` / `parity_metadata_exceptions.csv`.
+
 ## How it fits together
 
 | File | Role |
 |---|---|
 | `../config/pipeline.yml` | Years, skipped months, reweight years, paths, worker count |
 | `../config/release.yml` | Release version (written into each extract's data label) |
-| `../config/cpi_projection.yml` | CBO levels used to project CPI-U-RS past the last actual year |
+| `../config/cpi_projection.yml` | CBO levels used to project the price index past the last actual year |
+| `_targets.yaml` | The two targets projects: `main` (`_targets.R`) and `parity` (`parity/_targets.R`) |
+| `parity/_targets.R` | The parity check's pipeline (comparison with Stata's published files) |
 | `variables.csv` | The variable registry: one row per variable (see below) |
 | `variable_functions.csv` | Each variable's recode function per data source (`census_basic`, `unicon_basic`, `unicon_may`, `unicon_march`, `census_march`) |
 | `sample_columns.csv` | Column order for samples whose published order differs from the registry's (March) |
 | `value_labels.csv` | Value labels for exported variables |
 | `variable_caveats.csv` | Hand-written variable notes the pipeline can't generate (top codes, universes, definition breaks); a blank `samples` means every sample. Source and availability notes are generated (R/notes.R) |
 | `crosswalks/mocc10.csv` | `mocc10` occupation code ranges by era (from `scripts/convert_mocc10.R`) |
-| `parity_exceptions.csv` | Known, documented differences the gate reports but allows |
-| `parity_metadata_exceptions.csv` | Intended metadata changes (corrected value labels) the gate allows |
+| `parity_exceptions.csv` | Known, documented differences the parity check reports but allows |
+| `parity_metadata_exceptions.csv` | Intended metadata changes (corrected value labels) the parity check allows |
 | `checks/` | The validation gates' lists (blank sample = every sample): |
 | `checks/required_variables.csv` | Variables that must never be missing, per sample, from a first year (`validate_required`) |
 | `checks/unlabelled_values_allowed.csv` | Values allowed without a value label, and variables that label only a top code (`validate_labelled`) |
@@ -57,7 +79,7 @@ Rscript tests/testthat.R
 | `R/helpers.R` | Stata semantics in R: rounding, `replace ... if`, missing as +∞ |
 | `R/org.R` | Universe filters; builds each sample's extract |
 | `R/hoursu1i.R`, `R/topcode.R`, `R/wage.R` | The `wages` stage: hours imputation, top-coding, wage, wageotc (run on Basic and ORG) |
-| `R/parity.R` | Comparison with the published extracts and the gate |
+| `R/parity.R` | The parity check: comparison with the published extracts, Stata's CPI-U-RS wage limits |
 | `R/output.R`, `R/dta.R` | Labelled extract writing (.feather, and .dta in Stata 13 format) |
 | `R/stamp.R` | Copies the unstamped files to `output/` with the release version |
 | `R/summaries.R` | Per-year summaries of each extract (missing counts, min/max/mean, distinct values, duplicated identifiers) for the docs and the gates |
@@ -79,14 +101,15 @@ Rscript tests/testthat.R
 3. Run `Rscript scripts/seed_labels.R` to copy its variable and value labels
    from the published extract.
 4. Run `tar_make()`. Raw columns it needs are read from the cache
-   automatically; the gate fails if anything differs from the published files.
+   automatically. Then run the parity check, which fails if anything differs
+   from the published files.
 5. The docs site picks it up from the docs metadata `tar_make()` writes;
    its page shows the functions named in `variable_functions.csv`.
 
 ## Outputs
 
 - `cache/files/`: each year's files without the version ("unstamped"),
-  rewritten only when that year's data change; the parity gate reads these.
+  rewritten only when that year's data change; the parity check reads these.
 - `output/epi_cps{basic,org,may,march}_<year>.feather` and `.dta`: the same
   files stamped with the release version (`*_release` targets, R/stamp.R), so
   a new release restamps every file in minutes. Labelled extracts with
@@ -96,12 +119,12 @@ Rscript tests/testthat.R
   and written when stamping: the caveats, an availability note, and the raw
   columns each source reads, e.g. "1994-2012m4 CPS Basic: peage"),
   including `_dta[note1]`, which `load_epiextracts` reads.
-- `reports/parity_values.csv`: per year, sample and variable: rows compared,
+- `reports/parity_values.csv` (parity check): per year, sample and variable: rows compared,
   missingness and value mismatches, non-whole values in integer columns, and
   rows in documented exception windows (`n_excepted`, `n_excepted_mismatch`).
-- `reports/parity_metadata.csv`: variable labels, value labels, column order
+- `reports/parity_metadata.csv` (parity check): variable labels, value labels, column order
   and data label against each published year.
-- `parity_summary` target: fails the build if either report has a mismatch
+- `parity_summary` target (parity check): fails if either report has a mismatch
   outside `parity_exceptions.csv` (metadata: `parity_metadata_exceptions.csv`).
 - `year_summary_*` targets: one summary per sample and year (R/summaries.R),
   read by the docs metadata and the gates below, so neither loads the
@@ -114,7 +137,7 @@ Rscript tests/testthat.R
   - `validate_required`: a variable in `required_variables.csv` is absent or
     has a missing value in any month from its first year.
   - `validate_keys`: two rows of a month share their identifiers (the keys
-    the parity gate matches rows on).
+    the parity check matches rows on).
   - `validate_labelled`: a labelled variable has a value without a label
     that `unlabelled_values_allowed.csv` doesn't list (a blank sample there
     means every sample; a blank value, a variable that labels only a top

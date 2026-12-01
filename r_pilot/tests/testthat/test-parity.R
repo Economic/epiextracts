@@ -32,3 +32,13 @@ test_that("listed metadata changes don't fail the gate, others still do", {
   expect_error(parity_gate(values, metadata, exceptions), "ind22")
   expect_no_error(parity_gate(values, metadata[1, ], exceptions))
 })
+
+test_that("file names follow write_extract(): annual, monthly for a partial year, none for ORG before 1979", {
+  full <- list(year = 2024L, months = 1:12, partial = FALSE)
+  partial <- list(year = 2026L, months = 1:2, partial = TRUE)
+  expect_equal(extract_file_names(full, "basic", "feather"), "epi_cpsbasic_2024.feather")
+  expect_equal(extract_file_names(partial, "org", "dta"), c("epi_cpsorg_2026_1.dta", "epi_cpsorg_2026_2.dta"))
+  expect_length(extract_file_names(list(year = 1978L, months = 1:12, partial = FALSE), "org", "dta"), 0)
+  # the parity check stops when the main pipeline hasn't written a file yet
+  expect_error(content_file_paths(full, "basic", withr::local_tempdir()), "not built yet")
+})

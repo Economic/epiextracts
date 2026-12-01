@@ -23,13 +23,13 @@ output_dir <- read_output_dir(pipeline_config_file)
 content_dir <- file.path(config$paths$cache, "files")
 docs_dir <- read_output_dir(pipeline_config_file, "docs_dir")
 
-# variable registry: what to compute and export (see R/registry.R)
+# variable registry: what to compute and export (see R/registry.R). The
+# comparison with Stata's published files is its own project (parity/)
 registry <- read_registry("variables.csv")
 # each kind of step gets only the registry columns it reads, so editing a
-# label or tolerance doesn't rerun the recodes (registry_slice())
+# label doesn't rerun the recodes (registry_slice())
 recode_registry <- registry_slice(registry, "recode")
 files_registry <- registry_slice(registry, "files")
-parity_registry <- registry_slice(registry, "parity")
 # each sample's recode functions, as a function the commands call: targets
 # tracks every recode function and the helpers they call, and an edit reruns
 # only the samples that use it (recode_function_set())
@@ -80,11 +80,6 @@ tar_assign({
   release_version = read_release_version(release_file) |>
     tar_target(format = "rds")
 
-  # Stata's price index (CPI-U-RS): only to rebuild Stata's wage limits for
-  # the parity gate, until cutover
-  cpi_file = file.path(basic_config$paths$suppdata, "cpiurs_extended.csv") |>
-    tar_file()
-
   cpi_projection_file = "../config/cpi_projection.yml" |>
     tar_file()
 
@@ -92,13 +87,6 @@ tar_assign({
     tar_file()
 
   mocc10_file = "crosswalks/mocc10.csv" |>
-    tar_file()
-
-  parity_exceptions_file = "parity_exceptions.csv" |>
-    tar_file()
-
-  # intended metadata differences (corrected labels), allowed by the gate
-  parity_metadata_exceptions_file = "parity_metadata_exceptions.csv" |>
     tar_file()
 
   # hand-written caveats for the variable notes (R/notes.R)
@@ -117,12 +105,6 @@ tar_assign({
     tar_target(pattern = map(years), iteration = "list", format = "rds")
 
   raw_zips = raw_zip_paths(year_spec, basic_config) |>
-    tar_target(pattern = map(year_spec), format = "file")
-
-  reference_basic_dta = reference_dta_path(year_spec, "basic", basic_config) |>
-    tar_target(pattern = map(year_spec), format = "file")
-
-  reference_org_dta = reference_dta_path(year_spec, "org", basic_config) |>
     tar_target(pattern = map(year_spec), format = "file")
 
   ###################
@@ -154,14 +136,6 @@ tar_assign({
   wage_bounds = build_wage_bounds(cpi, c(years, may_years)) |>
     tar_target()
 
-  # Stata's limits (CPI-U-RS) and the range both pipelines trim within: the
-  # parity gate sets aside wages outside it (until cutover)
-  reference_wage_bounds = build_wage_bounds(cpi_u_rs_annual_fun(cpi_file, cpi_projection_file)) |>
-    tar_target()
-
-  parity_wage_bounds = shared_wage_bounds(wage_bounds, reference_wage_bounds) |>
-    tar_target()
-
   recode_context = list(
       reweight_years = basic_config$reweight_years,
       state_geocodes = state_geocodes,
@@ -191,77 +165,13 @@ tar_assign({
   org_extract = build_extract_year(basic_year, trailing_basic, raw_parquet, recode_registry, basic_recode_functions(), extract_context, "org") |>
     tar_target(pattern = map(basic_year, trailing_basic, raw_parquet))
 
-  ##########
-  # PARITY #
-  ##########
-  reference_basic_parquet = cache_reference_year(reference_basic_dta, basic_config$paths$cache) |>
-    tar_target(pattern = map(reference_basic_dta), format = "file")
-
-  reference_org_parquet = cache_reference_year(reference_org_dta, basic_config$paths$cache) |>
-    tar_target(pattern = map(reference_org_dta), format = "file")
-
-  reference_basic_meta = reference_metadata(reference_basic_dta) |>
-    tar_target(pattern = map(reference_basic_dta), iteration = "list", format = "rds")
-
-  reference_org_meta = reference_metadata(reference_org_dta) |>
-    tar_target(pattern = map(reference_org_dta), iteration = "list", format = "rds")
-
-  parity_exceptions = read_parity_exceptions(parity_exceptions_file) |>
-    tar_target()
-
-  # each sample's exceptions: an edit for one sample reruns only its comparisons
-  parity_exceptions_basic = dplyr::filter(parity_exceptions, sample == "basic") |>
-    tar_target()
-
-  parity_exceptions_org = dplyr::filter(parity_exceptions, sample == "org") |>
-    tar_target()
-
-  parity_exceptions_may = dplyr::filter(parity_exceptions, sample == "may") |>
-    tar_target()
-
-  parity_exceptions_march = dplyr::filter(parity_exceptions, sample == "march") |>
-    tar_target()
-
-  # compares the released .feather files column by column (low memory)
-  parity_basic_values = compare_values_year(basic_feather, reference_basic_parquet, parity_registry, "basic", parity_exceptions_basic,
-                                          wage_bounds = parity_wage_bounds) |>
-    tar_target(pattern = map(basic_feather, reference_basic_parquet))
-
-  parity_org_values = compare_values_year(org_feather, reference_org_parquet, parity_registry, "org", parity_exceptions_org,
-                                          wage_bounds = parity_wage_bounds) |>
-    tar_target(pattern = map(org_feather, reference_org_parquet))
-
-  parity_basic_metadata = compare_metadata_year(reference_basic_meta, files_registry, value_labels, "basic",
-                                                years, data_label("basic", release_version)) |>
-    tar_target(pattern = map(reference_basic_meta, years))
-
-  parity_org_metadata = compare_metadata_year(reference_org_meta, files_registry, value_labels, "org",
-                                              years, data_label("org", release_version)) |>
-    tar_target(pattern = map(reference_org_meta, years))
-
-  parity_values_csv = create_csv(dplyr::bind_rows(parity_basic_values, parity_org_values, parity_may_values, parity_march_values),
-                                 file.path(basic_config$paths$reports, "parity_values.csv")) |>
-    tar_file()
-
-  parity_metadata_csv = create_csv(dplyr::bind_rows(parity_basic_metadata, parity_org_metadata, parity_may_metadata, parity_march_metadata),
-                                   file.path(basic_config$paths$reports, "parity_metadata.csv")) |>
-    tar_file()
-
-  # fails the build on any mismatch; runs after both reports are written
-  parity_summary = parity_gate(
-      dplyr::bind_rows(parity_basic_values, parity_org_values, parity_may_values, parity_march_values),
-      dplyr::bind_rows(parity_basic_metadata, parity_org_metadata, parity_may_metadata, parity_march_metadata),
-      read_parity_metadata_exceptions(parity_metadata_exceptions_file)
-    ) |>
-    tar_target()
-
   #################
   # FINAL RELEASE #
   #################
   # one file per year; one per month for a partial year. The file targets
   # write unstamped files to cache/files/ (only when a year's data change);
   # *_release copies them to output_dir with the release version (R/stamp.R),
-  # so a new release restamps every file in minutes and reruns no parity
+  # so a new release restamps every file in minutes.
   # the variables' notes, written into the .dta files when stamping: sources
   # from the recode functions and the raw files' columns, availability from
   # the summaries, and the caveats (R/notes.R)
@@ -312,7 +222,7 @@ tar_assign({
   # MAY #
   #######
   # May supplement, 1973-1981: one Unicon file per year, its own functions
-  # (source unicon_may), the wage stage, and its own parity checks. Stata
+  # (source unicon_may) and the wage stage. Stata
   # compresses May after the wage stage, so nothing stays uncompressed
   may_years = may_config$may_years |>
     tar_target(format = "rds")
@@ -338,23 +248,6 @@ tar_assign({
   may_release = stamp_release_files(c(may_feather, may_dta), output_dir, data_label("may", release_version),
                                     notes_for(variable_notes, "may")) |>
     tar_target(format = "file")
-
-  reference_may_dta = reference_dta_path(annual_spec(may_years), "may", may_config) |>
-    tar_target(pattern = map(may_years), format = "file")
-
-  reference_may_parquet = cache_reference_year(reference_may_dta, may_config$paths$cache) |>
-    tar_target(pattern = map(reference_may_dta), format = "file")
-
-  reference_may_meta = reference_metadata(reference_may_dta) |>
-    tar_target(pattern = map(reference_may_dta), iteration = "list", format = "rds")
-
-  parity_may_values = compare_values_year(may_feather, reference_may_parquet, parity_registry, "may", parity_exceptions_may,
-                                          wage_bounds = parity_wage_bounds) |>
-    tar_target(pattern = map(may_feather, reference_may_parquet))
-
-  parity_may_metadata = compare_metadata_year(reference_may_meta, files_registry, value_labels, "may",
-                                              may_years, data_label("may", release_version)) |>
-    tar_target(pattern = map(reference_may_meta, may_years))
 
   #########
   # MARCH #
@@ -385,22 +278,6 @@ tar_assign({
   march_release = stamp_release_files(c(march_feather, march_dta), output_dir, data_label("march", release_version),
                                     notes_for(variable_notes, "march")) |>
     tar_target(format = "file")
-
-  reference_march_dta = reference_dta_path(annual_spec(march_years, 3), "march", march_config) |>
-    tar_target(pattern = map(march_years), format = "file")
-
-  reference_march_parquet = cache_reference_year(reference_march_dta, march_config$paths$cache) |>
-    tar_target(pattern = map(reference_march_dta), format = "file")
-
-  reference_march_meta = reference_metadata(reference_march_dta) |>
-    tar_target(pattern = map(reference_march_dta), iteration = "list", format = "rds")
-
-  parity_march_values = compare_values_year(march_feather, reference_march_parquet, parity_registry, "march", parity_exceptions_march) |>
-    tar_target(pattern = map(march_feather, reference_march_parquet))
-
-  parity_march_metadata = compare_metadata_year(reference_march_meta, files_registry, value_labels, "march",
-                                                march_years, data_label("march", release_version)) |>
-    tar_target(pattern = map(reference_march_meta, march_years))
 
   ########
   # DOCS #

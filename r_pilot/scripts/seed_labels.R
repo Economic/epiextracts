@@ -4,7 +4,7 @@
 # variables to the registry:
 #   Rscript scripts/seed_labels.R [/data/cps/org/epi/epi_cpsorg_2024.dta]
 # After seeding, these files are the spec: edit them by hand, and the parity
-# gate checks them against the published extracts.
+# check (parity/) compares them against the published extracts.
 library(dplyr)
 
 args <- commandArgs(trailingOnly = TRUE)

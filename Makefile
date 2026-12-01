@@ -3,7 +3,7 @@ all: createdocs deploywebdocs createfeather deploydata deploywebcode deploywebda
 # last year of data (e.g. 2026 from latestdata: 2026m9), for the zip file names
 DATA_END_YEAR := $(shell sed -n 's/^latestdata: *\([0-9]\{4\}\).*/\1/p' config/release.yml)
 
-.PHONY: all deploydata createdocs deploywebdocs docs checkdocs deployquartodocs deploywebcode deploywebdata deploywindata deployado createextracts stagerextracts
+.PHONY: all deploydata createdocs deploywebdocs docs checkdocs deployquartodocs deploywebcode deploywebdata deploywindata deployado createextracts parity stagerextracts
 
 createfeather:
 	Rscript extracts_to_feather.R
@@ -13,6 +13,12 @@ createfeather:
 # (Phase 4.6): Stata's extracts are still the published ones.
 createextracts:
 	cd r_pilot && Rscript -e 'targets::tar_make()'
+
+# Compare the R extracts with Stata's published files (r_pilot/parity/), after
+# createextracts; fails on any difference outside the parity exception lists.
+# Its own targets project, so createextracts never runs it. Until the cutover.
+parity:
+	cd r_pilot && Rscript -e 'Sys.setenv(TAR_PROJECT = "parity"); targets::tar_make()'
 
 # Replace Stata's Basic/ORG 1994-present files in extracts/ with the R ones,
 # so deploydata and deploywebdata publish them. Run after createfeather (which

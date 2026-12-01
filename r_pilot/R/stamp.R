@@ -4,8 +4,8 @@
 # unstamped, to cache/files/ ("content" files, rewritten only when that
 # year's data change); a cheap step per sample then copies them to the
 # release folder with the version. A new release thus restamps every file in
-# minutes instead of rewriting them all, and the parity gate (which reads the
-# content files) reruns nothing.
+# minutes instead of rewriting them all, and the parity check (which reads
+# the content files) reruns nothing.
 
 # The variables' notes (R/notes.R) are written here too, not into the content
 # files, so a notes change restamps the files instead of rewriting them.
