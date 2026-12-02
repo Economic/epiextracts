@@ -3,6 +3,9 @@
 
 #' Assemble wage from wage_noadj/weekpay/hoursu1(i), trimmed by CPI bounds.
 #' (generate_wage.do, Census era Basic/ORG 1994+)
+# Notes:
+# - Approximates NBER's recommended wage variable
+# - Includes overtime, tips, commissions for nonhourly
 add_wage <- function(data, wage_bounds) {
   # each row is trimmed with its own year's limits (a partial year's window spans two years)
   data |>
@@ -30,6 +33,8 @@ add_wage <- function(data, wage_bounds) {
 #' wageotc (generate_wageotc.do): hourly workers' wageotc_noadj (with
 #' overtime, tips and commissions), nonhourly workers' adjusted wage, trimmed
 #' by the same CPI bounds as wage.
+# Notes:
+# - Covers only hourly workers who report hourly rate of pay
 add_wageotc <- function(data, wage_bounds) {
   data |>
     dplyr::left_join(wage_bounds, by = "year") |>

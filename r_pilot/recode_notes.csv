@@ -98,9 +98,6 @@ faminc,march,unicon_march,recode_faminc_unicon_march,R/recode/unicon_march.R,Inc
 faminc,march,census_march,recode_faminc_census_march,R/recode/census_march.R,Income of the person's own family; related subfamilies have their own income (see offfaminc for primary and related subfamilies combined),FALSE,partly,variable page,,generate_faminc.do,18
 famkind,march,unicon_march,recode_famkind_unicon_march,R/recode/unicon_march.R,Universe defined for all families,FALSE,no,,,generate_famkind.do,30
 famkind,march,census_march,recode_famkind_census_march,R/recode/census_march.R,Universe defined for all families,FALSE,no,,,generate_famkind.do,30
-famrel,basic;org,census_basic_demographics,recode_famrel,R/recode/census_basic/demographics.R,Census recode of family relationship,FALSE,partly,variable page,no sample or years in the note: every source,generate_famrel.do,40
-famrel,march,unicon_march,recode_famrel_unicon_march,R/recode/unicon_march.R,Census recode of family relationship,FALSE,partly,variable page,no sample or years in the note: every source,generate_famrel.do,40
-famrel,march,census_march,recode_famrel_census_march,R/recode/census_march.R,Census recode of family relationship,FALSE,partly,variable page,no sample or years in the note: every source,generate_famrel.do,40
 famrel,march,unicon_march,recode_famrel_unicon_march,R/recode/unicon_march.R,"1976-1987 March: famrel only breaks down sub- and secondary families, excluded",FALSE,no,,,generate_famrel.do,41
 famtype,basic;org,unicon_basic,recode_famtype_unicon,R/recode/unicon_basic.R,Type of family,TRUE,yes,variable page,no sample or years in the note: every source,generate_famtype.do,63
 famtype,basic;org,census_basic_ids_weights,recode_famtype,R/recode/census_basic/ids_weights.R,Type of family,TRUE,yes,variable page,no sample or years in the note: every source,generate_famtype.do,63
@@ -223,19 +220,14 @@ hrhhid,basic;org,census_basic_ids_weights,recode_hrhhid,R/recode/census_basic/id
 hrhhid,may,unicon_may,recode_hrhhid_unicon,R/recode/unicon_basic.R,Used for joining EPI extracts to BLS/Census raw data,TRUE,yes,variable page,no sample or years in the note: every source,generate_hrhhid.do,37
 hrhhid,march,unicon_march,recode_hrhhid_unicon_march,R/recode/unicon_march.R,Used for joining EPI extracts to BLS/Census raw data,TRUE,yes,variable page,no sample or years in the note: every source,generate_hrhhid.do,37
 hrhhid,march,census_march,recode_hrhhid_census_march,R/recode/census_march.R,Used for joining EPI extracts to BLS/Census raw data,TRUE,yes,variable page,no sample or years in the note: every source,generate_hrhhid.do,37
-hrhhid2,basic;org,census_basic_ids_weights,recode_hrhhid2,R/recode/census_basic/ids_weights.R,"2004m5-present: May/Basic household identifier, part 2",FALSE,partly,variable page,,generate_hrhhid2.do,23
-hrhhid2,march,census_march,recode_hrhhid2_census_march,R/recode/census_march.R,"2005-2018: March household identifier, part 2",FALSE,partly,variable page,,generate_hrhhid2.do,24
 hrhhid2,basic;org,census_basic_ids_weights,recode_hrhhid2,R/recode/census_basic/ids_weights.R,Used for joining EPI extracts to BLS/Census raw data,TRUE,yes,variable page,no sample or years in the note: every source,generate_hrhhid2.do,25
 hrhhid2,march,census_march,recode_hrhhid2_census_march,R/recode/census_march.R,Used for joining EPI extracts to BLS/Census raw data,TRUE,yes,variable page,no sample or years in the note: every source,generate_hrhhid2.do,25
-hrsample,basic;org,census_basic_ids_weights,recode_hrsample,R/recode/census_basic/ids_weights.R,1994-2004m4: CPS household sample,FALSE,partly,variable page,,generate_hrsample.do,21
 hrsample,basic;org,census_basic_ids_weights,recode_hrsample,R/recode/census_basic/ids_weights.R,Used for joining EPI extracts to BLS/Census raw data,TRUE,yes,variable page,,generate_hrsample.do,22
-hrsersuf,basic;org,census_basic_ids_weights,recode_hrsersuf,R/recode/census_basic/ids_weights.R,1994-2004m4: CPS household serial suffix,FALSE,partly,variable page,,generate_hrsersuf.do,19
 hrsersuf,basic;org,census_basic_ids_weights,recode_hrsersuf,R/recode/census_basic/ids_weights.R,Used for joining EPI extracts to BLS/Census raw data,TRUE,yes,variable page,,generate_hrsersuf.do,20
 hserial,march,unicon_march,recode_hserial_unicon_march,R/recode/unicon_march.R,"Household identifier, unique within year",TRUE,yes,variable page,,generate_hserial.do,51
 hserial,march,census_march,recode_hserial_census_march,R/recode/census_march.R,"Household identifier, unique within year",TRUE,yes,variable page,,generate_hserial.do,51
 hserial,march,unicon_march,recode_hserial_unicon_march,R/recode/unicon_march.R,"1963-1967 Unicon March: sequential households in record order, derived from _hhid",FALSE,partly,variable page,,generate_hserial.do,53
 hserial,march,unicon_march,recode_hserial_unicon_march,R/recode/unicon_march.R,1969-1971 Unicon March: four related subfamily heads with the previous household's _hhid are moved to the household they sit in (hrhhid also corrected),FALSE,no,,,generate_hserial.do,54
-huhhnum,basic;org,census_basic_ids_weights,recode_huhhnum,R/recode/census_basic/ids_weights.R,1994-2004m4: CPS household number,FALSE,partly,variable page,,generate_huhhnum.do,20
 huhhnum,basic;org,census_basic_ids_weights,recode_huhhnum,R/recode/census_basic/ids_weights.R,Used for joining EPI extracts to BLS/Census raw data,TRUE,yes,variable page,,generate_huhhnum.do,21
 i_faminc,basic;org,census_basic_demographics,recode_i_faminc,R/recode/census_basic/demographics.R,Categories 13-15 differ after 2003m9,TRUE,yes,variable page,,generate_i_faminc.do,85
 i_faminc,march,census_march,recode_i_faminc_census_march,R/recode/census_march.R,Categories 13-15 differ after 2003m9,TRUE,yes,variable page,,generate_i_faminc.do,85

@@ -23,15 +23,23 @@ recode_occcode <- function(year, month, peio1ocd, ptio1ocd) {
 }
 
 # --- Census industry/occupation recodes, 2003+ (generate_dind03/mind03/docc03/mocc03.do)
+# Notes:
+# - Detailed industry recode by Census, consistent for 2003-present
 recode_dind03 <- function(prdtind1, year) {
   nonnegative(dplyr::if_else(year >= 2003, as.numeric(prdtind1), NA_real_))
 }
+# Notes:
+# - Major industry recode by Census, consistent for 2003-present
 recode_mind03 <- function(prmjind1, year) {
   nonnegative(dplyr::if_else(year >= 2003, as.numeric(prmjind1), NA_real_))
 }
+# Notes:
+# - Detailed occupation recode by Census, consistent for 2003-present
 recode_docc03 <- function(prdtocc1, year) {
   nonnegative(dplyr::if_else(year >= 2003, as.numeric(prdtocc1), NA_real_))
 }
+# Notes:
+# - Major occupation recode by Census, consistent for 2003-present
 recode_mocc03 <- function(prmjocc1, year) {
   nonnegative(dplyr::if_else(year >= 2003, as.numeric(prmjocc1), NA_real_))
 }

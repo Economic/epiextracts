@@ -8,6 +8,8 @@
 # Major-industry bucket boundaries differ between the pre-2003 (3-digit,
 # "ind90"-era) and 2003+ (4-digit) industry code systems; a 2020+ hospital
 # code carve-out (8191/8192) is nested inside the 2003+ branch.
+# Notes:
+# - Major industry classification, consistent for 1973-present
 recode_mind16 <- function(indcode, year) {
   yr <- unique(year)
   if (yr <= 1982) {
@@ -178,6 +180,8 @@ recode_occ10 <- function(occcode, year, month) {
 recode_occ18 <- function(occcode, year, month) in_window(occcode, year, month, from = c(2020, 1))
 
 # --- manuf (generate_manuf.do): mind16 durable (3) or nondurable (4) goods --
+# Notes:
+# - Manufacturing industry classification, consistent for 1973-present
 recode_manuf <- function(mind16) {
   dplyr::case_when(mind16 %in% c(3, 4) ~ 1, !is.na(mind16) ~ 0, TRUE ~ NA_real_)
 }
@@ -208,6 +212,8 @@ read_mocc10_crosswalk <- function(crosswalk_file) {
     )
 }
 
+# Notes:
+# - Major occupation classification, consistent for 1973-present
 recode_mocc10 <- function(occcode, year, month, mocc10_crosswalk) {
   date <- ym(year, month)
   mocc10 <- rep(NA_real_, length(occcode))

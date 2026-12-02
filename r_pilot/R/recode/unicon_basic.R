@@ -35,16 +35,29 @@ recode_famtype_unicon <- function(u_famtyp, year) from_1984(u_famtyp, year)
 
 # --- weights (generate_finalwgt/orgwgt/hhwgt/famwgt.do) ----------------------
 # Unicon stores weights in hundredths
+# Notes:
+# - Sum to civilian, non-institutional population in each month
 recode_finalwgt_unicon <- function(u_wgt) {
   finalwgt <- u_wgt / 100
   dplyr::if_else(finalwgt <= 0, NA_real_, finalwgt)
 }
 # earnings weight from 1979, where the file has one (basic files from 1982)
+# Notes:
+# - Sum to civilian, non-institutional population in each month
+# - To obtain approximate US population with full year of data, divide orgwgt by 12
 recode_orgwgt_unicon <- function(u_ernwgt, year) {
   orgwgt <- dplyr::if_else(year >= 1979, u_ernwgt / 100, NA_real_)
   dplyr::if_else(orgwgt <= 0, NA_real_, orgwgt)
 }
+# Notes:
+# - Household weight, based on head of household
+# - 2000-2002 CPS Basic: original (1990-based) weight; revised 2000-based person weights have no
+#   family/household counterparts
 recode_hhwgt_unicon <- function(u_hhwgt, year) dplyr::if_else(year >= 1989, u_hhwgt / 100, NA_real_)
+# Notes:
+# - Family weight, based on head of family
+# - 2000-2002 CPS Basic: original (1990-based) weight; revised 2000-based person weights have no
+#   family/household counterparts
 recode_famwgt_unicon <- function(u_famwgt, year) {
   dplyr::if_else(year >= 1984, u_famwgt / 100, NA_real_)
 }
@@ -76,6 +89,9 @@ recode_female_unicon <- function(u_sex) {
 
 # spneth is text ("A" = not reported) through 1988, numeric after; codes
 # 1-7 are Hispanic origins. Everyone else is 0, as in Stata (gen hispanic = 0).
+# Notes:
+# - not Hispanic includes nonresponse, missing, etc., in order to be consistent with other race
+#   variables like wbho
 recode_hispanic_unicon <- function(u_spneth) {
   spneth <- suppressWarnings(as.numeric(as.character(u_spneth)))
   dplyr::if_else(!is.na(spneth) & spneth >= 1 & spneth <= 7, 1, 0)
@@ -94,6 +110,8 @@ recode_wbho_unicon <- function(u_race, year, hispanic) {
   stata_replace(race, hispanic == 1, 3)
 }
 # wbhao from 1989 (Asian split out)
+# Notes:
+# - Asians include Hawaiian/Pacific Islanders
 recode_wbhao_unicon <- function(u_race, year, hispanic) {
   race <- dplyr::case_when(
     year < 1989 ~ NA_real_,
@@ -201,13 +219,21 @@ class_indicator_unicon <- function(class, match) {
   dplyr::case_when(has_class & match ~ 1, has_class ~ 0, TRUE ~ NA_real_)
 }
 # self-employed: class 3 through 1988, 6 from 1989
+# Notes:
+# - Universe: Class of worker assigned (not necessarily employed)
+# - Different definitions/universes: 1973-1988, 1989-1993, 1994-present
 recode_selfemp_unicon <- function(u_class, year) {
   class_indicator_unicon(u_class, u_class == dplyr::if_else(year <= 1988, 3, 6))
 }
+# Notes:
+# - Universe: Class of worker assigned (not necessarily employed)
+# - Different definitions/universes: 1989-1993, 1994-present
 recode_selfinc_unicon <- function(u_class, year) {
   dplyr::if_else(year >= 1989, class_indicator_unicon(u_class, u_class == 5), NA_real_)
 }
 # public sector: class 2 through 1988, 2-4 from 1989
+# Notes:
+# - Different definitions/universes CPS Basic: 1976-1988, 1989-1993, 1994-present
 recode_pubsec_unicon <- function(u_class, year) {
   public <- dplyr::if_else(year <= 1988, u_class == 2, u_class >= 2 & u_class <= 4)
   class_indicator_unicon(u_class, public)
@@ -220,12 +246,18 @@ government_level_unicon <- function(u_class, u_class8, year, class8_code, class_
     TRUE ~ NA_real_
   )
 }
+# Notes:
+# - Different definitions/universes in 1989-1993, 1994-present
 recode_pubfed_unicon <- function(u_class, u_class8, year) {
   government_level_unicon(u_class, u_class8, year, 2, 2)
 }
+# Notes:
+# - Different definitions/universes in 1989-1993, 1994-present
 recode_pubst_unicon <- function(u_class, u_class8, year) {
   government_level_unicon(u_class, u_class8, year, 3, 3)
 }
+# Notes:
+# - Different definitions/universes in 1989-1993, 1994-present
 recode_publoc_unicon <- function(u_class, u_class8, year) {
   government_level_unicon(u_class, u_class8, year, 4, 4)
 }
@@ -242,6 +274,8 @@ recode_uncov_unicon <- function(u_uncov, year, earnerinfo, basicfile) {
   dplyr::if_else(in_basic | in_org, yes_no(u_uncov), NA_real_)
 }
 # as in the Census era, then missing before the years the items were asked
+# Notes:
+# - Not defined when union coverage is missing
 recode_union_unicon <- function(unmem, uncov, year, earnerinfo, basicfile) {
   union <- recode_union(unmem, uncov)
   too_early <- (earnerinfo == 1 & basicfile == 1 & year < 1984) |
@@ -250,12 +284,17 @@ recode_union_unicon <- function(unmem, uncov, year, earnerinfo, basicfile) {
 }
 
 # --- unemployment and work status --------------------------------------------
+# Notes:
+# - Definition/universe changes: 1973-1988, 1989-1993, 1994-present
 recode_lookdur_unicon <- function(u_wksun) nonnegative(u_wksun)
 # discouraged workers from 1989: everyone 0 except dscwk == 1
 recode_discwork_unicon <- function(u_dscwk, year) {
   dplyr::case_when(year < 1989 ~ NA_real_, u_dscwk %in% 1 ~ 1, TRUE ~ 0)
 }
 # part-time for economic reasons from 1989: work status 3 or 5 (of 2-5)
+# Notes:
+# - Universe = those usually FT or usually PT
+# - Definition/universe change 1989-1993, 1994-present
 recode_ptecon_unicon <- function(u_wkstat, year) {
   dplyr::case_when(
     year < 1989 ~ NA_real_,
@@ -266,6 +305,10 @@ recode_ptecon_unicon <- function(u_wkstat, year) {
 }
 
 # --- hours (generate_hourslwt/hoursuorg.do) -----------------------------------
+# Notes:
+# - Universe/definition changes 1973-1988, 1989-1993, 1994-present
+# - Top-coding inconsistent across time
+# - Top-code 1973-1993: 99
 recode_hourslwt_unicon <- function(u_hours) nonnegative(u_hours)
 # usual hours at the earnings job, where the file has earnings data (1979+)
 recode_hoursuorg_unicon <- function(u_ernush, year, earnerinfo) {
@@ -293,6 +336,9 @@ recode_paidhre_unicon <- function(u__ernpdh, year, earnerinfo) {
 
 # weekly earnings: ernwkc through 1988 (in 1986-1988 the uncapped ernwk4x
 # replaces values at the $999 cap), ernwk from 1989
+# Notes:
+# - Some records in 1986-1988 may have earnings 999-1932
+# - 1986-1988 Unicon, ernwk4x for ernwkc > 999
 recode_weekpay_noadj_unicon <- function(u_ernwkc, u_ernwk4x, u_ernwk, year, earnerinfo) {
   weekpay <- dplyr::case_when(
     !earnings_era(year, earnerinfo) ~ NA_real_,
@@ -336,6 +382,11 @@ recode_a_earnhour_unicon <- function(earnhour, u_aernhr, u_ernhr, u_ernhrx, year
 }
 
 # hourly rate in cents
+# Notes:
+# - For hourly workers only; excludes overtime, tips, commissions
+# - Top-code 1973-84: 99.99
+# - Top-code 1985-2002, < 20 usual hours: 99.99
+# - Top-code 1985-2002, 20+ usual hours: 1923.07/(usual hours)
 recode_earnhour_unicon <- function(u_ernhr, year, earnerinfo) {
   nonnegative(dplyr::if_else(earnings_era(year, earnerinfo), u_ernhr / 100, NA_real_))
 }
@@ -346,6 +397,8 @@ recode_tc_earnhour_unicon <- function(earnhour, u_ernhtf, year) {
 
 # hourly wage: the rate for hourly workers; weekly earnings over usual hours
 # at that job (hoursuorg) for others. Stata's x/0 is missing.
+# Notes:
+# - Approximates NBER's recommended wage variable
 recode_wage_noadj_unicon <- function(paidhre, earnhour, weekpay_noadj, hoursuorg) {
   wage2 <- dplyr::if_else(
     paidhre == 0 & !is.na(hoursuorg) & hoursuorg != 0,
@@ -358,6 +411,9 @@ recode_wage_noadj_unicon <- function(paidhre, earnhour, weekpay_noadj, hoursuorg
 
 # --- family income, children, school (1984/1989+) ----------------------------
 # family income categories from 1989: Unicon codes 0-5 shift up one; 19 is missing
+# Notes:
+# - Census imputes hefaminc to remove missing — zero or near-zero missing rates reflect Census
+#   imputation, not complete reporting
 recode_i_faminc_unicon <- function(u_faminc, year) {
   dplyr::case_when(
     year < 1989 ~ NA_real_,
@@ -367,6 +423,10 @@ recode_i_faminc_unicon <- function(u_faminc, year) {
   )
 }
 # own children (pfnocd counts from 1) for family reference people and spouses
+# Notes:
+# - Universe: family reference person or spouse
+# - 1984m1-1984m4 Basic: topcode=4
+# - 1984m5-1993 Basic: topcode=8
 recode_ownchild_unicon <- function(u_pfnocd, u_famrel, year) {
   dplyr::if_else(year >= 1984 & u_famrel %in% c(1, 2) & u_pfnocd >= 1, u_pfnocd - 1, NA_real_)
 }
@@ -380,6 +440,8 @@ compute_hoursu1i_unicon <- function(data) {
   data$hoursu1i <- NA_real_
   data
 }
+# Notes:
+# - Covers only hourly workers who report hourly rate of pay
 add_wageotc_unicon <- function(data) {
   data$wageotc <- NA_real_
   data
@@ -388,6 +450,9 @@ add_wageotc_unicon <- function(data) {
 #' wage (generate_wage.do), 1979-1993: hourly workers' wage_noadj; others'
 #' top-code-adjusted weekpay over usual hours at that job (hoursuorg),
 #' trimmed by the CPI bounds.
+# Notes:
+# - Approximates NBER's recommended wage variable
+# - Includes overtime, tips, commissions for nonhourly
 add_wage_unicon <- function(data, wage_bounds) {
   data |>
     dplyr::left_join(wage_bounds, by = "year") |>

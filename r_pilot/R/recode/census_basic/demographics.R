@@ -36,6 +36,9 @@ recode_educ <- function(peeduca) {
 # --- hispanic (generate_hispanic.do), 1994+ --------------------------------
 # Baseline 0 (never missing), matching Stata's `gen hispanic = 0` then
 # replace-to-1 pattern -- source column renamed 1994-2002 -> 2003+.
+# Notes:
+# - not Hispanic includes nonresponse, missing, etc., in order to be consistent with other race
+#   variables like wbho
 recode_hispanic <- function(year, prorigin, prdthsp) {
   dplyr::case_when(
     year <= 2002 ~ dplyr::if_else(!is.na(prorigin) & prorigin >= 1 & prorigin <= 7, 1, 0),
@@ -68,6 +71,9 @@ race_era <- function(year, month) {
 # --- wbho (generate_wbho.do), 1994+ ----------------------------------------
 # Race source column/coding changes at 1996, 2003 and again at 2012m5.
 # Hispanic ethnicity always overrides.
+# Notes:
+# - From 2003, black includes all respondents listing black; other includes all respondents
+#   listing non-white or non-black races, except those also listing black
 recode_wbho <- function(year, month, perace, ptdtrace, hispanic) {
   ptdtrace_eff <- ptdtrace
   is_pre2003 <- year <= 2002
@@ -99,6 +105,10 @@ recode_wbho <- function(year, month, perace, ptdtrace, hispanic) {
 }
 
 # --- wbhao (generate_wbhao.do): wbho with Asian (4) split from other (5) ----
+# Notes:
+# - Asians include Hawaiian/Pacific Islanders
+# - From 2003, black includes all respondents listing black; other includes all respondents
+#   listing non-white or non-black races, except those also listing black
 recode_wbhao <- function(year, month, perace, ptdtrace, hispanic) {
   era <- race_era(year, month)
   race <- dplyr::case_when(
@@ -123,6 +133,9 @@ recode_wbhao <- function(year, month, perace, ptdtrace, hispanic) {
 
 # --- wbhom (generate_wbhom.do): multiple races (5) apart, 2003+ -------------
 # AI-Asian, Asian-HP (and AI-HP from 2012m5) count as other, not multiple
+# Notes:
+# - From 2003, black, white, and other exclude all respondents listing more than one race, except
+#   AI-Asian, AI-HP, Asian-HP, which are included in other
 recode_wbhom <- function(year, month, ptdtrace, hispanic) {
   era <- race_era(year, month)
   last_code <- dplyr::if_else(era == "dtrace12", 26, 21)
@@ -144,6 +157,8 @@ recode_wbhom <- function(year, month, ptdtrace, hispanic) {
 }
 
 # --- wbhaom (generate_wbhaom.do): Asian, Native American and multiple, 2003+
+# Notes:
+# - Asians include Hawaiian/Pacific Islanders
 recode_wbhaom <- function(year, month, ptdtrace, hispanic) {
   era <- race_era(year, month)
   last_code <- dplyr::if_else(era == "dtrace12", 26, 21)
@@ -215,6 +230,8 @@ recode_citizen <- function(citistat) {
 }
 
 # --- veteran (generate_veteran.do): peafwhen 1994m12-2005m7, then peafever/peafwhn1
+# Notes:
+# - Significant question change in 2005m8
 recode_veteran <- function(year, month, peafwhen, peafever, peafwhn1) {
   date <- ym(year, month)
   old <- date >= ym(1994, 12) & date <= ym(2005, 7)
@@ -240,6 +257,8 @@ recode_schenrl <- function(peschenr) yes_no(peschenr)
 recode_famrel <- function(prfamrel) nonnegative(prfamrel)
 
 # own children counted for family reference people and spouses, from 1999m11
+# Notes:
+# - Universe: family reference person or spouse
 recode_ownchild <- function(year, month, prnmchld, prfamrel) {
   from <- ym(year, month) >= ym(1999, 11)
   dplyr::if_else(from & prfamrel %in% c(1, 2) & prnmchld >= 0, as.numeric(prnmchld), NA_real_)
@@ -251,6 +270,9 @@ recode_agechild <- function(year, month, prchld) {
 # --- family income (generate_i_faminc.do, generate_i_faminc_det.do) ---------
 # hufaminc through 2009, hefaminc from 2010. Codes above 12 shift down one,
 # collapsing $50,000-59,999 and $60,000-74,999 into one category.
+# Notes:
+# - Census imputes hefaminc to remove missing — zero or near-zero missing rates reflect Census
+#   imputation, not complete reporting
 recode_i_faminc <- function(year, hufaminc, hefaminc) {
   raw <- dplyr::if_else(year <= 2009, as.numeric(hufaminc), as.numeric(hefaminc))
   dplyr::case_when(

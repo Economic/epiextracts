@@ -76,6 +76,8 @@ march_faminc_old <- function(x) {
 #' Major industry. 1962-1970 March files have their own industry codes:
 #' 1962 and 1963-1967 one-or-two-digit groups, 1968-1970 1960 Census codes.
 #' From 1971, Basic's rules (recode_mind16()).
+# Notes:
+# - Major industry classification, consistent for 1973-present
 recode_mind16_march <- function(indcode, year) {
   yr <- unique(year)
   if (yr >= 1971) {
@@ -213,12 +215,22 @@ march_primary_family_value <- function(x, primary, members, rsubfam, offpovunive
 }
 
 # below the threshold, from 1968, where both are known
+# Notes:
+# - Universe definition from 1980-present: all persons except for unrelated individuals under age
+#   15
+# - 2000-2001: differs from IPUMS OFFPOV, which uses related subfamilies' own thresholds (2000)
+#   and codes a zero-income unrelated subfamily without a threshold as above poverty (2001); EPI
+#   agrees with Census famlis and IPUMS POVERTY
 recode_offpov_march <- function(offfaminc, offpovcut, offpovuniverse, year) {
   known <- year >= 1968 & offpovuniverse %in% 1 & !is.na(offfaminc) & !is.na(offpovcut)
   dplyr::if_else(known, as.numeric(offfaminc < offpovcut), NA_real_)
 }
 
 # below (0) or above (1) poverty, from 1968
+# Notes:
+# - Coding changes in 1975
+# - Universe definition from 1968-1979: all persons except for unrelated individuals under age 14
+# - Universe definition from 1968-1979: all persons except for unrelated individuals under age 15
 recode_povrate_march <- function(povlev, year) {
   if (unique(year) < 1976) {
     return(march_window(povlev, year, 1968))

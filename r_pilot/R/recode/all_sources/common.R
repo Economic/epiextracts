@@ -8,6 +8,9 @@
 # --- ids and dates (generate_year/month/hrhhid/hhid/personid/pulineno.do) --
 # year and month come from the file's date, as in Stata (1994-1997 files only
 # have a 2-digit hryear)
+# Notes:
+# - March CPS: year is the survey year, not the reference year; use year - 1 for the calendar
+#   year referenced by prior-year variables (e.g., povrate, povlev, offpov)
 recode_survey_year <- function(file_year) as.numeric(file_year)
 recode_survey_month <- function(file_month) as.numeric(file_month)
 
@@ -19,6 +22,8 @@ recode_age <- function(raw_age) {
 }
 
 # --- emp (generate_emp.do) --------------------------------------------------
+# Notes:
+# - Universe: lfstat!=.
 recode_emp <- function(lfstat) {
   dplyr::case_when(
     !is.na(lfstat) & lfstat == 1 ~ 1,
@@ -34,6 +39,8 @@ recode_emp <- function(lfstat) {
 # -- every sequential replace-if here MUST pass missing = <current value>,
 # or NA condition values silently corrupt rows instead of leaving them as-is.
 
+# Notes:
+# - Not defined when union coverage is missing
 recode_union <- function(unmem, uncov) {
   union <- dplyr::case_when(!is.na(unmem) | !is.na(uncov) ~ 0, TRUE ~ NA_real_)
   union <- dplyr::if_else(unmem == 1, 1, union, missing = union)
@@ -42,7 +49,11 @@ recode_union <- function(unmem, uncov) {
 }
 
 # --- unemp/nilf (generate_unemp.do, generate_nilf.do) -----------------------
+# Notes:
+# - Universe: lfstat!=.
 recode_unemp <- function(lfstat) dplyr::if_else(lfstat == 2, 1, 0)
+# Notes:
+# - Universe: lfstat!=.
 recode_nilf <- function(lfstat) dplyr::if_else(lfstat == 3, 1, 0)
 
 # --- statecensus/division/region lookup ------------------------------------

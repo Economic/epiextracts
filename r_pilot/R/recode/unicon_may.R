@@ -5,6 +5,8 @@
 # as May of its year with $earnerinfo = 1 and $basicfile = 0.
 
 # final weight: wgtfnl in hundredths
+# Notes:
+# - Sum to civilian, non-institutional population in each month
 recode_finalwgt_may <- function(u_wgtfnl) {
   finalwgt <- u_wgtfnl / 100
   dplyr::if_else(finalwgt <= 0, NA_real_, finalwgt)
@@ -12,6 +14,8 @@ recode_finalwgt_may <- function(u_wgtfnl) {
 
 # metropolitan status: citystat (1-2 central city or balance of metro, 3
 # nonmetro) through 1976, metstat after
+# Notes:
+# - Based on SMSA central city/noncentral status for May 1973-1981
 recode_metstat_may <- function(u_citystat, u_metstat, year) {
   dplyr::case_when(
     year <= 1976 & u_citystat %in% c(1, 2) ~ 1,
@@ -23,7 +27,12 @@ recode_metstat_may <- function(u_citystat, u_metstat, year) {
 }
 
 # class of worker in 4 categories: 2 government, 3 self-employed
+# Notes:
+# - Universe: Class of worker assigned (not necessarily employed)
+# - Different definitions/universes: 1973-1988, 1989-1993, 1994-present
 recode_selfemp_may <- function(u_class4) class_indicator_unicon(u_class4, u_class4 == 3)
+# Notes:
+# - Different definitions/universes CPS May: 1973-1981
 recode_pubsec_may <- function(u_class4) class_indicator_unicon(u_class4, u_class4 == 2)
 
 # union items are coded 0 = yes, 1 = no in the May files; coverage from 1977
@@ -38,6 +47,8 @@ recode_uncov_may <- function(u_uncov, year) {
   )
 }
 # missing through 1976
+# Notes:
+# - Not defined when union coverage is missing
 recode_union_may <- function(unmem, uncov, year) {
   dplyr::if_else(year <= 1976, NA_real_, recode_union(unmem, uncov))
 }
@@ -76,6 +87,9 @@ recode_weekpay_noadj_may <- function(u_wkusern, u_ernwkc, year) {
 }
 
 # hourly rate in cents: hourern through 1978, ernhr after
+# Notes:
+# - For hourly workers only; excludes overtime, tips, commissions
+# - Top-code 1973-84: 99.99
 recode_earnhour_may <- function(u_hourern, u_ernhr, year) {
   nonnegative(dplyr::if_else(year <= 1978, u_hourern / 100, u_ernhr / 100))
 }
@@ -88,6 +102,8 @@ may_wage_hours <- function(hoursumay, hoursuorg, year) {
 
 # hourly wage: the rate for hourly workers, weekly earnings over hours for
 # others (Stata's x/0 is missing); missing in 1980
+# Notes:
+# - Approximates NBER's recommended wage variable
 recode_wage_noadj_may <- function(paidhre, earnhour, weekpay_noadj, hoursumay, hoursuorg, year) {
   hours <- may_wage_hours(hoursumay, hoursuorg, year)
   wage2 <- dplyr::if_else(
@@ -133,6 +149,9 @@ add_weekpay_may <- function(data) {
 #' wage for May: hourly workers' wage_noadj; others' adjusted weekpay over
 #' hours (May question through 1978, earnings-job hours after), trimmed by
 #' the CPI bounds.
+# Notes:
+# - Approximates NBER's recommended wage variable
+# - Includes overtime, tips, commissions for nonhourly
 add_wage_may <- function(data, wage_bounds) {
   data |>
     dplyr::left_join(wage_bounds, by = "year") |>

@@ -30,6 +30,9 @@ recode_uncov <- function(peerncov) {
 }
 
 # --- pubsec (generate_pubsec.do), 1994+ ------------------------------------
+# Notes:
+# - Different definitions/universes CPS Basic: 1976-1988, 1989-1993, 1994-present
+# - 1994-present: For first job only
 recode_pubsec <- function(peio1cow) {
   pubsec <- dplyr::case_when(peio1cow >= 1 & !is.na(peio1cow) ~ 0, TRUE ~ NA_real_)
   dplyr::if_else(peio1cow >= 1 & peio1cow <= 3, 1, pubsec, missing = pubsec)
@@ -48,9 +51,14 @@ recode_whyunemp <- function(pruntype) drop_niu(pruntype)
 
 # --- job changes and multiple jobs (generate_samejob/multjobs/numjobs.do) --
 recode_samejob <- function(puiodp1) yes_no(puiodp1)
+# Notes:
+# - Universe = employed or unemployed
 recode_multjobs <- function(pemjot) yes_no(pemjot)
 
 # employed people have at least one job; pemjnum counts jobs for multiple job holders
+# Notes:
+# - Universe = employed for one job, labor force for 2+ numjobs
+# - Top-code: 4 = four or more jobs
 recode_numjobs <- function(emp, pemjnum) {
   numjobs <- dplyr::if_else(emp == 1, 1, NA_real_, missing = NA_real_)
   stata_replace(numjobs, pemjnum %in% 2:4, pemjnum)
@@ -62,10 +70,27 @@ class_indicator <- function(peio1cow, class) {
   has_class <- !is.na(peio1cow) & peio1cow >= 1
   dplyr::case_when(peio1cow == class ~ 1, has_class ~ 0, TRUE ~ NA_real_)
 }
+# Notes:
+# - Different definitions/universes in 1989-1993, 1994-present
+# - 1994-present: For first job only
 recode_pubfed <- function(peio1cow) class_indicator(peio1cow, 1)
+# Notes:
+# - Different definitions/universes in 1989-1993, 1994-present
+# - 1994-present: For first job only
 recode_pubst <- function(peio1cow) class_indicator(peio1cow, 2)
+# Notes:
+# - Different definitions/universes in 1989-1993, 1994-present
+# - 1994-present: For first job only
 recode_publoc <- function(peio1cow) class_indicator(peio1cow, 3)
+# Notes:
+# - 1994-present: For first job
+# - Universe: Class of worker assigned (not necessarily employed)
+# - Different definitions/universes: 1989-1993, 1994-present
 recode_selfinc <- function(peio1cow) class_indicator(peio1cow, 6)
+# Notes:
+# - 1994-present: For first job
+# - Universe: Class of worker assigned (not necessarily employed)
+# - Different definitions/universes: 1973-1988, 1989-1993, 1994-present
 recode_selfemp <- function(peio1cow) class_indicator(peio1cow, 7)
 
 recode_cow1 <- function(peio1cow) dplyr::if_else(peio1cow <= 0, NA_real_, as.numeric(peio1cow))
@@ -73,6 +98,8 @@ recode_cow2 <- function(peio2cow) dplyr::if_else(peio2cow <= 0, NA_real_, as.num
 
 # --- unemployment durations (generate_unempdur/lookdur.do) ------------------
 recode_unempdur <- function(prunedur) nonnegative(prunedur)
+# Notes:
+# - Definition/universe changes: 1973-1988, 1989-1993, 1994-present
 recode_lookdur <- function(pelkdur) nonnegative(pelkdur)
 
 # --- discwork (generate_discwork.do): everyone 0 unless discouraged ----------
@@ -80,6 +107,9 @@ recode_discwork <- function(prdisc) dplyr::if_else(prdisc %in% c(1, 2), 1, 0)
 
 # --- part-time and work status (generate_ptecon.do, generate_ftptstat.do) --
 # ptecon covers work statuses 2-10; 3 and 6 are part-time for economic reasons
+# Notes:
+# - Universe = those usually FT or usually PT
+# - Definition/universe change 1989-1993, 1994-present
 recode_ptecon <- function(prwkstat) {
   dplyr::case_when(
     prwkstat %in% c(3, 6) ~ 1,
@@ -94,6 +124,10 @@ recode_hoursu2 <- function(pehrusl2) nonnegative(pehrusl2)
 recode_hoursut <- function(pehruslt) nonnegative(pehruslt)
 recode_hourslw1 <- function(pehract1) nonnegative(pehract1)
 recode_hourslw2 <- function(pehract2) nonnegative(pehract2)
+# Notes:
+# - Universe/definition changes 1973-1988, 1989-1993, 1994-present
+# - Top-coding inconsistent across time
+# - Top-code 1994-present: 198
 recode_hourslwt <- function(pehractt) nonnegative(pehractt)
 
 # --- hours vary (generate_hoursvary/hoursvary2/hoursvaryt.do) ---------------
@@ -109,6 +143,8 @@ recode_hoursvaryt <- function(pehruslt) hours_vary(pehruslt)
 # --- telework (generate_telework.do, generate_hourslwtw.do) -----------------
 # 2022m10-2024m5 from the telework supplement (ptcovr1/ptcovr2, merged in
 # read_raw_year()); the basic file carries pttlwk/pttlwkhr from 2024m6
+# Notes:
+# - Universe restricted to employed at work
 recode_telework <- function(year, month, ptcovr1, pttlwk) {
   date <- ym(year, month)
   telework <- dplyr::case_when(
@@ -119,6 +155,8 @@ recode_telework <- function(year, month, ptcovr1, pttlwk) {
   telework <- dplyr::if_else(telework == 2, 0, telework)
   nonnegative(telework)
 }
+# Notes:
+# - Universe restricted to employed at work
 recode_hourslwtw <- function(year, month, ptcovr2, pttlwkhr) {
   date <- ym(year, month)
   hours <- dplyr::case_when(

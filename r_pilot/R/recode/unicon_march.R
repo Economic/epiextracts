@@ -8,6 +8,8 @@
 # --- identifiers (generate_minsamp/hrhhid/hrhhid2/pulineno/hserial.do) ------
 
 # month in sample: code 9 is missing in 1962 and 1967
+# Notes:
+# - Caution using data in 1962 and 1967.
 recode_minsamp_unicon_march <- function(u_mis, year) {
   dplyr::if_else(year %in% c(1962, 1967) & u_mis == 9, NA_real_, as.numeric(u_mis))
 }
@@ -60,6 +62,10 @@ recode_pulineno_unicon_march <- function(u_lineno, year) {
 #' numbers households in record order (_hhid is reused for unrelated
 #' households); 1968-1975 groups _hhid after moving misidentified records;
 #' from 1976 the file's own sequence number.
+# Notes:
+# - 1963-1967 Unicon March: sequential households in record order, derived from _hhid
+# - 1969-1971 Unicon March: four related subfamily heads with the previous household's _hhid are
+#   moved to the household they sit in (hrhhid also corrected)
 recode_hserial_unicon_march <- function(u__hhid, u_famdesc, u_recnum, u_hhseq, year) {
   yr <- unique(year)
   if (yr >= 1976) {
@@ -125,6 +131,10 @@ recode_famtype_unicon_march <- function(u_famtyp, u_famdesc, year) {
 #' samples scaled 3/8 (redesigned) and 5/8 (traditional). Population-control
 #' years use the alternate weights Census's published series use: wgtalt in
 #' 1980 and 1993, the revised marsupwt_rev in 2011, 2021 and 2025.
+# Notes:
+# - Population controls match Census's published historical income tables
+# - 1980, 1993: wgtalt (1980 and 1990 Census-based alternate weights)
+# - 1962 and 1966 adjusted using IPUMS methodology
 recode_asecwgt_unicon_march <- function(u_wgt, u_wgtalt, year) {
   factor <- dplyr::case_when(year == 1963 ~ 1.3675, year == 1966 ~ 0.5043, TRUE ~ 1)
   asecwgt <- dplyr::if_else(year %in% c(1980, 1993), u_wgtalt / 100, u_wgt / 100 * factor)
@@ -137,6 +147,15 @@ recode_asecwgt_unicon_march <- function(u_wgt, u_wgtalt, year) {
 #' 2025 the reference person's asecwgt. Group-quarters households are
 #' missing: lvqtyp (1962: 1, 1963-1975: 2, any member), htype2 2 (1976-1987),
 #' hhtype 9-10 (1988+).
+# Notes:
+# - Household weight, based on head of household
+# - 1962-1976: Unicon March: asecwgt of household head (_relhd)
+# - 1968-1975: Unicon March: falls back to asecwgt of hhrel head if no _relhd head
+# - March population controls match Census's published historical income tables (see asecwgt)
+# - 1980: head's asecwgt (wgtalt); 1993: hhwgtalt; 2011, 2021, 2025: reference person's revised
+#   asecwgt
+# - March: missing for group quarters units (lvqtyp 1962-1975, htype2 1976-1987, hhtype
+#   1988-present)
 recode_hhwgt_unicon_march <- function(
   asecwgt,
   hserial,
@@ -179,6 +198,13 @@ recode_hhwgt_unicon_march <- function(
 #' family reference person's asecwgt, or the first person's where a family
 #' has none (file order; Stata's order after its sort can differ for ties),
 #' and unrelated individuals' own.
+# Notes:
+# - Family weight, based on head of family
+# - 1976 March: asecwgt (for first person in family)
+# - 1963, 1964, 1966, 2011, 2021, 2025 March: asecwgt of family reference person (own asecwgt for
+#   unrelated individuals)
+# - 1980 March: wgtalt of the member whose wgt equals Unicon famwgt (own wgtalt for individuals);
+#   1993 March: fmwgtalt
 recode_famwgt_unicon_march <- function(
   asecwgt,
   hserial,
@@ -299,6 +325,11 @@ recode_metstat_unicon_march <- function(u_citystat, u_metstat, year) {
 
 # Hispanic from 1971 (0 before): _spneth / a_reorgn 1-7, missing for 9-10
 # (through 2002); then prdthsp, as for Basic
+# Notes:
+# - not Hispanic includes nonresponse, missing, etc., in order to be consistent with other race
+#   variables like wbho
+# - 1971-2002 March: "don't know" and "NA" responses (_spneth, a_reorgn 9-10) are missing; wbho
+#   and other race variables still count them as not Hispanic
 recode_hispanic_unicon_march <- function(u__spneth, year) {
   hispanic <- rep(0, length(year))
   if (unique(year) < 1971) {
@@ -318,6 +349,8 @@ recode_wbho_unicon_march <- function(u_race, year, hispanic) {
   stata_replace(wbho, hispanic == 1, 3)
 }
 # from 1988: Asian (4) apart from other (3 and, through 1995, 5)
+# Notes:
+# - Asians include Hawaiian/Pacific Islanders
 recode_wbhao_unicon_march <- function(u_race, year, hispanic) {
   yr <- unique(year)
   if (yr < 1988) {
@@ -370,6 +403,9 @@ recode_citistat_unicon_march <- function(u_citstat, year) {
   dplyr::if_else(year >= 1994, as.numeric(u_citstat), NA_real_)
 }
 
+# Notes:
+# - 1976-1982 March: Not married includes age < 14
+# - 1983-1988 March: Not married includes age < 15
 recode_married_unicon_march <- function(u__marstat) {
   dplyr::case_when(
     u__marstat >= 3 & u__marstat <= 6 ~ 0,
@@ -501,6 +537,10 @@ recode_whyunemp_unicon_march <- function(u_runemp, u_runtype, year) {
 # 1963-1987 (1 private, 2 government, 3 self-employed, 4-5 other), 1988-1997
 # (1 private, 2-4 federal/state/local, 5 self-employed incorporated, 6
 # unincorporated, 7-8 without pay/never worked)
+# Notes:
+# - 1994-present: For first job
+# - Universe: Class of worker assigned (not necessarily employed)
+# - Different definitions/universes: 1973-1988, 1989-1993, 1994-present
 recode_selfemp_unicon_march <- function(u_class, year) {
   yr <- unique(year)
   # 1962's private class is 0, so any class counts
@@ -513,10 +553,25 @@ recode_selfemp_unicon_march <- function(u_class, year) {
 class_1988_unicon_march <- function(u_class, year, code) {
   dplyr::if_else(year >= 1988, class_indicator_unicon(u_class, u_class == code), NA_real_)
 }
+# Notes:
+# - 1994-present: For first job
+# - Universe: Class of worker assigned (not necessarily employed)
+# - Different definitions/universes: 1989-1993, 1994-present
 recode_selfinc_unicon_march <- function(u_class, year) class_1988_unicon_march(u_class, year, 5)
+# Notes:
+# - Different definitions/universes in 1989-1993, 1994-present
+# - 1994-present: For first job only
 recode_pubfed_unicon_march <- function(u_class, year) class_1988_unicon_march(u_class, year, 2)
+# Notes:
+# - Different definitions/universes in 1989-1993, 1994-present
+# - 1994-present: For first job only
 recode_pubst_unicon_march <- function(u_class, year) class_1988_unicon_march(u_class, year, 3)
+# Notes:
+# - Different definitions/universes in 1989-1993, 1994-present
+# - 1994-present: For first job only
 recode_publoc_unicon_march <- function(u_class, year) class_1988_unicon_march(u_class, year, 4)
+# Notes:
+# - 1994-present: For first job only
 recode_pubsec_unicon_march <- function(u_class, year) {
   yr <- unique(year)
   if (yr == 1962) {
@@ -566,6 +621,13 @@ recode_discwork_unicon_march <- function(u_dscwk, year) {
 #' full/part-time status from 1976: 1976-1987 _wkstat (3 and 5 onto 11 and
 #' 12), 1988-1993 wkstat and wksch; not in the labor force is 1. From 1994
 #' rwkstat (positive values).
+# Notes:
+# - 1976-1987 Unicon March: _wkstat (unemployed only), lfstat (not in labor force)
+# - 1988-1993 Unicon March: wkstat, wksch (part-time for economic reasons, unemployed), lfstat
+#   (not in labor force)
+# - 1976-1993 March: employed full-time schedules and part-time workers (other than 1988-1993
+#   economic reasons) are missing; no exact counterpart in prwkstat categories
+# - Not in labor force is coded 1; IPUMS WKSTAT includes it in NIU
 recode_ftptstat_unicon_march <- function(u__wkstat, u_wkstat, u_wksch, u_rwkstat, lfstat, year) {
   yr <- unique(year)
   ftptstat <- rep(NA_real_, length(year))
@@ -594,12 +656,19 @@ recode_paidhre_unicon_march <- function(u_ernpdh, year) {
 }
 
 # usual weekly hours from 1979 (0 is missing for Unicon)
+# Notes:
+# - 1979-1993 March: 'Hours vary' coded as 0
 recode_hoursut_unicon_march <- function(u_ernush, year) {
   hours <- dplyr::if_else(year >= 1979 & u_ernush != 0, as.numeric(u_ernush), NA_real_)
   nonnegative(hours)
 }
 
 # hours worked last week (1962-1967: 99 is none)
+# Notes:
+# - Universe/definition changes 1973-1988, 1989-1993, 1994-present
+# - Top-coding inconsistent across time
+# - Top-code 1973-1993: 99
+# - Top-code 1994-present: 198
 recode_hourslwt_unicon_march <- function(u_hours, year) {
   if (unique(year) <= 1967) {
     return(dplyr::case_when(
@@ -636,6 +705,11 @@ recode_hoursvary_unicon_march <- function(u_ernush, year) {
 }
 
 # hourly rate from 1979
+# Notes:
+# - For hourly workers only; excludes overtime, tips, commissions
+# - Top-code 1973-84: 99.99
+# - Top-code 1985-2002, < 20 usual hours: 99.99
+# - Top-code 1985-2002, 20+ usual hours: 1923.07/(usual hours)
 recode_earnhour_unicon_march <- function(u_ernhr, year) {
   nonnegative(dplyr::if_else(year >= 1979, as.numeric(u_ernhr), NA_real_))
 }
@@ -646,11 +720,18 @@ recode_a_earnhour_unicon_march <- function(earnhour, u_ahours, year) {
 
 # --- family (generate_i_faminc/ownchild/famrel.do) -----------------------------
 
+# Notes:
+# - Census imputes hefaminc to remove missing — zero or near-zero missing rates reflect Census
+#   imputation, not complete reporting
 recode_i_faminc_unicon_march <- function(u_hfminc, year) {
   dplyr::if_else(year == 1988 | year >= 1990, march_faminc_old(u_hfminc), NA_real_)
 }
 
 # own children under 18 from 1963 (1963-1975 code 10 is missing)
+# Notes:
+# - Universe: family reference person or spouse
+# - 1963-1967 March: topcode=7
+# - 1967-present March: topcode=9
 recode_ownchild_unicon_march <- function(u_child18, year) {
   yr <- unique(year)
   if (yr == 1962) {
@@ -660,6 +741,8 @@ recode_ownchild_unicon_march <- function(u_child18, year) {
 }
 
 # family relationship: 1962-1967 codes 0-3 up one (4 is 0); 1968-1987 none
+# Notes:
+# - 1976-1987 March: famrel only breaks down sub- and secondary families, excluded
 recode_famrel_unicon_march <- function(u_famrel, year) {
   yr <- unique(year)
   if (yr <= 1967) {
@@ -695,6 +778,9 @@ recode_occcode_unicon_march <- function(u_occ) {
 march_from <- function(x, year, first) dplyr::if_else(year >= first, as.numeric(x), NA_real_)
 recode_earn_unicon_march <- function(u_incern, year) march_from(u_incern, year, 1976)
 
+# Notes:
+# - Income of the person's own family; related subfamilies have their own income (see offfaminc
+#   for primary and related subfamilies combined)
 recode_faminc_unicon_march <- function(u__faminc, year) march_from(u__faminc, year, 1963)
 
 recode_famern_unicon_march <- function(u_famern, year) march_from(u_famern, year, 1968)
@@ -706,6 +792,8 @@ recode_hhinc_unicon_march <- function(u__hhinc, year) march_from(u__hhinc, year,
 recode_hhpct_unicon_march <- function(u_hhpct, year) march_from(u_hhpct, year, 1976)
 
 # wage and salary income, for ages 14+ (15+ from 1980), the income universe
+# Notes:
+# - Universe: age 14+ for 1962-1979, age 15+ for 1980-present
 recode_wagesal_unicon_march <- function(u__incwag, age, year) {
   march_income_universe(u__incwag, age, year)
 }
@@ -718,6 +806,8 @@ recode_hoursly_unicon_march <- function(u_hrslyr, year) {
 }
 
 # worked last year from 1989 (1 yes, 2 no)
+# Notes:
+# - 1988-present universe: age 15+
 recode_wrkly_unicon_march <- function(u_chkwrk, year) {
   dplyr::if_else(year >= 1989, yes_no(u_chkwrk), NA_real_)
 }
@@ -725,10 +815,16 @@ recode_wrkly_unicon_march <- function(u_chkwrk, year) {
 # weeks worked last year (1-52) from 1976, and in intervals: 1963-1975 the
 # files' own intervals (codes 1-7 down one, armed forces 9 as 7), then
 # grouped from the weeks; 0 weeks is missing
+# Notes:
+# - Zero weeks worked coded as missing
+# - See i_weeksly for intervalled values back to 1963
 recode_weeksly_unicon_march <- function(u_wkslyr, year) {
   march_weeks(march_from(u_wkslyr, year, 1976))
 }
 
+# Notes:
+# - Binned values exist for 1963-1975 in Unicon
+# - Armed forces data only available for 1963-1975 data
 recode_i_weeksly_unicon_march <- function(u_wkslyr, year) {
   yr <- unique(year)
   if (yr == 1962) {
@@ -744,6 +840,10 @@ recode_i_weeksly_unicon_march <- function(u_wkslyr, year) {
 #' (private, government 8, self-employed 6, without pay 7; 1962 numbered from
 #' 0), then the file's own codes (positive values). 1988-1989 keep it only
 #' for civilians (_popstat 1) who worked last year (chkwrk 1).
+# Notes:
+# - 1962-1975: Self-employed, incorporated included in Private
+# - 1988-1989 Unicon March: universe limited to civilians (_popstat) who worked last year per
+#   interviewer check item (chkwrk)
 recode_cowly_unicon_march <- function(u_clslyr, u__popstat, u_chkwrk, year) {
   yr <- unique(year)
   if (yr <= 1975) {
@@ -760,6 +860,9 @@ recode_cowly_unicon_march <- function(u_clslyr, u__popstat, u_chkwrk, year) {
 #' weeks looking for work last year, intervalled: codes 1-6 down one (code 7
 #' and negative codes missing), from 1968; ages 14+ (15+ from 1980). From
 #' 1998 welknw, 0 for anyone with no weeks looking (nwlkwk 0).
+# Notes:
+# - 1968-1997 Unicon March: missing for persons under 14 (1968-1979) or 15 (1980-1997); 1994
+#   children miscoded as civilian adults
 recode_lookdurly_unicon_march <- function(u_wklknw, age, year) {
   if (unique(year) < 1968) {
     return(rep(NA_real_, length(year)))
@@ -779,6 +882,8 @@ recode_lookdurly_unicon_march <- function(u_wklknw, age, year) {
 #' (as published; 2001-2004 with the household-wide plan flags), hicovly3
 #' 2000-2014 (revised recodes; 2014 traditional questionnaire), hicovly4
 #' 2014-2018 (2014 redesigned questionnaire), hicovly5 2018 on.
+# Notes:
+# - Covered: Medicaid, Medicare, private, or military health care (Census definition)
 recode_hicovly1_unicon_march <- function(u_mcaid, u_mcare, u_covhi, u_champ, u_chmc, u_chhi, year) {
   yr <- unique(year)
   if (yr < 1988) {
@@ -792,6 +897,8 @@ recode_hicovly1_unicon_march <- function(u_mcaid, u_mcare, u_covhi, u_champ, u_c
 
 # Indian Health Service last year: 1995-2000 any "other coverage" type 4
 # flag or type 7 (everyone else 0); then ihsflg
+# Notes:
+# - 1995-present universe: All persons (not infants born after calendar year)
 recode_hiihsly_unicon_march <- function(
   u_otyp4,
   u_othstyp1,
@@ -814,6 +921,8 @@ recode_hiihsly_unicon_march <- function(
 }
 
 # Medicaid last year from 1980 (1988-1994 also children's Medicaid, chmc)
+# Notes:
+# - 1980-present universe: All persons (not infants born after calendar year)
 recode_himcaidly_unicon_march <- function(u_mcaid, u_chmc, year) {
   yr <- unique(year)
   if (yr < 1980) {
@@ -830,6 +939,8 @@ recode_himcaidly_unicon_march <- function(u_mcaid, u_chmc, year) {
 #' Medicare last year from 1980: 1980-1987 missing outside the universe
 #' (hvcare 0); 1995-1997 only where chmc is 0, 1998-2018 ch_mc 0; from 2019
 #' only adults (prpertyp 2-3)
+# Notes:
+# - 1980-present universe: All persons (not infants born after calendar year)
 recode_himcarely_unicon_march <- function(u_mcare, u_hvcare, u_chmc, year) {
   yr <- unique(year)
   if (yr < 1980) {
@@ -848,6 +959,10 @@ recode_himcarely_unicon_march <- function(u_mcare, u_hvcare, u_chmc, year) {
 #' Private coverage last year from 1988: covhi (1988-1994 also children's
 #' private coverage, chhi 1-2), cov_hi from 1998 (1998-1999 also the
 #' household-wide plan flags), priv from 2019
+# Notes:
+# - 1988-present universe: All persons (not infants born after calendar year)
+# - 1988-1994 Unicon: adds children covered by private plans (chhi), consistent with hicovly1;
+#   differs from IPUMS COVERPI
 recode_hiprivly_unicon_march <- function(u_covhi, u_chhi, year) {
   yr <- unique(year)
   if (yr < 1988) {
@@ -863,6 +978,8 @@ recode_hiprivly_unicon_march <- function(u_covhi, u_chhi, year) {
 #' Other coverage last year from 1980: military/veteran (champ), plus Indian
 #' Health Service from 1995; from 2019 IHS, active-duty, CHAMPVA and VA care
 #' (0 only when all four are no)
+# Notes:
+# - 1980-present universe: All persons (not infants born after calendar year)
 recode_higotherly_unicon_march <- function(u_champ, hiihsly, year) {
   yr <- unique(year)
   if (yr < 1980) {
@@ -889,8 +1006,12 @@ recode_hiownpaidly_unicon_march <- function(u_hipaid, year) {
 
 # pension plan at work and inclusion in it, from 1980 (Unicon's inclusion
 # item is pensincl)
+# Notes:
+# - 1980-present universe: Those who worked last year
 recode_penplan_unicon_march <- function(u_penplan, year) march_window(yes_no(u_penplan), year, 1980)
 
+# Notes:
+# - 1980-present universe: Employer-provided pension plan
 recode_penincl_unicon_march <- function(u_pensincl, year) {
   march_window(yes_no(u_pensincl), year, 1980)
 }
@@ -901,20 +1022,32 @@ recode_foodstamps_unicon_march <- function(u_fdstmp, year) {
   march_window(yes_no(u_fdstmp), year, 1980)
 }
 
+# Notes:
+# - 1976-1988 universe: Households not buying and do not own their own
+# - 1988-present: Households renting
 recode_pubhouse_unicon_march <- function(u_public, year) march_window(yes_no(u_public), year, 1976)
 
+# Notes:
+# - 1976-present universe: Households not buying and do not own their own, but don't live in
+#   public housing, pubhouse == 0
 recode_rentsub_unicon_march <- function(u_rensub, year) march_window(yes_no(u_rensub), year, 1976)
 
 # tenure from 1976 (0 is missing)
+# Notes:
+# - 1976-present universe: All households
 recode_hhtenure_unicon_march <- function(u_tenure, year) {
   march_window(dplyr::if_else(u_tenure == 0, NA_real_, as.numeric(u_tenure)), year, 1976)
 }
 
+# Notes:
+# - Universe defined for all persons that moved in the previous year
 recode_dhhtype_unicon_march <- function(u_hhrel2, year) {
   march_window(march_hhtype_detail(u_hhrel2), year, 1976)
 }
 
 # kind of family from 1976: 1 husband-wife, 3 other (2019 on fkindex 1-2 kept)
+# Notes:
+# - Universe defined for all families
 recode_famkind_unicon_march <- function(u_famunit, year) {
   march_window(dplyr::case_when(u_famunit == 1 ~ 1, u_famunit > 1 ~ 3, TRUE ~ NA_real_), year, 1976)
 }
@@ -925,6 +1058,8 @@ recode_disability_unicon_march <- function(u_hrcpds, year) {
 }
 
 # parents present from 1976 (0 is missing)
+# Notes:
+# - Universe defined for all family members under 18
 recode_parent_unicon_march <- function(u_prntrc, year) {
   march_window(dplyr::if_else(u_prntrc == 0, NA_real_, as.numeric(u_prntrc)), year, 1976)
 }
@@ -935,6 +1070,9 @@ recode_parent_unicon_march <- function(u_prntrc, year) {
 #' In the poverty universe: everyone but unrelated individuals under 14
 #' (15 from 1980): famdesc above 4 (1963-1967) or 5 (1968-1987), then
 #' famtype 5. Missing famdesc counts as above (Stata), missing age doesn't.
+# Notes:
+# - Universe definition from 1980-present: all persons except for unrelated individuals under age
+#   15
 recode_offpovuniverse_unicon_march <- function(u_famdesc, famtype, age, year) {
   yr <- unique(year)
   if (yr == 1962) {

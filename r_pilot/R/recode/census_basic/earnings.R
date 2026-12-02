@@ -45,6 +45,12 @@ recode_hoursuorg <- function(peernhro, hoursu1, minsamp) {
 
 # --- earnhour (generate_earnhour.do): hourly workers' reported rate ------
 # prernhly (...-2021m2) / pternhly (2021m3+), raw column renamed mid-2021.
+# Notes:
+# - For hourly workers only; excludes overtime, tips, commissions
+# - Top-code 1985-2002, < 20 usual hours: 99.99
+# - Top-code 1985-2002, 20+ usual hours: 1923.07/(usual hours)
+# - Top-code 2003-present, < 29 usual hours: 99.99
+# - Top-code 2003-present, 29+ usual hours: 2885.07/(usual hours)
 recode_earnhour <- function(year, month, prernhly, pternhly) {
   earnhour <- dplyr::if_else(
     year < 2021 | (year == 2021 & month <= 2),
@@ -68,6 +74,8 @@ recode_weekpay_noadj <- function(year, month, prernwa, pternwa) {
 # --- wage_noadj (generate_wage_noadj.do) -----------------------------------
 # earnhour for hourly workers; weekpay_noadj/hoursu1 for nonhourly. Guard
 # div-by-zero/NA explicitly -- Stata's x/0 is missing, R's is Inf.
+# Notes:
+# - Approximates NBER's recommended wage variable
 recode_wage_noadj <- function(paidhre, earnhour, weekpay_noadj, hoursu1) {
   wage2 <- dplyr::if_else(
     paidhre == 0 & !is.na(hoursu1) & hoursu1 > 0,
@@ -127,6 +135,8 @@ recode_otcamt <- function(paidhre, otcrec, peern, ptern, year, month) {
 # Hourly workers' rate plus overtime/tips/commissions per hour; nonhourly
 # workers get wage_noadj. The script checks peernhro but divides by hoursuorg,
 # which equals peernhro whenever that check passes.
+# Notes:
+# - Covers only hourly workers who report hourly rate of pay
 recode_wageotc_noadj <- function(
   paidhre,
   earnhour,
