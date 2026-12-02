@@ -88,6 +88,7 @@ hoursvary2,hours,hours,basic,column,,TRUE,basic;org;may;march,0,integer,"Usual h
 hoursvaryt,hours,hours,basic,column,,TRUE,basic;org;may;march,0,integer,"Usual hours vary, all jobs"
 hoursuint,hours,hours,basic,column,,TRUE,basic;org;may,0,integer,"Usual hours worked weekly, intervalled"
 hoursvary,hours,hours,basic,column,,TRUE,basic;org;may;march,0,integer,"Usual hours vary, main job"
+indcode,industry,indocc,basic,column,,TRUE,basic;org;may;march,0,integer,Industry recode
 ind70,industry,indocc,basic,column,,TRUE,basic;org;may;march,0,,1970 Census Industry Classification
 ind80,industry,indocc,basic,column,,TRUE,basic;org;may;march,0,,1980 Census Industry Classification
 ind90,industry,indocc,basic,column,,TRUE,basic;org;may;march,0,,1990 Census Industry Classification
@@ -140,7 +141,6 @@ weekpay,earnings,income,wages,table,weekpay_noadj;tc_weekpay;female;age;orgwgt;m
 wage,earnings,income,wages,table,wage_noadj;weekpay;hoursu1i;hoursu1;hoursvary1;paidhre;year;hoursuorg;hoursumay,TRUE,basic;org;may,0.01,,Hourly wage (adjusted)
 wageotc,earnings,income,wages,table,wageotc_noadj;wage;paidhre;year,TRUE,basic;org;may,0.01,,Hourly wage (adjusted) - OTC consistent
 raw_age,demographics,,basic,column,,FALSE,,,,
-indcode,industry,indocc,basic,column,,TRUE,march,0,integer,Industry recode
 ptwk,earnings,,basic,column,,FALSE,,,,
 ptdtrace,demographics,,basic,column,,FALSE,,,,
 hserial,ids,id,basic,column,,TRUE,march,0,,ASEC: Household serial number

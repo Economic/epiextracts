@@ -55,7 +55,9 @@ test_that("every raw column exists in at least one dictionary the configured yea
 
 test_that("export columns follow registry order and exclude intermediates", {
   basic <- export_columns(registry, "basic")
-  expect_false(any(c("raw_age", "indcode", "ptwk", "ptdtrace") %in% basic))
+  expect_false(any(c("raw_age", "ptwk", "ptdtrace") %in% basic))
+  # indcode is exported everywhere, just before the classifications
+  expect_equal(basic[match("indcode", basic) + 1], "ind70")
   expect_equal(basic, registry$variable[registry$export & grepl("basic", registry$samples)])
   expect_equal(export_columns(registry, "org"), basic)
 })

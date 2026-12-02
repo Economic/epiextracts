@@ -1,3 +1,6 @@
 sample,variable,check,reason
 ,ind17,value labels,"Label 3191 was a typo for code 3291 (Machinery manufacturing, n.e.c. or not specified), and 480 (Not specified type of mining) was missing; fixed in R and Stata 2026-11-25, after the published files"
 ,ind22,value labels,"Label 3191 was a typo for code 3291 (Machinery manufacturing, n.e.c. or not specified), and 480 (Not specified type of mining) was missing; fixed in R and Stata 2026-11-25, after the published files"
+basic,indcode,new column,"Exported in every sample from 2026-12 (Stata's files have it in March only), so users can read the original industry code across classifications"
+org,indcode,new column,"Exported in every sample from 2026-12 (Stata's files have it in March only), so users can read the original industry code across classifications"
+may,indcode,new column,"Exported in every sample from 2026-12 (Stata's files have it in March only), so users can read the original industry code across classifications"

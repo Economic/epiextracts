@@ -63,6 +63,37 @@ test_that("listed metadata changes don't fail the gate, others still do", {
   expect_no_error(parity_gate(values, metadata[1, ], exceptions))
 })
 
+test_that("a column R adds fails the gate unless listed as a new column", {
+  # as compare_values_year() reports a column the published file lacks
+  values <- tibble::tibble(
+    sample = "basic",
+    year = 2024L,
+    variable = "indcode",
+    in_reference = FALSE,
+    n_only_r = 0,
+    n_only_stata = 0,
+    n_missingness_mismatch = NA_real_,
+    n_value_mismatch = NA_real_,
+    n_not_whole = NA_real_,
+    n_compared = NA_real_,
+    n_excepted_mismatch = NA_real_
+  )
+  metadata <- tibble::tibble(
+    sample = "basic",
+    year = 2024L,
+    check = "data label",
+    variable = "(dataset)",
+    published = "a",
+    r = "a",
+    ok = TRUE
+  )
+  path <- withr::local_tempfile(fileext = ".csv")
+  writeLines(c("sample,variable,check,reason", "org,indcode,new column,added"), path)
+  expect_error(parity_gate(values, metadata, read_parity_metadata_exceptions(path)), "indcode")
+  writeLines(c("sample,variable,check,reason", "basic,indcode,new column,added"), path)
+  expect_no_error(parity_gate(values, metadata, read_parity_metadata_exceptions(path)))
+})
+
 test_that("file names follow write_extract(): annual, monthly for a partial year, none for ORG before 1979", {
   full <- list(year = 2024L, months = 1:12, partial = FALSE)
   partial <- list(year = 2026L, months = 1:2, partial = TRUE)

@@ -135,6 +135,7 @@ read_parity_exceptions <- function(exceptions_file) {
 #' (parity_metadata_exceptions.csv: sample, variable, check, reason; a blank
 #' sample means every sample), e.g. a corrected value label. Their metadata
 #' mismatches are still in reports/parity_metadata.csv but don't fail the gate.
+#' Check "new column": a variable R exports that the published files lack.
 read_parity_metadata_exceptions <- function(exceptions_file) {
   exceptions <- readr::read_csv(exceptions_file, col_types = "cccc", na = "")
   dplyr::bind_rows(
@@ -346,6 +347,15 @@ parity_gate <- function(value_report, metadata_report, metadata_exceptions = NUL
         n_value_mismatch > 0 |
         n_not_whole > 0
     )
+  # columns R adds on purpose (check "new column" in the metadata
+  # exceptions) aren't in the published files, which isn't a failure
+  if (!is.null(metadata_exceptions)) {
+    new_columns <- dplyr::filter(metadata_exceptions, check == "new column")
+    value_failures <- dplyr::filter(
+      value_failures,
+      in_reference | !paste(sample, variable) %in% paste(new_columns$sample, new_columns$variable)
+    )
+  }
   metadata_failures <- dplyr::filter(metadata_report, !ok)
   # intended metadata changes (e.g. corrected labels) don't fail the gate
   if (!is.null(metadata_exceptions) && nrow(metadata_failures) > 0) {
