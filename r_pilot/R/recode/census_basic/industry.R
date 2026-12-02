@@ -6,13 +6,13 @@
 # The classifications computed from indcode and occcode are in
 # recode/all_sources/industry_occupation.R.
 
-# --- indcode (generate_indcode.do), 1994+ ----------------------------------
+# --- indcode, 1994+ --------------------------------------------------------
 recode_indcode <- function(peio1icd) {
   indcode <- as.numeric(peio1icd)
   dplyr::if_else(indcode < 0, NA_real_, indcode)
 }
 
-# --- occcode (generate_occcode.do): peio1ocd, renamed ptio1ocd from 2021m3 --
+# --- occcode: peio1ocd, renamed ptio1ocd from 2021m3 ------------------------
 recode_occcode <- function(year, month, peio1ocd, ptio1ocd) {
   occcode <- dplyr::if_else(
     ym(year, month) <= ym(2021, 2),

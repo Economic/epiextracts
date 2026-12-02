@@ -18,10 +18,10 @@ basic;org;may,proxy,Labor force information collected by self or proxy
 ,famtype,Type of family
 march,famtype,1968-1975 Unicon March: famtyp missing data
 ,finalwgt,"Sum to civilian, non-institutional population in each month"
-basic;org;may,cmpwgt,"Sum to civilian, non-institutional population age > 16 in each month"
+basic;org;may,cmpwgt,"Sum to civilian, non-institutional population age >= 16 in each month"
 basic;org;may,cmpwgt,Use to replicate BLS statistics
-basic;org;may,basicwgt,"Sum to civilian, non-institutional population age > 16 in each month"
-basic;org;may,basicwgt,"Combination of finalwgt and pwcmpwgt, but defined only for age > 16"
+basic;org;may,basicwgt,"Sum to civilian, non-institutional population age >= 16 in each month"
+basic;org;may,basicwgt,"Combination of finalwgt and pwcmpwgt, but defined only for age >= 16"
 basic;org;may,basicwgt,Used by EPI for most labor force statistics
 org,orgwgt,Only for information collected only in ORG
 basic;org;may,orgwgt,"Sum to civilian, non-institutional population in each month"

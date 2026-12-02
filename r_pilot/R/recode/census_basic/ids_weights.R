@@ -63,7 +63,7 @@ recode_proxy <- function(puslfprx) {
   dplyr::if_else(puslfprx >= 1 & puslfprx <= 3, as.numeric(puslfprx), NA_real_)
 }
 
-# --- hhwgt/famwgt (generate_hhwgt.do, generate_famwgt.do) -------------------
+# --- hhwgt/famwgt -----------------------------------------------------------
 # The dictionaries already apply hwhhwgt's 4 implied decimals, except
 # cpsbapr94 and cpsbjun95 (1994m4-1995m8), which read it unscaled.
 # Notes:
@@ -80,11 +80,11 @@ recode_hhwgt <- function(hwhhwgt, year, month) {
 #   family/household counterparts
 recode_famwgt <- function(pwfmwgt) as.numeric(pwfmwgt)
 
-# --- cmpwgt (generate_cmpwgt.do), 1998+ -------------------------------------
+# --- cmpwgt, 1998+ ----------------------------------------------------------
 # Census-2000-based reweighted series (nwcmpwgt) supersedes pwcmpwgt for
 # 2000-2002 only; nwcmpwgt is absent/NA outside that window by construction.
 # Notes:
-# - Sum to civilian, non-institutional population age > 16 in each month
+# - Sum to civilian, non-institutional population age >= 16 in each month
 # - Use to replicate BLS statistics
 recode_cmpwgt <- function(pwcmpwgt, nwcmpwgt, year, reweight_years) {
   cmpwgt <- dplyr::if_else(
@@ -95,7 +95,7 @@ recode_cmpwgt <- function(pwcmpwgt, nwcmpwgt, year, reweight_years) {
   dplyr::if_else(cmpwgt <= 0, NA_real_, cmpwgt)
 }
 
-# --- finalwgt (generate_finalwgt.do), Census era Basic Monthly 1994+ -------
+# --- finalwgt, Census era Basic Monthly 1994+ ------------------------------
 # Census-2000-based nwsswgt replaces pwsswgt in the reweight years.
 # Notes:
 # - Sum to civilian, non-institutional population in each month
@@ -104,20 +104,20 @@ recode_finalwgt <- function(pwsswgt, nwsswgt, year, reweight_years) {
   dplyr::if_else(finalwgt <= 0, NA_real_, finalwgt)
 }
 
-# --- basicwgt (generate_basicwgt.do), Census era Basic Monthly 1994+ -------
+# --- basicwgt, Census era Basic Monthly 1994+ ------------------------------
 # finalwgt through 1997, cmpwgt from 1998. Age floor uses the RAW
 # (untopcoded) age variable, not the generated `age`.
 # Notes:
-# - Combination of finalwgt and pwcmpwgt, but defined only for age > 16
+# - Combination of finalwgt and pwcmpwgt, but defined only for age >= 16
 recode_basicwgt <- function(cmpwgt, finalwgt, raw_age, year) {
   basicwgt <- dplyr::if_else(year <= 1997, finalwgt, cmpwgt)
   dplyr::if_else(raw_age < 16 | is.na(raw_age), NA_real_, basicwgt)
 }
 
-# --- minsamp (generate_minsamp.do), Census era Basic Monthly 1994+ ---------
+# --- minsamp, Census era Basic Monthly 1994+ -------------------------------
 recode_minsamp <- function(hrmis) as.numeric(hrmis)
 
-# --- orgwgt (generate_orgwgt.do), Census era Basic Monthly 1994+ -----------
+# --- orgwgt, Census era Basic Monthly 1994+ --------------------------------
 # Same reweight-era pattern as cmpwgt: nworwgt supersedes pworwgt for 2000-2002.
 # Notes:
 # - Sum to civilian, non-institutional population in each month

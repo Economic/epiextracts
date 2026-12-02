@@ -4,7 +4,7 @@
 # columns it reads (see R/core/registry.R). Variables every source computes
 # alike are in recode/all_sources/.
 
-# --- lfstat (generate_lfstat.do), Census era Basic Monthly 1998+ -----------
+# --- lfstat, Census era Basic Monthly 1998+ --------------------------------
 recode_lfstat <- function(pemlr) {
   pemlr <- as.numeric(pemlr)
   dplyr::case_when(
@@ -15,8 +15,7 @@ recode_lfstat <- function(pemlr) {
   )
 }
 
-# --- unmem/uncov/union (generate_unmem.do, generate_uncov.do,
-# generate_union.do), 1994+, ORG-supplement questions (earnerinfo==1) -------
+# --- unmem/uncov/union, 1994+, ORG-supplement questions (earnerinfo==1) -----
 # IMPORTANT: dplyr::if_else()'s default NA-propagation does NOT match Stata's
 # `replace x = y if cond` (which leaves x unchanged when cond is missing/false)
 # -- every sequential replace-if here MUST pass missing = <current value>,
@@ -29,7 +28,7 @@ recode_uncov <- function(peerncov) {
   dplyr::case_when(peerncov == 2 ~ 0, peerncov == 1 ~ 1, TRUE ~ NA_real_)
 }
 
-# --- pubsec (generate_pubsec.do), 1994+ ------------------------------------
+# --- pubsec, 1994+ ---------------------------------------------------------
 # Notes:
 # - Different definitions/universes CPS Basic: 1976-1988, 1989-1993, 1994-present
 # - 1994-present: For first job only
@@ -102,10 +101,10 @@ recode_unempdur <- function(prunedur) nonnegative(prunedur)
 # - Definition/universe changes: 1973-1988, 1989-1993, 1994-present
 recode_lookdur <- function(pelkdur) nonnegative(pelkdur)
 
-# --- discwork (generate_discwork.do): everyone 0 unless discouraged ----------
+# --- discwork: everyone 0 unless discouraged ---------------------------------
 recode_discwork <- function(prdisc) dplyr::if_else(prdisc %in% c(1, 2), 1, 0)
 
-# --- part-time and work status (generate_ptecon.do, generate_ftptstat.do) --
+# --- part-time and work status ---------------------------------------------
 # ptecon covers work statuses 2-10; 3 and 6 are part-time for economic reasons
 # Notes:
 # - Universe = those usually FT or usually PT
@@ -140,7 +139,7 @@ recode_hoursvary <- function(pehrusl1) hours_vary(pehrusl1)
 recode_hoursvary2 <- function(pehrusl2) hours_vary(pehrusl2)
 recode_hoursvaryt <- function(pehruslt) hours_vary(pehruslt)
 
-# --- telework (generate_telework.do, generate_hourslwtw.do) -----------------
+# --- telework ---------------------------------------------------------------
 # 2022m10-2024m5 from the telework supplement (ptcovr1/ptcovr2, merged in
 # read_raw_year()); the basic file carries pttlwk/pttlwkhr from 2024m6
 # Notes:

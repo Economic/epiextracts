@@ -766,7 +766,7 @@ recode_povlev_census_march <- function(m_famlis) {
   dplyr::case_when(m_famlis == 1 ~ 0, m_famlis > 1 ~ as.numeric(m_famlis), TRUE ~ NA_real_)
 }
 
-# --- Supplemental Poverty Measure (generate_spm*.do), from 2010 ------------------
+# --- Supplemental Poverty Measure, from 2010 -------------------------------------
 # the SPM unit's items: spmu_ names through 2018, spm_ from 2019
 march_spm <- function(old, new, year) {
   yr <- unique(year)

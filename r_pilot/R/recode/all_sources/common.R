@@ -14,14 +14,14 @@
 recode_survey_year <- function(file_year) as.numeric(file_year)
 recode_survey_month <- function(file_month) as.numeric(file_month)
 
-# --- age (generate_age.do) --------------------------------------------------
+# --- age --------------------------------------------------------------------
 
 recode_age <- function(raw_age) {
   age <- dplyr::if_else(raw_age < 0, NA_real_, raw_age) # missing if age < 0
   dplyr::if_else(age >= 80, 80, age) # top-code at 80 ("80+")
 }
 
-# --- emp (generate_emp.do) --------------------------------------------------
+# --- emp --------------------------------------------------------------------
 # Notes:
 # - Universe: lfstat!=.
 recode_emp <- function(lfstat) {
@@ -32,8 +32,7 @@ recode_emp <- function(lfstat) {
   )
 }
 
-# --- unmem/uncov/union (generate_unmem.do, generate_uncov.do,
-# generate_union.do), 1994+, ORG-supplement questions (earnerinfo==1) -------
+# --- unmem/uncov/union, 1994+, ORG-supplement questions (earnerinfo==1) -----
 # IMPORTANT: dplyr::if_else()'s default NA-propagation does NOT match Stata's
 # `replace x = y if cond` (which leaves x unchanged when cond is missing/false)
 # -- every sequential replace-if here MUST pass missing = <current value>,
@@ -48,7 +47,7 @@ recode_union <- function(unmem, uncov) {
   union
 }
 
-# --- unemp/nilf (generate_unemp.do, generate_nilf.do) -----------------------
+# --- unemp/nilf -------------------------------------------------------------
 # Notes:
 # - Universe: lfstat!=.
 recode_unemp <- function(lfstat) dplyr::if_else(lfstat == 2, 1, 0)
@@ -65,7 +64,7 @@ build_state_geocodes <- function(geocodes_file) {
     dplyr::select(statefips, statecensus, division, region)
 }
 
-# --- statecensus/division/region (generate_statefips.do merge) -----------
+# --- statecensus/division/region: merged on statefips from the geocodes ------
 recode_statecensus <- function(statefips, state_geocodes) {
   state_geocodes$statecensus[match(statefips, state_geocodes$statefips)]
 }

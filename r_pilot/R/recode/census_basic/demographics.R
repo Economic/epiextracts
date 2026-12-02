@@ -5,14 +5,14 @@
 # alike are in recode/all_sources/.
 # Census March reuses several of these (race, Hispanic origin, education).
 
-# --- age (generate_age.do) --------------------------------------------------
+# --- age --------------------------------------------------------------------
 # peage covers 1994m1-2012m4, prtage covers 2012m5+; the two never co-occur
 # within a given row, so coalesce() picks whichever is populated.
 recode_raw_age <- function(peage, prtage) {
   dplyr::coalesce(as.numeric(peage), as.numeric(prtage))
 }
 
-# --- female (generate_female.do), Census era Basic Monthly -----------------
+# --- female, Census era Basic Monthly --------------------------------------
 recode_female <- function(pesex) {
   dplyr::case_when(
     pesex == 1 ~ 0,
@@ -21,7 +21,7 @@ recode_female <- function(pesex) {
   )
 }
 
-# --- educ (generate_educ.do), 1994+ ----------------------------------------
+# --- educ, 1994+ -----------------------------------------------------------
 recode_educ <- function(peeduca) {
   dplyr::case_when(
     peeduca >= 31 & peeduca <= 38 ~ 1,
@@ -33,7 +33,7 @@ recode_educ <- function(peeduca) {
   )
 }
 
-# --- hispanic (generate_hispanic.do), 1994+ --------------------------------
+# --- hispanic, 1994+ -------------------------------------------------------
 # Baseline 0 (never missing), matching Stata's `gen hispanic = 0` then
 # replace-to-1 pattern -- source column renamed 1994-2002 -> 2003+.
 # Notes:
@@ -53,7 +53,7 @@ recode_hispanic <- function(year, prorigin, prdthsp) {
 }
 
 # --- ptdtrace: detailed race, 2003+ -----------------------------------------
-# Census renamed it prdtrace for May 2004-Jul 2005; generate_wbho.do creates
+# Census renamed it prdtrace for May 2004-Jul 2005; Stata (in wbho) creates
 # ptdtrace from it there, and every race variable after wbho reads ptdtrace.
 recode_ptdtrace <- function(ptdtrace, prdtrace) {
   dplyr::coalesce(as.numeric(ptdtrace), as.numeric(prdtrace))
@@ -68,7 +68,7 @@ race_era <- function(year, month) {
   )
 }
 
-# --- wbho (generate_wbho.do), 1994+ ----------------------------------------
+# --- wbho, 1994+ -----------------------------------------------------------
 # Race source column/coding changes at 1996, 2003 and again at 2012m5.
 # Hispanic ethnicity always overrides.
 # Notes:
@@ -104,7 +104,7 @@ recode_wbho <- function(year, month, perace, ptdtrace, hispanic) {
   dplyr::if_else(hispanic == 1, 3, race, missing = race)
 }
 
-# --- wbhao (generate_wbhao.do): wbho with Asian (4) split from other (5) ----
+# --- wbhao: wbho with Asian (4) split from other (5) ------------------------
 # Notes:
 # - Asians include Hawaiian/Pacific Islanders
 # - From 2003, black includes all respondents listing black; other includes all respondents
@@ -131,7 +131,7 @@ recode_wbhao <- function(year, month, perace, ptdtrace, hispanic) {
   stata_replace(race, hispanic == 1, 3)
 }
 
-# --- wbhom (generate_wbhom.do): multiple races (5) apart, 2003+ -------------
+# --- wbhom: multiple races (5) apart, 2003+ ---------------------------------
 # AI-Asian, Asian-HP (and AI-HP from 2012m5) count as other, not multiple
 # Notes:
 # - From 2003, black, white, and other exclude all respondents listing more than one race, except
@@ -156,7 +156,7 @@ recode_wbhom <- function(year, month, ptdtrace, hispanic) {
   stata_replace(race, era != "perace" & hispanic == 1, 3)
 }
 
-# --- wbhaom (generate_wbhaom.do): Asian, Native American and multiple, 2003+
+# --- wbhaom: Asian, Native American and multiple, 2003+
 # Notes:
 # - Asians include Hawaiian/Pacific Islanders
 recode_wbhaom <- function(year, month, ptdtrace, hispanic) {
@@ -174,7 +174,7 @@ recode_wbhaom <- function(year, month, ptdtrace, hispanic) {
   stata_replace(race, era != "perace" & hispanic == 1, 3)
 }
 
-# --- raceorig (generate_raceorig.do): race, minimally recoded --------------
+# --- raceorig: race, minimally recoded -------------------------------------
 # 1994-2002 perace codes 1-4 (5 = other, 0, through 1995); 2003+ detailed
 # codes mapped onto one combined list (see value_labels.csv)
 raceorig_dtrace03 <- c(1, 2, 3, 5, 6, 10:23, 30, 31)
@@ -196,7 +196,7 @@ recode_raceorig <- function(year, month, perace, ptdtrace) {
   )
 }
 
-# --- wbo_only / wbho_only (generate_wbo_only.do, generate_wbho_only.do) -----
+# --- wbo_only / wbho_only ---------------------------------------------------
 # single-race white and black; everyone else other. perace 5 is other only
 # through 1995, as in wbho.
 race_only <- function(year, month, perace, ptdtrace) {
@@ -220,16 +220,16 @@ recode_wbho_only <- function(year, month, perace, ptdtrace, hispanic) {
   stata_replace(race, hispanic == 1, 3)
 }
 
-# --- citistat (generate_citistat.do), 1994+ --------------------------------
+# --- citistat, 1994+ -------------------------------------------------------
 recode_citistat <- function(prcitshp) as.numeric(prcitshp)
 
-# --- citizen (generate_citizen.do): citistat 1-4 are citizens ---------------
+# --- citizen: citistat 1-4 are citizens -------------------------------------
 recode_citizen <- function(citistat) {
   citizen <- dplyr::if_else(!is.na(citistat), 0, NA_real_)
   stata_replace(citizen, citistat >= 1 & citistat <= 4, 1)
 }
 
-# --- veteran (generate_veteran.do): peafwhen 1994m12-2005m7, then peafever/peafwhn1
+# --- veteran: peafwhen 1994m12-2005m7, then peafever/peafwhn1
 # Notes:
 # - Significant question change in 2005m8
 recode_veteran <- function(year, month, peafwhen, peafever, peafwhn1) {
@@ -243,14 +243,14 @@ recode_veteran <- function(year, month, peafwhen, peafever, peafwhn1) {
   stata_replace(veteran, new & peafwhn1 >= 1 & peafwhn1 <= 9, 1)
 }
 
-# --- gradeatn (generate_gradeatn.do): peeduca shifted to 1-16 ---------------
+# --- gradeatn: peeduca shifted to 1-16 --------------------------------------
 # only "not in universe" (-1) is set missing; other negative codes stay shifted
 recode_gradeatn <- function(peeduca) {
   gradeatn <- as.numeric(peeduca) - 30
   dplyr::if_else(gradeatn == -31, NA_real_, gradeatn)
 }
 
-# --- schenrl (generate_schenrl.do) -------------------------------------------
+# --- schenrl -----------------------------------------------------------------
 recode_schenrl <- function(peschenr) yes_no(peschenr)
 
 # --- family (generate_famrel/ownchild/agechild.do) ---------------------------
@@ -267,7 +267,7 @@ recode_agechild <- function(year, month, prchld) {
   nonnegative(in_window(prchld, year, month, from = c(1999, 11)))
 }
 
-# --- family income (generate_i_faminc.do, generate_i_faminc_det.do) ---------
+# --- family income ----------------------------------------------------------
 # hufaminc through 2009, hefaminc from 2010. Codes above 12 shift down one,
 # collapsing $50,000-59,999 and $60,000-74,999 into one category.
 # Notes:
@@ -285,7 +285,7 @@ recode_i_faminc_det <- function(year, hefaminc) {
   dplyr::if_else(year >= 2010, as.numeric(hefaminc), NA_real_)
 }
 
-# --- disability (generate_diff*.do, generate_difficulty.do), 2009+ ----------
+# --- disability, 2009+ ------------------------------------------------------
 recode_diffdress <- function(year, pedisdrs) {
   dplyr::if_else(year >= 2009, yes_no(pedisdrs), NA_real_)
 }
@@ -306,7 +306,7 @@ recode_difficulty <- function(year, prdisflg) {
   dplyr::if_else(year >= 2009, yes_no(prdisflg), NA_real_)
 }
 
-# --- married (generate_married.do), 1994+ ----------------------------------
+# --- married, 1994+ --------------------------------------------------------
 recode_married <- function(prmarsta) {
   dplyr::case_when(
     prmarsta >= 4 & prmarsta <= 7 ~ 0,

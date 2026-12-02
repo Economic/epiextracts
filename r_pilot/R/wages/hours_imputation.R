@@ -1,4 +1,4 @@
-# hoursu1i (generate_hoursu1i.do): regression-imputed hours for nonhourly
+# hoursu1i: regression-imputed hours for nonhourly
 # workers whose hours vary. The 8 demographic/employment/industry covariates
 # it regresses on now live directly on the (basic-level) recoded table --
 # see R/recode/census_basic/ -- so this file only needs the regression machinery.

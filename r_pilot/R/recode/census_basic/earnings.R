@@ -6,7 +6,7 @@
 # columns it reads (see R/core/registry.R). Variables every source computes
 # alike are in recode/all_sources/.
 
-# --- paidhre (generate_paidhre.do), Census era Basic Monthly 1994+ --------
+# --- paidhre, Census era Basic Monthly 1994+ ------------------------------
 recode_paidhre <- function(peernhry) {
   dplyr::case_when(
     peernhry == 2 ~ 0,
@@ -15,23 +15,23 @@ recode_paidhre <- function(peernhry) {
   )
 }
 
-# --- hoursu1 (generate_hoursu1.do), Census era Basic Monthly 1994+ --------
+# --- hoursu1, Census era Basic Monthly 1994+ ------------------------------
 recode_hoursu1 <- function(pehrusl1) {
   hoursu1 <- as.numeric(pehrusl1)
   dplyr::if_else(hoursu1 < 0, NA_real_, hoursu1)
 }
 
-# --- hoursvary1 (generate_hoursvary1.do): see hours_vary() in
+# --- hoursvary1: see hours_vary() in
 # R/recode/census_basic/labor.R ---
 recode_hoursvary1 <- function(pehrusl1) hours_vary(pehrusl1)
 
-# --- hoursuint (generate_hoursuint.do): interval-coded usual hours (1-8) --
+# --- hoursuint: interval-coded usual hours (1-8) --------------------------
 recode_hoursuint <- function(prhrusl) {
   hoursuint <- as.numeric(prhrusl)
   dplyr::if_else(hoursuint < 1, NA_real_, hoursuint)
 }
 
-# --- hoursuorg (generate_hoursuorg.do): backfilled with hoursu1 for ORG
+# --- hoursuorg: backfilled with hoursu1 for ORG
 # rotations when peernhro is missing/non-positive --------------------------
 recode_hoursuorg <- function(peernhro, hoursu1, minsamp) {
   raw <- as.numeric(peernhro)
@@ -43,7 +43,7 @@ recode_hoursuorg <- function(peernhro, hoursu1, minsamp) {
   dplyr::if_else(hoursuorg < 0, NA_real_, hoursuorg)
 }
 
-# --- earnhour (generate_earnhour.do): hourly workers' reported rate ------
+# --- earnhour: hourly workers' reported rate -----------------------------
 # prernhly (...-2021m2) / pternhly (2021m3+), raw column renamed mid-2021.
 # Notes:
 # - For hourly workers only; excludes overtime, tips, commissions
@@ -60,7 +60,7 @@ recode_earnhour <- function(year, month, prernhly, pternhly) {
   dplyr::if_else(earnhour < 0, NA_real_, earnhour)
 }
 
-# --- weekpay_noadj (generate_weekpay_noadj.do): raw weekly earnings ------
+# --- weekpay_noadj: raw weekly earnings ----------------------------------
 # prernwa (...-2021m2) / pternwa (2021m3+), same rename boundary as earnhour.
 recode_weekpay_noadj <- function(year, month, prernwa, pternwa) {
   weekpay_noadj <- dplyr::if_else(
@@ -71,7 +71,7 @@ recode_weekpay_noadj <- function(year, month, prernwa, pternwa) {
   dplyr::if_else(weekpay_noadj < 0, NA_real_, weekpay_noadj)
 }
 
-# --- wage_noadj (generate_wage_noadj.do) -----------------------------------
+# --- wage_noadj ------------------------------------------------------------
 # earnhour for hourly workers; weekpay_noadj/hoursu1 for nonhourly. Guard
 # div-by-zero/NA explicitly -- Stata's x/0 is missing, R's is Inf.
 # Notes:
@@ -89,7 +89,7 @@ recode_wage_noadj <- function(paidhre, earnhour, weekpay_noadj, hoursu1) {
 # --- ptwk: BLS top-code flag for weekly earnings, 2023m4+ (raw, used by tc_weekpay)
 recode_ptwk <- function(ptwk) as.numeric(ptwk)
 
-# --- tc_weekpay (generate_tc_weekpay.do) -------------------------------------
+# --- tc_weekpay --------------------------------------------------------------
 # The script tests `weekpay`, which doesn't exist yet at that point; Stata
 # abbreviates it to weekpay_noadj (see DEVIATIONS.md). Fixed ceiling until
 # 2023m3 ($1,923 through 1997; 2884.60 rather than 2884.61 to avoid float
@@ -131,7 +131,7 @@ recode_otcamt <- function(paidhre, otcrec, peern, ptern, year, month) {
   nonnegative(otcamt)
 }
 
-# --- wageotc_noadj (generate_wageotc_noadj.do) ------------------------------
+# --- wageotc_noadj ----------------------------------------------------------
 # Hourly workers' rate plus overtime/tips/commissions per hour; nonhourly
 # workers get wage_noadj. The script checks peernhro but divides by hoursuorg,
 # which equals peernhro whenever that check passes.

@@ -62,7 +62,7 @@ recode_famwgt_unicon <- function(u_famwgt, year) {
   dplyr::if_else(year >= 1984, u_famwgt / 100, NA_real_)
 }
 
-# --- geography (generate_statefips.do) ---------------------------------------
+# --- geography ---------------------------------------------------------------
 # From 1978 the Census state code is looked up in the geocodes. Before 1978
 # Stata merges on a statefips the data doesn't have and keeps only unmatched
 # rows, so the geography variables are missing (reproduced). State code 3
@@ -201,7 +201,7 @@ recode_educ_unicon <- function(gradehi, u_grdcom, u_grdatn, year) {
   )
 }
 
-# --- labor force (generate_lfstat.do and the class-of-worker scripts) --------
+# --- labor force and class of worker ----------------------------------------
 # mlr: unemployed is 3 through 1988, 3-4 from 1989
 recode_lfstat_unicon <- function(u_mlr, year) {
   unemployed_max <- dplyr::if_else(year <= 1988, 3, 4)
@@ -447,7 +447,7 @@ add_wageotc_unicon <- function(data) {
   data
 }
 
-#' wage (generate_wage.do), 1979-1993: hourly workers' wage_noadj; others'
+#' wage, 1979-1993: hourly workers' wage_noadj; others'
 #' top-code-adjusted weekpay over usual hours at that job (hoursuorg),
 #' trimmed by the CPI bounds.
 # Notes:

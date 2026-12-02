@@ -109,7 +109,7 @@ dynamic_topcode_month <- function(d, m, phase_in) {
   d
 }
 
-#' weekpay (generate_weekpay.do + code/tc_fix.do), era-aware in one pass --
+#' weekpay, era-aware in one pass, with code/tc_fix.do's corrections built in --
 #' no separate "fix" step. Runs on the Basic and on the ORG table.
 #'
 #' - pre-2023: fixed ceiling ($999 through 1988, $1,923 through 1997,
@@ -121,7 +121,7 @@ dynamic_topcode_month <- function(d, m, phase_in) {
 #' - 2023 Apr-Dec / 2024 Jan-Mar: Census's dynamic top-code, phased in by
 #'   rotation group (dynamic_topcode_month()).
 #' - 2024 Apr-Dec: dynamic top-code fully standardized.
-#' - 2025+: weekpay as reported (generate_weekpay.do).
+#' - 2025+: weekpay as reported.
 add_weekpay <- function(data) {
   # a partial year's trailing window spans two years: top-code each year on its own
   if (length(unique(data$year)) > 1) {
@@ -132,7 +132,7 @@ add_weekpay <- function(data) {
 
   if (year < 2023) {
     # fixed weekly ceiling: $999 through 1988, $1,923 through 1997, $2,884.61
-    # from 1998 (2884.60 avoids float precision issues, as in generate_weekpay.do)
+    # from 1998 (2884.60 avoids float precision issues, as in Stata)
     topcodeval <- if (year <= 1988) {
       999
     } else if (year <= 1997) {

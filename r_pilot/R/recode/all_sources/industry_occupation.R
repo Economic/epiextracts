@@ -4,7 +4,7 @@
 # (mind16, manuf); and mocc10 through its crosswalk. Code labels for the era
 # classifications live in value_labels.csv.
 
-# --- mind16 (generate_mind16.do) -------------------------------------------
+# --- mind16 ----------------------------------------------------------------
 # Major-industry bucket boundaries differ between the pre-2003 (3-digit,
 # "ind90"-era) and 2003+ (4-digit) industry code systems; a 2020+ hospital
 # code carve-out (8191/8192) is nested inside the 2003+ branch.
@@ -179,14 +179,14 @@ recode_occ10 <- function(occcode, year, month) {
 }
 recode_occ18 <- function(occcode, year, month) in_window(occcode, year, month, from = c(2020, 1))
 
-# --- manuf (generate_manuf.do): mind16 durable (3) or nondurable (4) goods --
+# --- manuf: mind16 durable (3) or nondurable (4) goods ----------------------
 # Notes:
 # - Manufacturing industry classification, consistent for 1973-present
 recode_manuf <- function(mind16) {
   dplyr::case_when(mind16 %in% c(3, 4) ~ 1, !is.na(mind16) ~ 0, TRUE ~ NA_real_)
 }
 
-# --- mocc10 (generate_mocc10.do): consistent major occupation ---------------
+# --- mocc10: consistent major occupation ------------------------------------
 # crosswalks/mocc10.csv lists each era's code ranges in the script's order
 # (scripts/convert_mocc10.R); later steps overwrite earlier ones, as Stata's
 # sequence of replace statements does.

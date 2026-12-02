@@ -28,18 +28,18 @@ asecwgt,march,unicon_march,recode_asecwgt_unicon_march,R/recode/unicon_march.R,"
 asecwgt,march,census_march,recode_asecwgt_census_march,R/recode/census_march.R,2011: 2010 Census-based revised weights (from IPUMS ASECWT),FALSE,no,,,generate_asecwgt.do,66
 asecwgt,march,census_march,recode_asecwgt_census_march,R/recode/census_march.R,2021: 2020 Census-based revised weights; 2025: Vintage 2025 revised weights,FALSE,no,,,generate_asecwgt.do,67
 asecwgt,march,unicon_march,recode_asecwgt_unicon_march,R/recode/unicon_march.R,1962 and 1966 adjusted using IPUMS methodology,FALSE,no,,,generate_asecwgt.do,68
-basicwgt,basic;org,unicon_basic,recode_basicwgt,R/recode/census_basic/ids_weights.R,"Sum to civilian, non-institutional population age > 16 in each month",TRUE,yes,variable page,,generate_basicwgt.do,28
-basicwgt,basic;org,census_basic_ids_weights,recode_basicwgt,R/recode/census_basic/ids_weights.R,"Sum to civilian, non-institutional population age > 16 in each month",TRUE,yes,variable page,,generate_basicwgt.do,28
-basicwgt,may,unicon_may,recode_basicwgt,R/recode/census_basic/ids_weights.R,"Sum to civilian, non-institutional population age > 16 in each month",TRUE,yes,variable page,,generate_basicwgt.do,28
-basicwgt,basic;org,unicon_basic,recode_basicwgt,R/recode/census_basic/ids_weights.R,"Combination of finalwgt and pwcmpwgt, but defined only for age > 16",FALSE,no,,,generate_basicwgt.do,29
-basicwgt,basic;org,census_basic_ids_weights,recode_basicwgt,R/recode/census_basic/ids_weights.R,"Combination of finalwgt and pwcmpwgt, but defined only for age > 16",FALSE,no,,,generate_basicwgt.do,29
-basicwgt,may,unicon_may,recode_basicwgt,R/recode/census_basic/ids_weights.R,"Combination of finalwgt and pwcmpwgt, but defined only for age > 16",FALSE,no,,,generate_basicwgt.do,29
+basicwgt,basic;org,unicon_basic,recode_basicwgt,R/recode/census_basic/ids_weights.R,"Sum to civilian, non-institutional population age >= 16 in each month",TRUE,yes,variable page,,generate_basicwgt.do,28
+basicwgt,basic;org,census_basic_ids_weights,recode_basicwgt,R/recode/census_basic/ids_weights.R,"Sum to civilian, non-institutional population age >= 16 in each month",TRUE,yes,variable page,,generate_basicwgt.do,28
+basicwgt,may,unicon_may,recode_basicwgt,R/recode/census_basic/ids_weights.R,"Sum to civilian, non-institutional population age >= 16 in each month",TRUE,yes,variable page,,generate_basicwgt.do,28
+basicwgt,basic;org,unicon_basic,recode_basicwgt,R/recode/census_basic/ids_weights.R,"Combination of finalwgt and pwcmpwgt, but defined only for age >= 16",FALSE,no,,,generate_basicwgt.do,29
+basicwgt,basic;org,census_basic_ids_weights,recode_basicwgt,R/recode/census_basic/ids_weights.R,"Combination of finalwgt and pwcmpwgt, but defined only for age >= 16",FALSE,no,,,generate_basicwgt.do,29
+basicwgt,may,unicon_may,recode_basicwgt,R/recode/census_basic/ids_weights.R,"Combination of finalwgt and pwcmpwgt, but defined only for age >= 16",FALSE,no,,,generate_basicwgt.do,29
 basicwgt,basic;org,unicon_basic,recode_basicwgt,R/recode/census_basic/ids_weights.R,Used by EPI for most labor force statistics,TRUE,yes,variable page,,generate_basicwgt.do,30
 basicwgt,basic;org,census_basic_ids_weights,recode_basicwgt,R/recode/census_basic/ids_weights.R,Used by EPI for most labor force statistics,TRUE,yes,variable page,,generate_basicwgt.do,30
 basicwgt,may,unicon_may,recode_basicwgt,R/recode/census_basic/ids_weights.R,Used by EPI for most labor force statistics,TRUE,yes,variable page,,generate_basicwgt.do,30
 cbsafips,basic;org,census_basic_geography,recode_cbsafips,R/recode/census_basic/geography.R,Not consistent over time,TRUE,yes,variable page,no sample or years in the note: every source,generate_cbsafips.do,16
 cbsafips,march,census_march,recode_cbsafips_census_march,R/recode/census_march.R,Not consistent over time,TRUE,yes,variable page,no sample or years in the note: every source,generate_cbsafips.do,16
-cmpwgt,basic;org,census_basic_ids_weights,recode_cmpwgt,R/recode/census_basic/ids_weights.R,"Sum to civilian, non-institutional population age > 16 in each month",FALSE,no,,,generate_cmpwgt.do,19
+cmpwgt,basic;org,census_basic_ids_weights,recode_cmpwgt,R/recode/census_basic/ids_weights.R,"Sum to civilian, non-institutional population age >= 16 in each month",FALSE,no,,,generate_cmpwgt.do,19
 cmpwgt,basic;org,census_basic_ids_weights,recode_cmpwgt,R/recode/census_basic/ids_weights.R,Use to replicate BLS statistics,FALSE,no,,,generate_cmpwgt.do,20
 countyfips,basic;org,census_basic_geography,recode_countyfips,R/recode/census_basic/geography.R,Not consistent over time,TRUE,yes,variable page,no sample or years in the note: every source,generate_countyfips.do,35
 countyfips,march,unicon_march,recode_countyfips_unicon_march,R/recode/unicon_march.R,Not consistent over time,TRUE,yes,variable page,no sample or years in the note: every source,generate_countyfips.do,35
