@@ -74,13 +74,16 @@ first run). `parity_summary` fails on any difference outside
 | `checks/area_codes_extra.csv` | Codes the CPS used from older definitions, by hand, with the reason |
 | `checks/value_rules.csv` | Rules across variables as R expressions, counted per month in the summaries (`validate_rules`; editing it reruns every summary) |
 | `checks/value_rules_allowed.csv` | Months where a rule may break, with the reason |
+| `checks/summary_baseline.csv` | The previous release's per-year summary fingerprints, which every year but the current one must match (`validate_regression`); after each release, replaced by `reports/summary_fingerprints.csv` |
+| `checks/expected_changes.csv` | Changes to earlier years the regression check allows (sample, variable, years, reason; `*` = every variable); emptied when the baseline is replaced |
+| `checks/new_month_bands.csv` | How far the latest month's statistics may move outside the previous 12 months' range before a warning (`new_month_warning`) |
 | `R/core/` | Settings (`config.R`), the registry (`registry.R`: reads it, computes variables in dependency order, per-sample function sets and registry slices for targets) and Stata semantics in R (`helpers.R`: rounding, `replace ... if`, missing as +∞) |
 | `R/read/` | Reading each source's raw files into the parquet cache: `census_basic.R` (Census ASCII with the NBER dictionaries, telework supplement), `census_march.R` (Census ASEC files from 1998), `unicon.R` (Unicon Basic, ORG, May and March .dta files), `cache.R` (March inputs for either era; `read_raw_year()` reads cached months back) |
 | `R/recode/` | Recode functions by data source, as in `variable_functions.csv`: `census_basic/` (by topic: `ids_weights.R`, `demographics.R`, `labor.R`, `earnings.R`, `industry.R`, `geography.R`), `unicon_basic.R`, `unicon_may.R`, `census_march.R`, `unicon_march.R`, `march_both_eras.R` (what both March eras call), and `all_sources/` (recodes every source uses alike, and the industry and occupation classifications) |
 | `R/build/years.R` | Universe filters; builds each sample's extract for a year |
 | `R/wages/` | The `wages` stage, run on Basic and ORG: hours imputation (`hours_imputation.R`), top-coding, wage and wageotc; the price index (chained CPI-U from realtalk, CBO projection for the current year) and wage limits (`cpi.R`) |
 | `R/write/` | Labelled extract writing (`output.R`; `dta.R`, Stata 13 format), variable notes (`notes.R`), and copying the unstamped files to `output/` with the release version (`stamp.R`) |
-| `R/checks/` | Per-year summaries of each extract (`summaries.R`: missing counts, min/max/mean, distinct values, duplicated identifiers), the validation gates on them and the startup package check (`validate.R`), the parity check (`parity.R`) and the release comparison with Stata's files (`release_compare.R`) |
+| `R/checks/` | Per-year summaries of each extract (`summaries.R`: missing counts, min/max/mean, distinct values, duplicated identifiers, weighted monthly labor market statistics), the validation gates on them and the startup package check (`validate.R`), the regression check (`regression.R`), the new-month check (`new_month.R`), the stamped-file check (`release_files.R`), the parity check (`parity.R`) and the release comparison with Stata's files (`release_compare.R`) |
 | `R/docs/` | Docs metadata (`docs.R`) and figure data (`figures.R`) for the Quarto site |
 
 ## Adding a variable
@@ -127,7 +130,8 @@ first run). `parity_summary` fails on any difference outside
 - `year_summary_*` targets: one summary per sample and year (R/checks/summaries.R),
   read by the docs metadata and the gates below, so neither loads the
   extracts again; combined into `month_summaries`, `variable_summaries`,
-  `key_summaries`, `pair_summaries` and `rule_summaries`.
+  `key_summaries`, `pair_summaries`, `rule_summaries` and
+  `indicator_summaries`.
 - Validation gates (R/checks/validate.R), each failing with the sample, variable and
   years that broke it; they use `error = "continue"`, so every gate reports
   and the rest of the build still finishes (`tar_make()` then lists the
@@ -146,12 +150,32 @@ first run). `parity_summary` fails on any difference outside
     in Census's lists or the extras.
   - `validate_rules`: a row breaks a rule across variables (e.g. usual hours
     only for the employed) outside the allowed months.
+  - `validate_regression`: a year before each sample's current one (Basic and
+    ORG: the latest year of data; March: the latest March; May: none)
+    summarises differently from the previous release
+    (`checks/summary_baseline.csv`): rows, missing values, distinct values,
+    min, max, mean, the monthly statistics or the rows per value. Changes
+    listed in `checks/expected_changes.csv` pass, and so do new variables.
+  - `validate_{basic,org,may,march}_files`: a stamped file in `output/`, read
+    back (headers only), doesn't hold what the pipeline meant to write: the
+    data label, the registry's columns in order, variable labels, value
+    labels, the notes, and its unstamped file's rows and storage types.
 - `reports/unlabelled_values.csv`: values without a value label, per sample,
   variable and year (for reviewing the allowed list).
 - `reports/distribution_shifts.csv`: for each variable, how much its spread
   of values changed from the year before (0-1); shifts of 0.3 or more are
   warnings, not failures (`warn_shifts`), since some are expected (new code
   lists).
+- `reports/summary_fingerprints.csv`: this run's per-year summary
+  fingerprints. After a release, copy it to `checks/summary_baseline.csv`,
+  empty `checks/expected_changes.csv` (keep the header) and commit both, so
+  the next release is checked against this one.
+- `reports/new_month.csv`: the latest month's weighted participation rate,
+  employment-population ratio and unemployment rate (Basic, 16+,
+  `basicwgt`), median wage and union rate (ORG, `orgwgt`), and every
+  variable's missing share, against the previous 12 months; outside its band
+  (`checks/new_month_bands.csv`) is a warning, not a failure
+  (`new_month_warning`), since the economy can move.
 - Before anything runs, `_targets.R` checks that the packages that shape the
   output (realtalk, arrow, dplyr, haven, readr, targets, assertr) match
   `renv.lock`, and stops if not (`check_package_versions()`).

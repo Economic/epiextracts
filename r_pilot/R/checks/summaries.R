@@ -22,7 +22,7 @@ max_kept_values <- 1000
 summary_pairs <- list(c("statefips", "countyfips"))
 
 #' Summarise one extract year. Returns one row (none for an empty extract)
-#' with five tables in list columns:
+#' with six tables in list columns:
 #' - months: per variable and month, n (rows), n_missing (empty strings
 #'   count as missing), available (any value), the min, max and mean of the
 #'   non-missing values and n_not_whole (values with a fraction) (numeric
@@ -39,6 +39,8 @@ summary_pairs <- list(c("statefips", "countyfips"))
 #' - rules: per rule of `rules` (value_rules.csv: rule, samples, expression)
 #'   that applies to the sample and whose columns are all in the extract, and
 #'   per month, rows checked (expression not NA) and rows that break it
+#' - indicators: per month, the weighted labor market statistics the
+#'   new-month check follows (summarise_indicators())
 summarise_year <- function(extract, sample, rules = NULL) {
   if (nrow(extract) == 0) {
     return(tibble::tibble(
@@ -48,7 +50,8 @@ summarise_year <- function(extract, sample, rules = NULL) {
       variables = list(),
       keys = list(),
       pairs = list(),
-      rules = list()
+      rules = list(),
+      indicators = list()
     ))
   }
   year <- as.integer(extract$year[1])
@@ -151,6 +154,9 @@ summarise_year <- function(extract, sample, rules = NULL) {
   # rows breaking each rule that applies here, per month
   rules_tbl <- summarise_rules(extract, sample, rules, by_month, month_values, year)
 
+  # weighted labor market statistics, per month
+  indicators_tbl <- summarise_indicators(extract, sample, by_month, month_values, year)
+
   tibble::tibble(
     sample = sample,
     year = year,
@@ -158,8 +164,84 @@ summarise_year <- function(extract, sample, rules = NULL) {
     variables = list(variables_tbl),
     keys = list(keys_tbl),
     pairs = list(pairs_tbl),
-    rules = list(rules_tbl)
+    rules = list(rules_tbl),
+    indicators = list(indicators_tbl)
   )
+}
+
+#' Weighted labor market statistics per month, for the new-month check
+#' (check_new_month(), R/checks/new_month.R): from the Basic sample, the
+#' labor force participation rate, employment-population ratio and
+#' unemployment rate of people 16 and over (basicwgt); from the ORG sample,
+#' the median hourly wage (wage, orgwgt) and the union rate (union, orgwgt).
+#' Rates are shares (0-1). Other samples, or a sample without the columns,
+#' have none. n is the unweighted rows behind each statistic.
+summarise_indicators <- function(extract, sample, by_month, month_values, year) {
+  # one statistic per month: value and rows used
+  per_month <- function(indicator, fun) {
+    stats <- purrr::map(unname(by_month), fun)
+    tibble::tibble(
+      sample = sample,
+      year = year,
+      month = month_values,
+      indicator = indicator,
+      value = purrr::map_dbl(stats, "value"),
+      n = purrr::map_int(stats, "n")
+    )
+  }
+  has <- function(cols) all(cols %in% names(extract))
+
+  if (sample == "basic" && has(c("age", "lfstat", "basicwgt"))) {
+    age <- extract$age
+    lfstat <- extract$lfstat
+    w <- extract$basicwgt
+    # civilians 16+ with a labor force status and a positive weight
+    adult <- !is.na(age) & age >= 16 & !is.na(lfstat) & !is.na(w) & w > 0
+    share <- function(num, den) {
+      function(i) {
+        i <- i[den[i]]
+        list(value = sum(w[i] * num[i]) / sum(w[i]), n = length(i))
+      }
+    }
+    in_lf <- adult & lfstat %in% c(1, 2)
+    return(dplyr::bind_rows(
+      per_month("lfpr", share(lfstat %in% c(1, 2), adult)),
+      per_month("epop", share(lfstat == 1, adult)),
+      per_month("unemployment_rate", share(lfstat == 2, in_lf))
+    ))
+  }
+
+  if (sample == "org" && has(c("wage", "union", "orgwgt"))) {
+    w <- extract$orgwgt
+    wage <- extract$wage
+    union <- extract$union
+    # wage earners with a positive weight
+    paid <- !is.na(wage) & wage > 0 & !is.na(w) & w > 0
+    covered <- !is.na(union) & !is.na(w) & w > 0
+    return(dplyr::bind_rows(
+      per_month("median_wage", function(i) {
+        i <- i[paid[i]]
+        list(value = weighted_median(wage[i], w[i]), n = length(i))
+      }),
+      per_month("union_rate", function(i) {
+        i <- i[covered[i]]
+        list(value = sum(w[i] * (union[i] == 1)) / sum(w[i]), n = length(i))
+      })
+    ))
+  }
+  tibble::tibble()
+}
+
+#' The weighted median: the smallest value whose cumulative weight reaches
+#' half the total (NA without values).
+weighted_median <- function(x, w) {
+  if (length(x) == 0) {
+    return(NA_real_)
+  }
+  order <- order(x)
+  x <- x[order]
+  share <- cumsum(w[order]) / sum(w)
+  x[which(share >= 0.5)[1]]
 }
 
 #' Rows checked and rows breaking each rule, per month. A rule applies when
@@ -190,8 +272,8 @@ summarise_rules <- function(extract, sample, rules, by_month, month_values, year
     dplyr::bind_rows()
 }
 
-#' One of the summary tables ("months", "variables", "keys", "pairs" or
-#' "rules") for every sample and year, from the combined per-year summaries.
+#' One of the summary tables ("months", "variables", "keys", "pairs",
+#' "rules" or "indicators") for every sample and year, from the combined per-year summaries.
 summary_table <- function(summaries, table) {
   dplyr::bind_rows(summaries[[table]])
 }

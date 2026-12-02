@@ -15,7 +15,8 @@ summaries_targets <- tar_assign({
   # per-year summaries of each extract (R/checks/summaries.R), which the docs and
   # the validation gates read: per variable and month (rows, missing, min,
   # max, mean, fractions), per variable and year (distinct values and their
-  # counts), per month (duplicated identifiers, rule breaks), state-county pairs
+  # counts), per month (duplicated identifiers, rule breaks, weighted labor
+  # market statistics), state-county pairs
   year_summary_basic <- summarise_year(basic_extract, "basic", value_rules) |>
     tar_target(
       pattern = map(basic_extract),
@@ -70,5 +71,9 @@ summaries_targets <- tar_assign({
     tar_target()
 
   rule_summaries <- summary_table(year_summaries, "rules") |>
+    tar_target()
+
+  # weighted monthly labor market statistics (Basic, ORG), for the new-month check
+  indicator_summaries <- summary_table(year_summaries, "indicators") |>
     tar_target()
 })

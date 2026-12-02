@@ -2,7 +2,8 @@
 # sample, variable and years that broke it; error = "continue" lets every
 # gate report and the rest of the build finish (tar_make() then lists the
 # failed gates). Lists in checks/. Reads from other files: the summaries
-# (summaries.R), wage_bounds (inputs.R).
+# (summaries.R), wage_bounds and release_version (inputs.R); release_month
+# and latest_march come from config/release.yml (_targets.R).
 
 checks_targets <- tar_assign({
   # variables that must never be missing, per sample, from a given year
@@ -79,5 +80,56 @@ checks_targets <- tar_assign({
     tar_target(format = "file")
 
   warn_shifts <- warn_distribution_shifts(distribution_shifts) |>
+    tar_target()
+
+  # every year but the current one summarises as in the previous release
+  # (checks/summary_baseline.csv), apart from checks/expected_changes.csv.
+  # This run's fingerprints go to reports/summary_fingerprints.csv: after a
+  # release, copy them to checks/summary_baseline.csv and commit
+  summary_baseline_file <- "checks/summary_baseline.csv" |>
+    tar_file()
+
+  expected_changes_file <- "checks/expected_changes.csv" |>
+    tar_file()
+
+  release_fingerprints <- summary_fingerprints(
+    month_summaries,
+    variable_summaries,
+    release_version
+  ) |>
+    tar_target()
+
+  release_fingerprints_csv <- create_csv(
+    release_fingerprints,
+    file.path(basic_config$paths$reports, "summary_fingerprints.csv")
+  ) |>
+    tar_target(format = "file")
+
+  validate_regression <- check_regression(
+    release_fingerprints,
+    summary_baseline_file,
+    expected_changes_file,
+    c(basic = release_month$latest_year, org = release_month$latest_year, march = latest_march)
+  ) |>
+    tar_target(error = "continue")
+
+  # the latest month's labor market statistics and missing shares against
+  # the previous 12 months: a report, and a warning (not a failure) for
+  # those outside their band (checks/new_month_bands.csv)
+  new_month_bands_file <- "checks/new_month_bands.csv" |>
+    tar_file()
+
+  new_month <- new_month_report(
+    indicator_summaries,
+    month_summaries,
+    new_month_bands_file,
+    release_month
+  ) |>
+    tar_target()
+
+  new_month_csv <- create_csv(new_month, file.path(basic_config$paths$reports, "new_month.csv")) |>
+    tar_target(format = "file")
+
+  new_month_warning <- warn_new_month(new_month) |>
     tar_target()
 })

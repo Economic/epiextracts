@@ -21,9 +21,10 @@ check_package_versions(
 
 ## CONFIGURATION
 # Stable settings (paths, first year, skipped months): ../config/pipeline.yml.
-# The latest month (../config/release.yml) only reaches targets through
-# `years` and `year_spec`, so a new release rebuilds just the current year
-# (see R/core/config.R). The version reaches them through release_version.
+# The latest month (../config/release.yml) reaches the data targets only
+# through `years` and `year_spec`, so a new release rebuilds just the current
+# year (see R/core/config.R); it also reaches the regression and new-month
+# checks, which are cheap. The version reaches them through release_version.
 pipeline_config_file <- "../config/pipeline.yml"
 config <- read_pipeline_config(pipeline_config_file)
 # each sample's targets see only their own settings (see sample_config())

@@ -1,0 +1,7 @@
+measure,tolerance,unit,reason
+lfpr,0.005,points,"Participation (16+, basicwgt): the previous 12 months' range plus 0.5 points"
+epop,0.005,points,"Employment-population ratio (16+, basicwgt): the range plus 0.5 points"
+unemployment_rate,0.005,points,"Unemployment rate (16+, basicwgt): the range plus 0.5 points"
+median_wage,0.03,percent,"Median hourly wage (ORG, orgwgt): the range widened by 3%"
+union_rate,0.01,points,"Union rate (ORG, orgwgt): the range plus 1 point"
+missing_share,0.02,points,"Each variable's share of missing values (Basic, ORG): the range plus 2 points"

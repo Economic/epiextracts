@@ -388,3 +388,48 @@ read_dta_metadata <- function(path) {
       dplyr::transmute(variable, note = as.integer(sub("note", "", name)), text)
   )
 }
+
+#' Read a format-117 .dta file's value-label tables without its data: one
+#' row per label set, value and label (the <value_labels> section, which
+#' follows the data; the map gives its offsets, so only that section is read).
+read_dta_value_labels <- function(path) {
+  con <- file(path, "rb")
+  on.exit(close(con))
+  head_bytes <- readBin(con, "raw", 4096)
+  stopifnot(identical(rawToChar(head_bytes[29:31]), "117"))
+  read_uint <- function(bytes, at, size) {
+    sum(as.numeric(bytes[at + seq_len(size) - 1]) * 256^(seq_len(size) - 1))
+  }
+  # the map: <value_labels> is the 12th offset, </stata_dta> the 13th
+  map_at <- grepRaw("<map>", head_bytes) + 5
+  map <- purrr::map_dbl(0:13, ~ read_uint(head_bytes, map_at + 8 * .x, 8))
+  seek(con, map[12])
+  section <- readBin(con, "raw", map[13] - map[12])
+
+  # each table: <lbl> length name[33] padding[3] n txtlen offsets[n] values[n] text </lbl>
+  tables <- list()
+  at <- 1 + nchar("<value_labels>")
+  while (identical(rawToChar(section[at + 0:4]), "<lbl>")) {
+    len <- read_uint(section, at + 5, 4)
+    name_bytes <- section[at + 9 + 0:32]
+    name <- rawToChar(name_bytes[seq_len(max(0, which(name_bytes == as.raw(0))[1] - 1))])
+    table <- section[at + 9 + 36 + seq_len(len) - 1]
+    n <- read_uint(table, 1, 4)
+    offsets <- purrr::map_dbl(seq_len(n), ~ read_uint(table, 9 + 4 * (.x - 1), 4))
+    values <- readBin(table[8 + 4 * n + seq_len(4 * n)], "integer", n, size = 4, endian = "little")
+    text <- table[8 + 8 * n + seq_len(length(table) - 8 - 8 * n)]
+    # each label runs from its offset to the next null byte
+    labels <- purrr::map_chr(offsets, function(o) {
+      rest <- text[(o + 1):length(text)]
+      rawToChar(rest[seq_len(which(rest == as.raw(0))[1] - 1)])
+    })
+    tables[[length(tables) + 1]] <- tibble::tibble(
+      label_name = name,
+      value = values,
+      label = labels
+    )
+    at <- at + 9 + 36 + len + nchar("</lbl>")
+  }
+  dplyr::bind_rows(tables) %||%
+    tibble::tibble(label_name = character(), value = integer(), label = character())
+}
