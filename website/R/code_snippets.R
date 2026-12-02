@@ -62,15 +62,37 @@ function_with_helpers_fun <- function(name, pipeline_functions) {
   c(name, helpers)
 }
 
+# the recode functions of the unpublished intermediate variables (e.g.
+# raw_age) a function reads, for one data source, innermost first: they hold
+# the raw Census/Unicon columns, which the published variable's own function
+# never names
+intermediate_functions_fun <- function(name, src, intermediates, var_functions, pipeline_functions) {
+  # arguments that are intermediate variables; once followed, an intermediate
+  # is dropped from the list, since a raw column can share its name (ptwk
+  # reads the raw ptwk)
+  inputs <- intersect(names(formals(pipeline_functions[[name]]$fn)), intermediates)
+  remaining <- setdiff(intermediates, inputs)
+  # each one's function for this source, after the ones it reads in turn
+  fns <- var_functions$fn[var_functions$variable %in% inputs & var_functions$source == src]
+  fns <- setdiff(fns, placeholder_functions)
+  unique(unlist(map(fns, ~ c(
+    intermediate_functions_fun(.x, src, remaining, var_functions, pipeline_functions),
+    function_with_helpers_fun(.x, pipeline_functions)
+  ))))
+}
+
 # the snippets for one variable: one entry per distinct set of functions,
 # titled by the data sources that share it; sources outside the variable's
-# samples are left out
-variable_snippets_fun <- function(var, var_samples, var_functions, pipeline_functions) {
+# samples are left out. Intermediate variables' functions come first
+variable_snippets_fun <- function(var, var_samples, var_functions, pipeline_functions, intermediates = character(0)) {
   source_info |>
     filter(map_lgl(samples, ~ any(.x %in% var_samples))) |>
     left_join(filter(var_functions, variable == var), by = "source") |>
     filter(!is.na(fn), !fn %in% placeholder_functions) |>
-    mutate(functions = map(fn, ~ function_with_helpers_fun(.x, pipeline_functions)),
+    mutate(functions = map2(fn, source, ~ unique(c(
+      intermediate_functions_fun(.x, .y, intermediates, var_functions, pipeline_functions),
+      function_with_helpers_fun(.x, pipeline_functions)
+    ))),
            key = map_chr(functions, ~ paste(.x, collapse = ";"))) |>
     # sources running the same code share one block
     summarise(title = paste(title, collapse = "; "), functions = functions[1], .by = key) |>

@@ -24,6 +24,9 @@ value_labels <- readr::read_csv(file.path(metadata_dir, "value_labels.csv"), sho
 # which samples each variable belongs to, and each source's recode function
 registry <- readr::read_csv(file.path(r_pilot_dir, "variables.csv"), show_col_types = FALSE)
 var_functions <- readr::read_csv(file.path(r_pilot_dir, "variable_functions.csv"), show_col_types = FALSE)
+# unpublished intermediate variables (e.g. raw_age): their functions are shown
+# on the pages of the variables computed from them
+intermediates <- registry$variable[!registry$export]
 pipeline_functions <- read_pipeline_functions_fun()
 check_functions_fun(var_functions, pipeline_functions)
 
@@ -200,7 +203,7 @@ code_callout_fun <- function(title, lang, code) {
 # the variable's R code, one block per data source (sources sharing code share a block)
 code_section_fun <- function(var) {
   var_samples <- strsplit(registry$samples[registry$variable == var], ";")[[1]]
-  snippets <- variable_snippets_fun(var, var_samples, var_functions, pipeline_functions)
+  snippets <- variable_snippets_fun(var, var_samples, var_functions, pipeline_functions, intermediates)
   if (nrow(snippets) == 0) return(NULL)
   blocks <- map2_chr(snippets$title, snippets$code, ~ code_callout_fun(.x, "r", .y))
   paste0("## Code\n\n", paste(blocks, collapse = "\n\n"))
