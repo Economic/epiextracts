@@ -11,6 +11,9 @@ monthly files, as Stata does.
 The migration plan and phases are tracked outside the repo; deliberate
 differences from Stata are in [DEVIATIONS.md](DEVIATIONS.md).
 
+New to the pipeline, or coming from the Stata version? Start with
+[PIPELINE.md](PIPELINE.md), a step-by-step guide to how a run works.
+
 ## Running
 
 ```r
@@ -63,6 +66,8 @@ first run). `parity_summary` fails on any difference outside
 | `sample_columns.csv` | Column order for samples whose published order differs from the registry's (March) |
 | `value_labels.csv` | Value labels for exported variables |
 | `variable_caveats.csv` | Hand-written variable notes the pipeline can't generate (top codes, universes, definition breaks); a blank `samples` means every sample. Source and availability notes are generated (R/write/notes.R) |
+| `recode_notes.csv` | The Stata variable notes by sample and era, matched to the recode functions; `removed == FALSE` notes are the `# Notes:` comments above those functions (the rest are already on the website) |
+| `air.toml` | Code formatting settings (see Code style below) |
 | `crosswalks/mocc10.csv` | `mocc10` occupation code ranges by era (from `scripts/convert_mocc10.R`) |
 | `parity_exceptions.csv` | Known, documented differences the parity check reports but allows |
 | `parity_metadata_exceptions.csv` | Intended metadata changes (corrected value labels) the parity check allows |
@@ -105,7 +110,24 @@ first run). `parity_summary` fails on any difference outside
    automatically. Then run the parity check, which fails if anything differs
    from the published files.
 5. The docs site picks it up from the docs metadata `tar_make()` writes;
-   its page shows the functions named in `variable_functions.csv`.
+   its page shows the functions named in `variable_functions.csv`, and the
+   functions of any intermediate (not exported) variables they read.
+6. Document it: a `# Notes:` block above each recode function for what a
+   user needs to know about that source's version (add the notes to
+   `recode_notes.csv` too), and a row in `variable_caveats.csv` for a note
+   that belongs in the `.dta` files.
+
+## Code style
+
+Code is formatted with [Air](https://posit-dev.github.io/air/) (`air.toml`):
+run `air format .` from `r_pilot/`, or format on save in Positron / VS Code.
+Use `# fmt: skip` to keep a hand-aligned table as it is. targets hashes each
+function's code without comments or whitespace, so comments never rerun
+anything, but a formatting change that alters the code (such as added braces)
+reruns every target that uses the function. The two raw-file readers
+(`R/read/census_basic.R`, `R/read/census_march.R`) are excluded for that
+reason: reformatting them would re-parse every raw file. Use purrr
+(`map()`, `~ .x` lambdas) rather than `lapply()`/`sapply()`.
 
 ## Outputs
 
