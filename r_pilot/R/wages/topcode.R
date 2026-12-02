@@ -6,7 +6,8 @@
 # enter the Pareto-tail regression below).
 stata_pctile <- function(x, w, p) {
   ord <- order(x)
-  x <- x[ord]; w <- w[ord]
+  x <- x[ord]
+  w <- w[ord]
   cw <- cumsum(w)
   n <- sum(w)
   Np <- n * p / 100
@@ -15,7 +16,9 @@ stata_pctile <- function(x, w, p) {
     k <- round(Np)
     i1 <- which(cw >= k)[1]
     i2 <- which(cw >= k + 1)[1]
-    if (is.na(i2)) i2 <- i1
+    if (is.na(i2)) {
+      i2 <- i1
+    }
     (x[i1] + x[i2]) / 2
   } else {
     x[which(cw >= Np)[1]]
@@ -69,7 +72,12 @@ pareto_rows <- function(d, sex) {
 pareto_constants_by_sex <- function(d, topcodeval, threshold = 80) {
   compute_one <- function(sex) {
     s <- d[pareto_rows(d, sex), ]
-    topcode_impute_pareto(s$weekpay_noadj, s$orgwgt, threshold = threshold, topcodeval = topcodeval)$newmeanabove
+    topcode_impute_pareto(
+      s$weekpay_noadj,
+      s$orgwgt,
+      threshold = threshold,
+      topcodeval = topcodeval
+    )$newmeanabove
   }
   list(male = compute_one(0), female = compute_one(1))
 }
@@ -89,8 +97,15 @@ dynamic_topcode_month <- function(d, m, phase_in) {
     return(d)
   }
   d$weekpay[topcoded & d$minsamp %in% 4] <- month_max
-  above <- which(in_month & d$minsamp %in% 4 & !is.na(d$weekpay_noadj) & d$weekpay_noadj >= 2884.6 & !is.na(d$orgwgt))
-  d$weekpay[topcoded & d$minsamp %in% 8] <- sum(d$weekpay_noadj[above] * d$orgwgt[above]) / sum(d$orgwgt[above])
+  above <- which(
+    in_month &
+      d$minsamp %in% 4 &
+      !is.na(d$weekpay_noadj) &
+      d$weekpay_noadj >= 2884.6 &
+      !is.na(d$orgwgt)
+  )
+  d$weekpay[topcoded & d$minsamp %in% 8] <- sum(d$weekpay_noadj[above] * d$orgwgt[above]) /
+    sum(d$orgwgt[above])
   d
 }
 
@@ -118,36 +133,61 @@ add_weekpay <- function(data) {
   if (year < 2023) {
     # fixed weekly ceiling: $999 through 1988, $1,923 through 1997, $2,884.61
     # from 1998 (2884.60 avoids float precision issues, as in generate_weekpay.do)
-    topcodeval <- if (year <= 1988) 999 else if (year <= 1997) 1923 else 2884.60
+    topcodeval <- if (year <= 1988) {
+      999
+    } else if (year <= 1997) {
+      1923
+    } else {
+      2884.60
+    }
     d$weekpay <- NA_real_
     for (sex in c(0, 1)) {
       idx <- pareto_rows(d, sex)
       # files without earnings data (Unicon basic files before 1982) have none
-      if (length(idx) == 0) next
-      res <- topcode_impute_pareto(d$weekpay_noadj[idx], d$orgwgt[idx],
-                                    threshold = 80, topcodeval = topcodeval)
+      if (length(idx) == 0) {
+        next
+      }
+      res <- topcode_impute_pareto(
+        d$weekpay_noadj[idx],
+        d$orgwgt[idx],
+        threshold = 80,
+        topcodeval = topcodeval
+      )
       d$weekpay[idx] <- res$value
     }
     return(d)
   }
 
   d$weekpay <- d$weekpay_noadj
-  if (year >= 2025) return(d)
+  if (year >= 2025) {
+    return(d)
+  }
 
   if (year == 2023) {
-    org_rows <- d$minsamp %in% c(4, 8) & !is.na(d$orgwgt) & d$orgwgt > 0 & !is.na(d$age) & d$age >= 16
+    org_rows <- d$minsamp %in%
+      c(4, 8) &
+      !is.na(d$orgwgt) &
+      d$orgwgt > 0 &
+      !is.na(d$age) &
+      d$age >= 16
     ref <- d[org_rows & !(d$minsamp %in% 4 & d$month >= 4), ]
     constants <- pareto_constants_by_sex(ref, topcodeval = 2884.60)
 
     early <- d$month <= 3 & d$tc_weekpay %in% 1
     d$weekpay[early & d$female %in% 0] <- constants$male
     d$weekpay[early & d$female %in% 1] <- constants$female
-    for (m in 4:12) d <- dynamic_topcode_month(d, m, phase_in = TRUE)
+    for (m in 4:12) {
+      d <- dynamic_topcode_month(d, m, phase_in = TRUE)
+    }
     return(d)
   }
 
   # year == 2024
-  for (m in 1:3) d <- dynamic_topcode_month(d, m, phase_in = TRUE)
-  for (m in 4:12) d <- dynamic_topcode_month(d, m, phase_in = FALSE)
+  for (m in 1:3) {
+    d <- dynamic_topcode_month(d, m, phase_in = TRUE)
+  }
+  for (m in 4:12) {
+    d <- dynamic_topcode_month(d, m, phase_in = FALSE)
+  }
   d
 }

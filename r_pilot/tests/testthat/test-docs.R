@@ -17,7 +17,10 @@ test_that("availability reads like variables_groups.csv", {
   expect_equal(availability_text(m, ym >= at(1989, 1)), "1989 - present")
   expect_equal(availability_text(m, ym >= at(2022, 10)), "2022m10 - present")
   # a gap, as for the ORG earnings variables
-  expect_equal(availability_text(m, ym <= at(1993, 12) | ym >= at(1995, 9)), "1979 - 1993, 1995m9 - present")
+  expect_equal(
+    availability_text(m, ym <= at(1993, 12) | ym >= at(1995, 9)),
+    "1979 - 1993, 1995m9 - present"
+  )
   # ending mid-year, and a single year
   expect_equal(availability_text(m, ym >= at(2003, 1) & ym <= at(2012, 1)), "2003 - 2012m1")
   expect_equal(availability_text(m, ym >= at(1989, 1) & ym <= at(1989, 12)), "1989")
@@ -71,9 +74,23 @@ test_that("year and month get availability too", {
 test_that("overrides replace or blank the computed text", {
   dir <- withr::local_tempdir()
   hidden <- file.path(dir, "overrides.csv")
-  writeLines(c("variable,sample,text,reason", "wage,basic,,earnings", "wage,org,1990 - present,later start"), hidden)
-  registry <- tibble::tibble(variable = "wage", label = "Hourly wage", group = "income", export = TRUE)
-  a <- tibble::tibble(sample = c("basic", "org"), year = 2020L, month = 1L, variable = "wage", available = TRUE)
+  writeLines(
+    c("variable,sample,text,reason", "wage,basic,,earnings", "wage,org,1990 - present,later start"),
+    hidden
+  )
+  registry <- tibble::tibble(
+    variable = "wage",
+    label = "Hourly wage",
+    group = "income",
+    export = TRUE
+  )
+  a <- tibble::tibble(
+    sample = c("basic", "org"),
+    year = 2020L,
+    month = 1L,
+    variable = "wage",
+    available = TRUE
+  )
   v <- build_docs_variables(registry, a, hidden)
   expect_equal(v$group, "income")
   expect_equal(v$basic, "")
@@ -81,8 +98,14 @@ test_that("overrides replace or blank the computed text", {
 })
 
 test_that("variables with one value for everyone in a year are flagged", {
-  extract <- tibble::tibble(year = 2010L, month = c(3L, 3L, 3L), flag = c(0, 0, NA), varies = c(1, 2, 3),
-                            empty = NA_real_, text = c("a", "a", ""))
+  extract <- tibble::tibble(
+    year = 2010L,
+    month = c(3L, 3L, 3L),
+    flag = c(0, 0, NA),
+    varies = c(1, 2, 3),
+    empty = NA_real_,
+    text = c("a", "a", "")
+  )
   a <- summary_table(summarise_year(extract, "march"), "variables")
   constant <- dplyr::distinct(a, variable, constant_value)
   expect_equal(constant$constant_value[constant$variable == "flag"], "0")

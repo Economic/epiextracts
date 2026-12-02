@@ -17,7 +17,10 @@ era_from <- era_to <- NA_character_
 value <- NA
 order <- 0
 for (line in lines) {
-  era <- regmatches(line, regexec("if tm\\((\\d{4}m\\d+)\\) <= \\$date( & \\$date <= tm\\((\\d{4}m\\d+)\\))?", line))[[1]]
+  era <- regmatches(
+    line,
+    regexec("if tm\\((\\d{4}m\\d+)\\) <= \\$date( & \\$date <= tm\\((\\d{4}m\\d+)\\))?", line)
+  )[[1]]
   if (length(era) > 0) {
     era_from <- era[2]
     era_to <- if (era[4] == "") NA_character_ else era[4]
@@ -31,11 +34,20 @@ for (line in lines) {
   }
   # codes and ranges, e.g. (occcode == 5) or (occcode >= 7 & occcode <= 37);
   # spacing varies (tabs, spaces), so match any whitespace
-  conditions <- regmatches(line, gregexpr("occcode\\s*(==|>=)\\s*-?\\d+(\\s*&\\s*occcode\\s*<=\\s*-?\\d+)?", line))[[1]]
+  conditions <- regmatches(
+    line,
+    gregexpr("occcode\\s*(==|>=)\\s*-?\\d+(\\s*&\\s*occcode\\s*<=\\s*-?\\d+)?", line)
+  )[[1]]
   for (condition in conditions) {
     bounds <- as.numeric(regmatches(condition, gregexpr("-?\\d+", condition))[[1]])
-    rows[[length(rows) + 1]] <- tibble(from = era_from, to = to_month(era_to), step = order, mocc10 = value,
-                                       low = bounds[1], high = bounds[length(bounds)])
+    rows[[length(rows) + 1]] <- tibble(
+      from = era_from,
+      to = to_month(era_to),
+      step = order,
+      mocc10 = value,
+      low = bounds[1],
+      high = bounds[length(bounds)]
+    )
   }
 }
 

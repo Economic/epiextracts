@@ -1,5 +1,8 @@
 test_that("wages outside the limits both pipelines share are excepted, others still compared", {
-  registry <- tibble::tibble(variable = c("year", "month", "id", "wage"), tolerance = c(0, 0, 0, 0.01))
+  registry <- tibble::tibble(
+    variable = c("year", "month", "id", "wage"),
+    tolerance = c(0, 0, 0, 0.01)
+  )
   r <- tibble::tibble(year = 2025L, month = 1L, id = 1:4, wage = c(10, 240, NA, 20))
   # Stata: 240 kept under its higher limit; R trimmed 245 that Stata kept; 20 vs 21 a real mismatch
   s <- tibble::tibble(year = 2025L, month = 1L, id = 1:4, wage = c(10, NA, 245, 21))
@@ -7,23 +10,50 @@ test_that("wages outside the limits both pipelines share are excepted, others st
   bounds <- tibble::tibble(year = 2025L, lower = 1.26, upper = 234.82)
   # a copy of compare_values() that sees this toy table's columns and keys
   cv <- compare_values
-  environment(cv) <- list2env(list(export_columns = function(...) c("year", "month", "id", "wage"),
-                                   sample_join_keys = function(...) c("year", "month", "id")),
-                              parent = environment(compare_values))
-  report <- cv(read_side(r), read_side(s), names(s), registry, "basic",
-                           tibble::tibble(variable = character(), sample = character(), from = numeric(), to = numeric()),
-                           wage_bounds = bounds)
+  environment(cv) <- list2env(
+    list(
+      export_columns = function(...) c("year", "month", "id", "wage"),
+      sample_join_keys = function(...) c("year", "month", "id")
+    ),
+    parent = environment(compare_values)
+  )
+  report <- cv(
+    read_side(r),
+    read_side(s),
+    names(s),
+    registry,
+    "basic",
+    tibble::tibble(variable = character(), sample = character(), from = numeric(), to = numeric()),
+    wage_bounds = bounds
+  )
   expect_equal(report$n_excepted, 2)
   expect_equal(report$n_value_mismatch, 1)
   expect_equal(report$n_missingness_mismatch, 0)
 })
 
 test_that("listed metadata changes don't fail the gate, others still do", {
-  values <- tibble::tibble(sample = "basic", year = 2024L, variable = "age", in_reference = TRUE, n_only_r = 0,
-                           n_only_stata = 0, n_missingness_mismatch = 0, n_value_mismatch = 0, n_not_whole = 0,
-                           n_compared = 10, n_excepted_mismatch = 0)
-  metadata <- tibble::tibble(sample = "basic", year = 2024L, check = "value labels",
-                             variable = c("ind17", "ind22"), published = "a", r = "b", ok = FALSE)
+  values <- tibble::tibble(
+    sample = "basic",
+    year = 2024L,
+    variable = "age",
+    in_reference = TRUE,
+    n_only_r = 0,
+    n_only_stata = 0,
+    n_missingness_mismatch = 0,
+    n_value_mismatch = 0,
+    n_not_whole = 0,
+    n_compared = 10,
+    n_excepted_mismatch = 0
+  )
+  metadata <- tibble::tibble(
+    sample = "basic",
+    year = 2024L,
+    check = "value labels",
+    variable = c("ind17", "ind22"),
+    published = "a",
+    r = "b",
+    ok = FALSE
+  )
   # a blank sample in the file stands for every sample
   path <- withr::local_tempfile(fileext = ".csv")
   writeLines(c("sample,variable,check,reason", ",ind17,value labels,corrected"), path)
@@ -37,8 +67,14 @@ test_that("file names follow write_extract(): annual, monthly for a partial year
   full <- list(year = 2024L, months = 1:12, partial = FALSE)
   partial <- list(year = 2026L, months = 1:2, partial = TRUE)
   expect_equal(extract_file_names(full, "basic", "feather"), "epi_cpsbasic_2024.feather")
-  expect_equal(extract_file_names(partial, "org", "dta"), c("epi_cpsorg_2026_1.dta", "epi_cpsorg_2026_2.dta"))
-  expect_length(extract_file_names(list(year = 1978L, months = 1:12, partial = FALSE), "org", "dta"), 0)
+  expect_equal(
+    extract_file_names(partial, "org", "dta"),
+    c("epi_cpsorg_2026_1.dta", "epi_cpsorg_2026_2.dta")
+  )
+  expect_length(
+    extract_file_names(list(year = 1978L, months = 1:12, partial = FALSE), "org", "dta"),
+    0
+  )
   # the parity check stops when the main pipeline hasn't written a file yet
   expect_error(content_file_paths(full, "basic", withr::local_tempdir()), "not built yet")
 })

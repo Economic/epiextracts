@@ -27,9 +27,15 @@ recode_selfemp_may <- function(u_class4) class_indicator_unicon(u_class4, u_clas
 recode_pubsec_may <- function(u_class4) class_indicator_unicon(u_class4, u_class4 == 2)
 
 # union items are coded 0 = yes, 1 = no in the May files; coverage from 1977
-recode_unmem_may <- function(u_unmem) dplyr::case_when(u_unmem == 1 ~ 0, u_unmem == 0 ~ 1, TRUE ~ NA_real_)
+recode_unmem_may <- function(u_unmem) {
+  dplyr::case_when(u_unmem == 1 ~ 0, u_unmem == 0 ~ 1, TRUE ~ NA_real_)
+}
 recode_uncov_may <- function(u_uncov, year) {
-  dplyr::if_else(year >= 1977, dplyr::case_when(u_uncov == 1 ~ 0, u_uncov == 0 ~ 1, TRUE ~ NA_real_), NA_real_)
+  dplyr::if_else(
+    year >= 1977,
+    dplyr::case_when(u_uncov == 1 ~ 0, u_uncov == 0 ~ 1, TRUE ~ NA_real_),
+    NA_real_
+  )
 }
 # missing through 1976
 recode_union_may <- function(unmem, uncov, year) {
@@ -61,7 +67,11 @@ recode_hoursuorg_may <- function(u_ernush, year) {
 # weekly earnings: wkusern through 1978, ernwkc after; the 1980 May earnings
 # are set missing (a known problem with that file)
 recode_weekpay_noadj_may <- function(u_wkusern, u_ernwkc, year) {
-  weekpay <- dplyr::case_when(year <= 1978 ~ as.numeric(u_wkusern), year == 1980 ~ NA_real_, TRUE ~ as.numeric(u_ernwkc))
+  weekpay <- dplyr::case_when(
+    year <= 1978 ~ as.numeric(u_wkusern),
+    year == 1980 ~ NA_real_,
+    TRUE ~ as.numeric(u_ernwkc)
+  )
   nonnegative(weekpay)
 }
 
@@ -72,13 +82,19 @@ recode_earnhour_may <- function(u_hourern, u_ernhr, year) {
 
 # hours behind a nonhourly worker's weekly pay: the May question through
 # 1978, usual hours at the earnings job after
-may_wage_hours <- function(hoursumay, hoursuorg, year) dplyr::if_else(year <= 1978, hoursumay, hoursuorg)
+may_wage_hours <- function(hoursumay, hoursuorg, year) {
+  dplyr::if_else(year <= 1978, hoursumay, hoursuorg)
+}
 
 # hourly wage: the rate for hourly workers, weekly earnings over hours for
 # others (Stata's x/0 is missing); missing in 1980
 recode_wage_noadj_may <- function(paidhre, earnhour, weekpay_noadj, hoursumay, hoursuorg, year) {
   hours <- may_wage_hours(hoursumay, hoursuorg, year)
-  wage2 <- dplyr::if_else(paidhre == 0 & !is.na(hours) & hours != 0, weekpay_noadj / hours, NA_real_)
+  wage2 <- dplyr::if_else(
+    paidhre == 0 & !is.na(hours) & hours != 0,
+    weekpay_noadj / hours,
+    NA_real_
+  )
   wage2 <- dplyr::if_else(wage2 < 0, NA_real_, wage2)
   wage <- dplyr::case_when(paidhre == 1 ~ earnhour, paidhre == 0 ~ wage2, TRUE ~ NA_real_)
   dplyr::if_else(year == 1980, NA_real_, wage)
@@ -90,11 +106,26 @@ recode_wage_noadj_may <- function(paidhre, earnhour, weekpay_noadj, hoursumay, h
 #' basicwgt (May has no earnings weight for every year); 1980 missing.
 add_weekpay_may <- function(data) {
   data$weekpay <- NA_real_
-  if (nrow(data) == 0 || unique(data$year) == 1980) return(data)
+  if (nrow(data) == 0 || unique(data$year) == 1980) {
+    return(data)
+  }
   for (sex in c(0, 1)) {
-    idx <- which(data$female == sex & !is.na(data$weekpay_noadj) & !is.na(data$age) & data$age >= 16 & !is.na(data$basicwgt))
-    if (length(idx) == 0) next
-    data$weekpay[idx] <- topcode_impute_pareto(data$weekpay_noadj[idx], data$basicwgt[idx], threshold = 80, topcodeval = 999)$value
+    idx <- which(
+      data$female == sex &
+        !is.na(data$weekpay_noadj) &
+        !is.na(data$age) &
+        data$age >= 16 &
+        !is.na(data$basicwgt)
+    )
+    if (length(idx) == 0) {
+      next
+    }
+    data$weekpay[idx] <- topcode_impute_pareto(
+      data$weekpay_noadj[idx],
+      data$basicwgt[idx],
+      threshold = 80,
+      topcodeval = 999
+    )$value
   }
   data
 }
@@ -107,9 +138,17 @@ add_wage_may <- function(data, wage_bounds) {
     dplyr::left_join(wage_bounds, by = "year") |>
     dplyr::mutate(
       hours = may_wage_hours(hoursumay, hoursuorg, year),
-      wage2_adjusted = dplyr::if_else(paidhre == 0 & !is.na(hours) & hours != 0, weekpay / hours, NA_real_),
+      wage2_adjusted = dplyr::if_else(
+        paidhre == 0 & !is.na(hours) & hours != 0,
+        weekpay / hours,
+        NA_real_
+      ),
       wage2_adjusted = dplyr::if_else(wage2_adjusted < 0, NA_real_, wage2_adjusted),
-      wage = dplyr::case_when(paidhre == 1 ~ wage_noadj, paidhre == 0 ~ wage2_adjusted, TRUE ~ NA_real_),
+      wage = dplyr::case_when(
+        paidhre == 1 ~ wage_noadj,
+        paidhre == 0 ~ wage2_adjusted,
+        TRUE ~ NA_real_
+      ),
       wage = dplyr::if_else(wage < wage_lower | wage > wage_upper, NA_real_, wage, missing = wage)
     ) |>
     dplyr::select(-hours, -wage2_adjusted, -wage_lower, -wage_upper)

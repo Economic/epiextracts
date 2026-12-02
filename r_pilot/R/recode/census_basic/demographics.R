@@ -17,7 +17,7 @@ recode_female <- function(pesex) {
   dplyr::case_when(
     pesex == 1 ~ 0,
     pesex == 2 ~ 1,
-    TRUE       ~ NA_real_
+    TRUE ~ NA_real_
   )
 }
 
@@ -25,11 +25,11 @@ recode_female <- function(pesex) {
 recode_educ <- function(peeduca) {
   dplyr::case_when(
     peeduca >= 31 & peeduca <= 38 ~ 1,
-    peeduca == 39                 ~ 2,
+    peeduca == 39 ~ 2,
     peeduca >= 40 & peeduca <= 42 ~ 3,
-    peeduca == 43                 ~ 4,
+    peeduca == 43 ~ 4,
     peeduca >= 44 & peeduca <= 46 ~ 5,
-    TRUE                          ~ NA_real_
+    TRUE ~ NA_real_
   )
 }
 
@@ -38,10 +38,14 @@ recode_educ <- function(peeduca) {
 # replace-to-1 pattern -- source column renamed 1994-2002 -> 2003+.
 recode_hispanic <- function(year, prorigin, prdthsp) {
   dplyr::case_when(
-    year <= 2002                   ~ dplyr::if_else(!is.na(prorigin) & prorigin >= 1 & prorigin <= 7, 1, 0),
-    year >= 2003 & year <= 2013    ~ dplyr::if_else(!is.na(prdthsp) & prdthsp >= 1 & prdthsp <= 5, 1, 0),
-    year >= 2014                   ~ dplyr::if_else(!is.na(prdthsp) & prdthsp >= 1 & prdthsp <= 8, 1, 0),
-    TRUE                           ~ 0
+    year <= 2002 ~ dplyr::if_else(!is.na(prorigin) & prorigin >= 1 & prorigin <= 7, 1, 0),
+    year >= 2003 & year <= 2013 ~ dplyr::if_else(
+      !is.na(prdthsp) & prdthsp >= 1 & prdthsp <= 5,
+      1,
+      0
+    ),
+    year >= 2014 ~ dplyr::if_else(!is.na(prdthsp) & prdthsp >= 1 & prdthsp <= 8, 1, 0),
+    TRUE ~ 0
   )
 }
 
@@ -66,9 +70,9 @@ race_era <- function(year, month) {
 # Hispanic ethnicity always overrides.
 recode_wbho <- function(year, month, perace, ptdtrace, hispanic) {
   ptdtrace_eff <- ptdtrace
-  is_pre2003    <- year <= 2002
+  is_pre2003 <- year <= 2002
   is_2003_2012a <- year >= 2003 & (year < 2012 | (year == 2012 & month <= 4))
-  is_2012b_on   <- year > 2012 | (year == 2012 & month >= 5)
+  is_2012b_on <- year > 2012 | (year == 2012 & month >= 5)
   # perace has a fifth category (other) in 1994-1995 only
   other_max <- dplyr::if_else(year <= 1995, 5, 4)
 
@@ -79,13 +83,15 @@ recode_wbho <- function(year, month, perace, ptdtrace, hispanic) {
 
     is_2003_2012a & ptdtrace_eff == 1 ~ 1,
     is_2003_2012a & (ptdtrace_eff == 2 | ptdtrace_eff %in% c(6, 10, 11, 12, 15, 16, 19)) ~ 2,
-    is_2003_2012a & ((ptdtrace_eff >= 3 & ptdtrace_eff <= 5) |
-                       ptdtrace_eff %in% c(7, 8, 9, 13, 14, 17, 18, 20, 21)) ~ 4,
+    is_2003_2012a &
+      ((ptdtrace_eff >= 3 & ptdtrace_eff <= 5) |
+        ptdtrace_eff %in% c(7, 8, 9, 13, 14, 17, 18, 20, 21)) ~ 4,
 
     is_2012b_on & ptdtrace_eff == 1 ~ 1,
     is_2012b_on & (ptdtrace_eff == 2 | ptdtrace_eff %in% c(6, 10, 11, 12, 16, 17, 18, 22, 23)) ~ 2,
-    is_2012b_on & ((ptdtrace_eff >= 3 & ptdtrace_eff <= 5) |
-                     ptdtrace_eff %in% c(7, 8, 9, 13, 14, 15, 19, 20, 21, 24, 25, 26)) ~ 4,
+    is_2012b_on &
+      ((ptdtrace_eff >= 3 & ptdtrace_eff <= 5) |
+        ptdtrace_eff %in% c(7, 8, 9, 13, 14, 15, 19, 20, 21, 24, 25, 26)) ~ 4,
 
     TRUE ~ NA_real_
   )
@@ -120,7 +126,11 @@ recode_wbhao <- function(year, month, perace, ptdtrace, hispanic) {
 recode_wbhom <- function(year, month, ptdtrace, hispanic) {
   era <- race_era(year, month)
   last_code <- dplyr::if_else(era == "dtrace12", 26, 21)
-  other_pairs <- dplyr::if_else(era == "dtrace12", ptdtrace %in% c(13, 14, 15), ptdtrace %in% c(13, 14))
+  other_pairs <- dplyr::if_else(
+    era == "dtrace12",
+    ptdtrace %in% c(13, 14, 15),
+    ptdtrace %in% c(13, 14)
+  )
   race <- dplyr::case_when(
     era == "perace" ~ NA_real_,
     other_pairs ~ 4,
@@ -159,8 +169,14 @@ recode_raceorig <- function(year, month, perace, ptdtrace) {
   dplyr::case_when(
     era == "perace" & perace >= 1 & perace <= 4 ~ as.numeric(perace),
     era == "perace" & perace == 5 & year <= 1995 ~ 0,
-    era == "dtrace03" & ptdtrace >= 1 & ptdtrace <= 21 ~ raceorig_dtrace03[pmin(pmax(ptdtrace, 1), 21)],
-    era == "dtrace12" & ptdtrace >= 1 & ptdtrace <= 26 ~ raceorig_dtrace12[pmin(pmax(ptdtrace, 1), 26)],
+    era == "dtrace03" & ptdtrace >= 1 & ptdtrace <= 21 ~ raceorig_dtrace03[pmin(
+      pmax(ptdtrace, 1),
+      21
+    )],
+    era == "dtrace12" & ptdtrace >= 1 & ptdtrace <= 26 ~ raceorig_dtrace12[pmin(
+      pmax(ptdtrace, 1),
+      26
+    )],
     TRUE ~ NA_real_
   )
 }
@@ -248,19 +264,31 @@ recode_i_faminc_det <- function(year, hefaminc) {
 }
 
 # --- disability (generate_diff*.do, generate_difficulty.do), 2009+ ----------
-recode_diffdress <- function(year, pedisdrs) dplyr::if_else(year >= 2009, yes_no(pedisdrs), NA_real_)
-recode_differrands <- function(year, pedisout) dplyr::if_else(year >= 2009, yes_no(pedisout), NA_real_)
+recode_diffdress <- function(year, pedisdrs) {
+  dplyr::if_else(year >= 2009, yes_no(pedisdrs), NA_real_)
+}
+recode_differrands <- function(year, pedisout) {
+  dplyr::if_else(year >= 2009, yes_no(pedisout), NA_real_)
+}
 recode_diffhear <- function(year, pedisear) dplyr::if_else(year >= 2009, yes_no(pedisear), NA_real_)
-recode_diffmemory <- function(year, pedisrem) dplyr::if_else(year >= 2009, yes_no(pedisrem), NA_real_)
-recode_diffphysical <- function(year, pedisphy) dplyr::if_else(year >= 2009, yes_no(pedisphy), NA_real_)
-recode_diffvision <- function(year, pediseye) dplyr::if_else(year >= 2009, yes_no(pediseye), NA_real_)
-recode_difficulty <- function(year, prdisflg) dplyr::if_else(year >= 2009, yes_no(prdisflg), NA_real_)
+recode_diffmemory <- function(year, pedisrem) {
+  dplyr::if_else(year >= 2009, yes_no(pedisrem), NA_real_)
+}
+recode_diffphysical <- function(year, pedisphy) {
+  dplyr::if_else(year >= 2009, yes_no(pedisphy), NA_real_)
+}
+recode_diffvision <- function(year, pediseye) {
+  dplyr::if_else(year >= 2009, yes_no(pediseye), NA_real_)
+}
+recode_difficulty <- function(year, prdisflg) {
+  dplyr::if_else(year >= 2009, yes_no(prdisflg), NA_real_)
+}
 
 # --- married (generate_married.do), 1994+ ----------------------------------
 recode_married <- function(prmarsta) {
   dplyr::case_when(
     prmarsta >= 4 & prmarsta <= 7 ~ 0,
     prmarsta >= 1 & prmarsta <= 3 ~ 1,
-    TRUE                          ~ NA_real_
+    TRUE ~ NA_real_
   )
 }

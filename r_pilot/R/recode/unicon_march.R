@@ -20,7 +20,9 @@ recode_minsamp_unicon_march <- function(u_mis, year) {
 #' the surrounding household. Returns the flag, in the rows' own order.
 march_misidentified <- function(u__hhid, u_famdesc, u_recnum, year) {
   flag <- rep(FALSE, length(year))
-  if (!any(year >= 1968 & year <= 1975)) return(flag)
+  if (!any(year >= 1968 & year <= 1975)) {
+    return(flag)
+  }
   # households with a primary family with subfamilies
   own_sub <- stats::ave(as.numeric(u_famdesc %in% 2), u__hhid, FUN = max) == 1
   # in record order: between two records of another household
@@ -60,7 +62,9 @@ recode_pulineno_unicon_march <- function(u_lineno, year) {
 #' from 1976 the file's own sequence number.
 recode_hserial_unicon_march <- function(u__hhid, u_famdesc, u_recnum, u_hhseq, year) {
   yr <- unique(year)
-  if (yr >= 1976) return(as.numeric(u_hhseq))
+  if (yr >= 1976) {
+    return(as.numeric(u_hhseq))
+  }
   if (yr >= 1963 && yr <= 1967) {
     # a new household each time _hhid changes, in record order
     o <- order(u_recnum)
@@ -70,15 +74,21 @@ recode_hserial_unicon_march <- function(u__hhid, u_famdesc, u_recnum, u_hhseq, y
     return(serial)
   }
   key <- u__hhid
-  if (yr >= 1968) key <- move_to_previous(key, march_misidentified(u__hhid, u_famdesc, u_recnum, year), u_recnum)
+  if (yr >= 1968) {
+    key <- move_to_previous(key, march_misidentified(u__hhid, u_famdesc, u_recnum, year), u_recnum)
+  }
   # Stata's gegen group(): households numbered in sorted order of the key
   as.numeric(vctrs::vec_rank(key, ties = "dense", incomplete = "na"))
 }
 
 # --- household and family structure (generate_famid/personid/hhtype/famtype.do)
-recode_famid_unicon_march <- function(u_famnum, year) dplyr::if_else(year >= 1963, as.numeric(u_famnum), NA_real_)
+recode_famid_unicon_march <- function(u_famnum, year) {
+  dplyr::if_else(year >= 1963, as.numeric(u_famnum), NA_real_)
+}
 
-recode_hhtype_unicon_march <- function(u_hhtype, year) dplyr::if_else(year >= 1988, as.numeric(u_hhtype), NA_real_)
+recode_hhtype_unicon_march <- function(u_hhtype, year) {
+  dplyr::if_else(year >= 1988, as.numeric(u_hhtype), NA_real_)
+}
 
 #' Family type (1 primary family, 2 primary individual, 3 related subfamily,
 #' 4 unrelated secondary family, 5 unrelated secondary individual): each
@@ -86,13 +96,25 @@ recode_hhtype_unicon_march <- function(u_hhtype, year) dplyr::if_else(year >= 19
 recode_famtype_unicon_march <- function(u_famtyp, u_famdesc, year) {
   yr <- unique(year)
   map_codes <- function(x, from) unname(c(1, 2, 3, 4, 5)[match(x, from)])
-  if (yr == 1962) return(map_codes(u_famtyp, c(0, 3, 1, 2, 4)))
-  if (yr <= 1967) return(map_codes(u_famtyp, c(1, 4, 2, 3, 5)))
-  if (yr <= 1975) {
-    return(dplyr::case_when(u_famdesc %in% c(1, 2) ~ 1, u_famdesc == 5 ~ 2, u_famdesc == 4 ~ 3,
-                            u_famdesc == 3 ~ 4, u_famdesc >= 6 ~ 5, TRUE ~ NA_real_))
+  if (yr == 1962) {
+    return(map_codes(u_famtyp, c(0, 3, 1, 2, 4)))
   }
-  if (yr <= 1987) return(map_codes(u_famtyp, c(0, 4, 3, 2, 1)))
+  if (yr <= 1967) {
+    return(map_codes(u_famtyp, c(1, 4, 2, 3, 5)))
+  }
+  if (yr <= 1975) {
+    return(dplyr::case_when(
+      u_famdesc %in% c(1, 2) ~ 1,
+      u_famdesc == 5 ~ 2,
+      u_famdesc == 4 ~ 3,
+      u_famdesc == 3 ~ 4,
+      u_famdesc >= 6 ~ 5,
+      TRUE ~ NA_real_
+    ))
+  }
+  if (yr <= 1987) {
+    return(map_codes(u_famtyp, c(0, 4, 3, 2, 1)))
+  }
   as.numeric(u_famtyp)
 }
 
@@ -115,12 +137,27 @@ recode_asecwgt_unicon_march <- function(u_wgt, u_wgtalt, year) {
 #' 2025 the reference person's asecwgt. Group-quarters households are
 #' missing: lvqtyp (1962: 1, 1963-1975: 2, any member), htype2 2 (1976-1987),
 #' hhtype 9-10 (1988+).
-recode_hhwgt_unicon_march <- function(asecwgt, hserial, u__relhd, u_hhrel, u_hhwgt, u_hhwgtalt, u_lvqtyp, u_htype2, hhtype, year) {
+recode_hhwgt_unicon_march <- function(
+  asecwgt,
+  hserial,
+  u__relhd,
+  u_hhrel,
+  u_hhwgt,
+  u_hhwgtalt,
+  u_lvqtyp,
+  u_htype2,
+  hhtype,
+  year
+) {
   yr <- unique(year)
   head_weight <- group_max_where(asecwgt, u__relhd == 1, hserial)
   hhwgt <- if (yr <= 1976 || yr == 1980) head_weight else u_hhwgt / 100
-  if (yr >= 1968 && yr <= 1975) hhwgt <- dplyr::coalesce(hhwgt, group_max_where(asecwgt, u_hhrel == 1, hserial))
-  if (yr == 1993) hhwgt <- u_hhwgtalt / 100
+  if (yr >= 1968 && yr <= 1975) {
+    hhwgt <- dplyr::coalesce(hhwgt, group_max_where(asecwgt, u_hhrel == 1, hserial))
+  }
+  if (yr == 1993) {
+    hhwgt <- u_hhwgtalt / 100
+  }
   # group quarters
   gq <- if (yr == 1962) {
     stats::ave(as.numeric(u_lvqtyp %in% 1), hserial, FUN = max) == 1
@@ -142,7 +179,18 @@ recode_hhwgt_unicon_march <- function(asecwgt, hserial, u__relhd, u_hhrel, u_hhw
 #' family reference person's asecwgt, or the first person's where a family
 #' has none (file order; Stata's order after its sort can differ for ties),
 #' and unrelated individuals' own.
-recode_famwgt_unicon_march <- function(asecwgt, hserial, famid, u_famwgt, u_fmwgtalt, u_wgt, u__famtyp, u_perid, u_famrel, year) {
+recode_famwgt_unicon_march <- function(
+  asecwgt,
+  hserial,
+  famid,
+  u_famwgt,
+  u_fmwgtalt,
+  u_wgt,
+  u__famtyp,
+  u_perid,
+  u_famrel,
+  year
+) {
   yr <- unique(year)
   family <- paste(hserial, famid)
   famwgt <- if (yr == 1962) {
@@ -162,7 +210,9 @@ recode_famwgt_unicon_march <- function(asecwgt, hserial, famid, u_famwgt, u_fmwg
     famwgt <- dplyr::coalesce(alternate, famwgt)
     famwgt <- dplyr::if_else(individual, asecwgt, famwgt)
   }
-  if (yr %in% c(1963, 1964, 1966)) famwgt <- reference_person_weight(asecwgt, family, u_famrel == 0, u_famrel == 4)
+  if (yr %in% c(1963, 1964, 1966)) {
+    famwgt <- reference_person_weight(asecwgt, family, u_famrel == 0, u_famrel == 4)
+  }
   dplyr::if_else(famwgt <= 0, NA_real_, famwgt)
 }
 
@@ -180,6 +230,7 @@ recode_codes <- function(x, from, to) {
 
 # Unicon state codes to FIPS, 1963-1967; 1968-1976 code groups of small
 # states (101-119 in state_geocodes.csv)
+# fmt: skip
 march_state_codes_1963 <- list(
   from = c(0, 1, 2, 3, 4, 5, 6, 10, 11, 13, 22, 23, 24, 25, 26, 31, 32, 33, 34, 35, 36, 37,
            41, 42, 43, 44, 45, 46, 47, 48, 49, 51, 52, 53, 54, 65, 66, 67, 68,
@@ -188,12 +239,14 @@ march_state_codes_1963 <- list(
          10, 24, 11, 51, 54, 45, 37, 13, 12, 21, 47, 1, 28, 5, 22, 40, 48,
          30, 16, 56, 8, 35, 4, 49, 32, 2, 15, 53, 41, 6)
 )
+# fmt: skip
 march_state_codes_1968 <- list(
   from = c(0, 11, 21, 22, 23, 31, 32, 33, 43, 51, 52, 53, 54, 55, 61, 62, 71, 72, 91, 92,
            19, 39, 41, 49, 57, 59, 69, 79, 81, 89, 99),
   to = c(NA, 9, 36, 34, 42, 39, 18, 17, 29, 11, 24, 54, 13, 12, 21, 47, 22, 48, 41, 6,
          101:111)
 )
+# fmt: skip
 march_state_codes_1973 <- list(
   from = c(0, 14, 16, 21, 22, 23, 31, 32, 33, 53, 56, 59, 72, 92,
            19, 39, 49, 57, 58, 67, 69, 79, 89, 99),
@@ -207,21 +260,37 @@ march_state_codes_1973 <- list(
 #' state code. statefips is the geocodes' own, so codes outside it are missing.
 recode_statefips_unicon_march <- function(u_state, year, state_geocodes) {
   yr <- unique(year)
-  if (yr == 1962) return(rep(NA_real_, length(year)))
-  if (yr >= 1977) return(as.numeric(state_geocodes$statefips[match(u_state, state_geocodes$statecensus)]))
-  codes <- if (yr <= 1967) march_state_codes_1963 else if (yr <= 1972) march_state_codes_1968 else march_state_codes_1973
+  if (yr == 1962) {
+    return(rep(NA_real_, length(year)))
+  }
+  if (yr >= 1977) {
+    return(as.numeric(state_geocodes$statefips[match(u_state, state_geocodes$statecensus)]))
+  }
+  codes <- if (yr <= 1967) {
+    march_state_codes_1963
+  } else if (yr <= 1972) {
+    march_state_codes_1968
+  } else {
+    march_state_codes_1973
+  }
   statefips <- recode_codes(u_state, codes$from, codes$to)
   as.numeric(state_geocodes$statefips[match(statefips, state_geocodes$statefips)])
 }
 
-recode_countyfips_unicon_march <- function(u_cntyfp, year) dplyr::if_else(year >= 1996, as.numeric(u_cntyfp), NA_real_)
+recode_countyfips_unicon_march <- function(u_cntyfp, year) {
+  dplyr::if_else(year >= 1996, as.numeric(u_cntyfp), NA_real_)
+}
 
 #' metstat: citystat through 1976 (1962-1967 codes 0-1 metro, 2 not;
 #' 1968-1976 codes 1-2 metro, 3 not), then metstat (1 metro, 2 not)
 recode_metstat_unicon_march <- function(u_citystat, u_metstat, year) {
   yr <- unique(year)
-  if (yr <= 1967) return(dplyr::case_when(u_citystat == 2 ~ 0, u_citystat %in% c(0, 1) ~ 1, TRUE ~ NA_real_))
-  if (yr <= 1976) return(dplyr::case_when(u_citystat == 3 ~ 0, u_citystat %in% c(1, 2) ~ 1, TRUE ~ NA_real_))
+  if (yr <= 1967) {
+    return(dplyr::case_when(u_citystat == 2 ~ 0, u_citystat %in% c(0, 1) ~ 1, TRUE ~ NA_real_))
+  }
+  if (yr <= 1976) {
+    return(dplyr::case_when(u_citystat == 3 ~ 0, u_citystat %in% c(1, 2) ~ 1, TRUE ~ NA_real_))
+  }
   yes_no(u_metstat)
 }
 
@@ -232,7 +301,9 @@ recode_metstat_unicon_march <- function(u_citystat, u_metstat, year) {
 # (through 2002); then prdthsp, as for Basic
 recode_hispanic_unicon_march <- function(u__spneth, year) {
   hispanic <- rep(0, length(year))
-  if (unique(year) < 1971) return(hispanic)
+  if (unique(year) < 1971) {
+    return(hispanic)
+  }
   hispanic <- stata_replace(hispanic, u__spneth >= 1 & u__spneth <= 7, 1)
   stata_replace(hispanic, u__spneth >= 9 & u__spneth <= 10, NA_real_)
 }
@@ -249,9 +320,17 @@ recode_wbho_unicon_march <- function(u_race, year, hispanic) {
 # from 1988: Asian (4) apart from other (3 and, through 1995, 5)
 recode_wbhao_unicon_march <- function(u_race, year, hispanic) {
   yr <- unique(year)
-  if (yr < 1988) return(rep(NA_real_, length(year)))
+  if (yr < 1988) {
+    return(rep(NA_real_, length(year)))
+  }
   other <- if (yr <= 1995) u_race %in% c(3, 5) else u_race %in% 3
-  wbhao <- dplyr::case_when(u_race == 1 ~ 1, u_race == 2 ~ 2, u_race == 4 ~ 4, other ~ 5, TRUE ~ NA_real_)
+  wbhao <- dplyr::case_when(
+    u_race == 1 ~ 1,
+    u_race == 2 ~ 2,
+    u_race == 4 ~ 4,
+    other ~ 5,
+    TRUE ~ NA_real_
+  )
   stata_replace(wbhao, hispanic == 1, 3)
 }
 # race as coded: 1962 (0 white, 1 black, 2 other), 1963-1987 (3 other),
@@ -273,16 +352,30 @@ recode_raceorig_unicon_march <- function(u_race, year) {
 # single race: white, black, other (1988-1995: codes 4-5, so 3 is missing)
 recode_wbo_only_unicon_march <- function(u_race, year) {
   yr <- unique(year)
-  if (yr == 1962) return(dplyr::case_when(u_race == 0 ~ 1, u_race == 1 ~ 2, u_race == 2 ~ 3, TRUE ~ NA_real_))
-  other <- if (yr <= 1987) u_race == 3 else if (yr <= 1995) u_race %in% 4:5 else as_stata(u_race) >= 3
+  if (yr == 1962) {
+    return(dplyr::case_when(u_race == 0 ~ 1, u_race == 1 ~ 2, u_race == 2 ~ 3, TRUE ~ NA_real_))
+  }
+  other <- if (yr <= 1987) {
+    u_race == 3
+  } else if (yr <= 1995) {
+    u_race %in% 4:5
+  } else {
+    as_stata(u_race) >= 3
+  }
   dplyr::case_when(u_race == 1 ~ 1, u_race == 2 ~ 2, other ~ 3, TRUE ~ NA_real_)
 }
 
 # citizenship from 1994: 1-4 citizens, 5 not
-recode_citistat_unicon_march <- function(u_citstat, year) dplyr::if_else(year >= 1994, as.numeric(u_citstat), NA_real_)
+recode_citistat_unicon_march <- function(u_citstat, year) {
+  dplyr::if_else(year >= 1994, as.numeric(u_citstat), NA_real_)
+}
 
 recode_married_unicon_march <- function(u__marstat) {
-  dplyr::case_when(u__marstat >= 3 & u__marstat <= 6 ~ 0, u__marstat >= 1 & u__marstat <= 2 ~ 1, TRUE ~ NA_real_)
+  dplyr::case_when(
+    u__marstat >= 3 & u__marstat <= 6 ~ 0,
+    u__marstat >= 1 & u__marstat <= 2 ~ 1,
+    TRUE ~ NA_real_
+  )
 }
 
 #' veteran from 1963: _vet 1-8 veterans; 1963-1967 vet 5-6 not, missing for
@@ -290,7 +383,9 @@ recode_married_unicon_march <- function(u__marstat) {
 recode_veteran_unicon_march <- function(u__vet, u_vet, u__popstat, year) {
   yr <- unique(year)
   veteran <- rep(NA_real_, length(year))
-  if (yr == 1962) return(veteran)
+  if (yr == 1962) {
+    return(veteran)
+  }
   veteran <- stata_replace(veteran, u__vet >= 1 & u__vet <= 8, 1)
   if (yr <= 1967) {
     veteran <- stata_replace(veteran, u_vet %in% c(5, 6), 0)
@@ -304,7 +399,9 @@ recode_veteran_unicon_march <- function(u__vet, u_vet, u__popstat, year) {
 # highest grade attended: grdhi less one (1968-1987) or as is (1988-1991)
 recode_gradehi_unicon_march <- function(u_grdhi, year) {
   yr <- unique(year)
-  if (yr < 1968 || yr > 1991) return(rep(NA_real_, length(year)))
+  if (yr < 1968 || yr > 1991) {
+    return(rep(NA_real_, length(year)))
+  }
   dplyr::if_else(u_grdhi > 0, u_grdhi - if (yr <= 1987) 1 else 0, NA_real_)
 }
 # grade attained from 1992 (grdatn, then a_hga), 31-46 shifted to 1-16
@@ -320,12 +417,18 @@ recode_gradeatn_unicon_march <- function(u_grdatn, year) {
 #' Basic's peeduca.
 recode_educ_unicon_march <- function(u__grdhi, u_grdhi, u_grdcom, u_grdatn, year) {
   yr <- unique(year)
-  if (yr >= 1992) return(recode_educ(u_grdatn))
+  if (yr >= 1992) {
+    return(recode_educ(u_grdatn))
+  }
   done <- if (yr == 1962) 6 else 1
   not_done <- if (yr == 1962) 7 else 2
   educ <- rep(NA_real_, length(year))
-  if (yr <= 1967) educ <- stata_replace(educ, u__grdhi >= 0 & u__grdhi <= 11, 1)
-  if (yr >= 1968 && yr <= 1987) educ <- stata_replace(educ, u_grdhi >= 1 & u_grdhi <= 12, 1)
+  if (yr <= 1967) {
+    educ <- stata_replace(educ, u__grdhi >= 0 & u__grdhi <= 11, 1)
+  }
+  if (yr >= 1968 && yr <= 1987) {
+    educ <- stata_replace(educ, u_grdhi >= 1 & u_grdhi <= 12, 1)
+  }
   if (yr >= 1968) {
     educ <- stata_replace(educ, u__grdhi == 0 & u_grdcom != 0, 1)
     educ <- stata_replace(educ, u__grdhi >= 1 & u__grdhi <= 11, 1)
@@ -343,13 +446,17 @@ recode_educ_unicon_march <- function(u__grdhi, u_grdhi, u_grdcom, u_grdatn, year
 }
 
 # school enrollment from 1986 (1 yes, 2 no)
-recode_schenrl_unicon_march <- function(u_schenr, year) dplyr::if_else(year >= 1986, yes_no(u_schenr), NA_real_)
+recode_schenrl_unicon_march <- function(u_schenr, year) {
+  dplyr::if_else(year >= 1986, yes_no(u_schenr), NA_real_)
+}
 
 # --- labor force (generate_lfstat/dlfstat/whyabsent/whyunemp.do, ...) ---------
 # employment status recode: _esr through 1993 (1-2 employed, 3 unemployed,
 # 7 not in the labor force; 4-6 missing), then mlr
 recode_lfstat_unicon_march <- function(u__esr, u_mlr, year) {
-  if (unique(year) >= 1994) return(recode_lfstat(u_mlr))
+  if (unique(year) >= 1994) {
+    return(recode_lfstat(u_mlr))
+  }
   dplyr::case_when(u__esr %in% c(1, 2) ~ 1, u__esr == 3 ~ 2, u__esr == 7 ~ 3, TRUE ~ NA_real_)
 }
 
@@ -363,7 +470,9 @@ recode_dlfstat_unicon_march <- function(u_mlr, year) {
 #' (1962 and 1963-1967 number them differently); absrsn after
 recode_whyabsent_unicon_march <- function(u_whyabs, u_absrsn, year) {
   yr <- unique(year)
-  if (yr >= 1994) return(dplyr::if_else(u_absrsn %in% c(-1, 0), NA_real_, as.numeric(u_absrsn)))
+  if (yr >= 1994) {
+    return(dplyr::if_else(u_absrsn %in% c(-1, 0), NA_real_, as.numeric(u_absrsn)))
+  }
   codes <- if (yr == 1962) {
     list(c(1, 0, 3, 2, 4), c(4, 5, 9, 10, 14))
   } else if (yr <= 1967) {
@@ -378,8 +487,12 @@ recode_whyabsent_unicon_march <- function(u_whyabs, u_absrsn, year) {
 # runtype; pruntype from 1998 (only 0 is missing)
 recode_whyunemp_unicon_march <- function(u_runemp, u_runtype, year) {
   yr <- unique(year)
-  if (yr < 1988) return(rep(NA_real_, length(year)))
-  if (yr >= 1994) return(dplyr::if_else(u_runtype %in% c(-1, 0), NA_real_, as.numeric(u_runtype)))
+  if (yr < 1988) {
+    return(rep(NA_real_, length(year)))
+  }
+  if (yr >= 1994) {
+    return(dplyr::if_else(u_runtype %in% c(-1, 0), NA_real_, as.numeric(u_runtype)))
+  }
   c(1, 2, 4, 5, 6)[match(u_runemp, 1:5)]
 }
 
@@ -391,7 +504,9 @@ recode_whyunemp_unicon_march <- function(u_runemp, u_runtype, year) {
 recode_selfemp_unicon_march <- function(u_class, year) {
   yr <- unique(year)
   # 1962's private class is 0, so any class counts
-  if (yr == 1962) return(dplyr::case_when(u_class == 2 ~ 1, u_class >= 0 ~ 0, TRUE ~ NA_real_))
+  if (yr == 1962) {
+    return(dplyr::case_when(u_class == 2 ~ 1, u_class >= 0 ~ 0, TRUE ~ NA_real_))
+  }
   class_indicator_unicon(u_class, u_class == if (yr <= 1987) 3 else 6)
 }
 # 1988-1997 class indicators: 0 for any class, 1 for the given code
@@ -404,22 +519,38 @@ recode_pubst_unicon_march <- function(u_class, year) class_1988_unicon_march(u_c
 recode_publoc_unicon_march <- function(u_class, year) class_1988_unicon_march(u_class, year, 4)
 recode_pubsec_unicon_march <- function(u_class, year) {
   yr <- unique(year)
-  if (yr == 1962) return(dplyr::case_when(u_class == 1 ~ 1, u_class %in% 2:3 ~ 0, TRUE ~ NA_real_))
-  private <- if (yr <= 1967) c(1, 3, 4) else if (yr <= 1987) c(1, 3:5) else c(1, 5:8)
+  if (yr == 1962) {
+    return(dplyr::case_when(u_class == 1 ~ 1, u_class %in% 2:3 ~ 0, TRUE ~ NA_real_))
+  }
+  private <- if (yr <= 1967) {
+    c(1, 3, 4)
+  } else if (yr <= 1987) {
+    c(1, 3:5)
+  } else {
+    c(1, 5:8)
+  }
   government <- if (yr <= 1987) 2 else 2:4
   dplyr::case_when(u_class %in% government ~ 1, u_class %in% private ~ 0, TRUE ~ NA_real_)
 }
 # 1988-1993 class onto the Census codes; then cowjob1
 recode_cow1_unicon_march <- function(u_class, u_cowjob1, year) {
   yr <- unique(year)
-  if (yr < 1988) return(rep(NA_real_, length(year)))
-  if (yr >= 1994) return(dplyr::if_else(u_cowjob1 <= 0, NA_real_, as.numeric(u_cowjob1)))
+  if (yr < 1988) {
+    return(rep(NA_real_, length(year)))
+  }
+  if (yr >= 1994) {
+    return(dplyr::if_else(u_cowjob1 <= 0, NA_real_, as.numeric(u_cowjob1)))
+  }
   c(9, 1, 2, 3, 6, 7, 8)[match(u_class, 1:7)]
 }
 
 # union membership and coverage from 1983 (1 yes, 2 no)
-recode_unmem_unicon_march <- function(u_unmem, year) dplyr::if_else(year >= 1983, yes_no(u_unmem), NA_real_)
-recode_uncov_unicon_march <- function(u_uncov, year) dplyr::if_else(year >= 1983, yes_no(u_uncov), NA_real_)
+recode_unmem_unicon_march <- function(u_unmem, year) {
+  dplyr::if_else(year >= 1983, yes_no(u_unmem), NA_real_)
+}
+recode_uncov_unicon_march <- function(u_uncov, year) {
+  dplyr::if_else(year >= 1983, yes_no(u_uncov), NA_real_)
+}
 
 # --- unemployment and work status (generate_unempdur/discwork/ftptstat.do) ------
 # weeks looking for work from 1968 (positive values)
@@ -438,8 +569,12 @@ recode_discwork_unicon_march <- function(u_dscwk, year) {
 recode_ftptstat_unicon_march <- function(u__wkstat, u_wkstat, u_wksch, u_rwkstat, lfstat, year) {
   yr <- unique(year)
   ftptstat <- rep(NA_real_, length(year))
-  if (yr < 1976) return(ftptstat)
-  if (yr >= 1994) return(dplyr::if_else(u_rwkstat > 0, as.numeric(u_rwkstat), NA_real_))
+  if (yr < 1976) {
+    return(ftptstat)
+  }
+  if (yr >= 1994) {
+    return(dplyr::if_else(u_rwkstat > 0, as.numeric(u_rwkstat), NA_real_))
+  }
   if (yr <= 1987) {
     ftptstat <- stata_replace(ftptstat, u__wkstat == 3, 11)
     ftptstat <- stata_replace(ftptstat, u__wkstat == 5, 12)
@@ -454,7 +589,9 @@ recode_ftptstat_unicon_march <- function(u__wkstat, u_wkstat, u_wksch, u_rwkstat
 
 # --- hours and earnings (generate_paidhre/hours*/earnhour/a_earnhour.do) ---------
 # earnings questions from 1979
-recode_paidhre_unicon_march <- function(u_ernpdh, year) dplyr::if_else(year >= 1979, yes_no(u_ernpdh), NA_real_)
+recode_paidhre_unicon_march <- function(u_ernpdh, year) {
+  dplyr::if_else(year >= 1979, yes_no(u_ernpdh), NA_real_)
+}
 
 # usual weekly hours from 1979 (0 is missing for Unicon)
 recode_hoursut_unicon_march <- function(u_ernush, year) {
@@ -464,7 +601,13 @@ recode_hoursut_unicon_march <- function(u_ernush, year) {
 
 # hours worked last week (1962-1967: 99 is none)
 recode_hourslwt_unicon_march <- function(u_hours, year) {
-  if (unique(year) <= 1967) return(dplyr::case_when(u_hours == 99 ~ 0, u_hours < 99 ~ nonnegative(u_hours), TRUE ~ NA_real_))
+  if (unique(year) <= 1967) {
+    return(dplyr::case_when(
+      u_hours == 99 ~ 0,
+      u_hours < 99 ~ nonnegative(u_hours),
+      TRUE ~ NA_real_
+    ))
+  }
   nonnegative(u_hours)
 }
 
@@ -476,10 +619,14 @@ recode_hourslwt_unicon_march <- function(u_hours, year) {
 #' build to build (DEVIATIONS.md; parity_exceptions.csv).
 recode_hoursuorg_unicon_march <- function(u_ernush, u_ernel, year) {
   yr <- unique(year)
-  if (yr < 1979) return(rep(NA_real_, length(year)))
+  if (yr < 1979) {
+    return(rep(NA_real_, length(year)))
+  }
   hours <- nonnegative(u_ernush)
   # 1979-1994: everyone's ernush; from 1995: the earnings sample only
-  if (yr >= 1995) hours[!u_ernel %in% 1] <- NA_real_
+  if (yr >= 1995) {
+    hours[!u_ernel %in% 1] <- NA_real_
+  }
   hours
 }
 
@@ -489,7 +636,9 @@ recode_hoursvary_unicon_march <- function(u_ernush, year) {
 }
 
 # hourly rate from 1979
-recode_earnhour_unicon_march <- function(u_ernhr, year) nonnegative(dplyr::if_else(year >= 1979, as.numeric(u_ernhr), NA_real_))
+recode_earnhour_unicon_march <- function(u_ernhr, year) {
+  nonnegative(dplyr::if_else(year >= 1979, as.numeric(u_ernhr), NA_real_))
+}
 
 recode_a_earnhour_unicon_march <- function(earnhour, u_ahours, year) {
   dplyr::if_else(year >= 1976, march_allocated(earnhour, u_ahours), NA_real_)
@@ -504,15 +653,21 @@ recode_i_faminc_unicon_march <- function(u_hfminc, year) {
 # own children under 18 from 1963 (1963-1975 code 10 is missing)
 recode_ownchild_unicon_march <- function(u_child18, year) {
   yr <- unique(year)
-  if (yr == 1962) return(rep(NA_real_, length(year)))
+  if (yr == 1962) {
+    return(rep(NA_real_, length(year)))
+  }
   dplyr::if_else(yr <= 1975 & u_child18 %in% 10, NA_real_, as.numeric(u_child18))
 }
 
 # family relationship: 1962-1967 codes 0-3 up one (4 is 0); 1968-1987 none
 recode_famrel_unicon_march <- function(u_famrel, year) {
   yr <- unique(year)
-  if (yr <= 1967) return(dplyr::case_when(u_famrel == 4 ~ 0, u_famrel < 4 ~ u_famrel + 1, TRUE ~ NA_real_))
-  if (yr <= 1987) return(rep(NA_real_, length(year)))
+  if (yr <= 1967) {
+    return(dplyr::case_when(u_famrel == 4 ~ 0, u_famrel < 4 ~ u_famrel + 1, TRUE ~ NA_real_))
+  }
+  if (yr <= 1987) {
+    return(rep(NA_real_, length(year)))
+  }
   as.numeric(u_famrel)
 }
 
@@ -521,11 +676,19 @@ recode_famrel_unicon_march <- function(u_famrel, year) {
 # not in universe; 0 is missing from 1968
 recode_indcode_unicon_march <- function(u_ind, year) {
   yr <- unique(year)
-  missing_codes <- if (yr == 1962) 44 else if (yr <= 1967) c(45, 99) else 0
+  missing_codes <- if (yr == 1962) {
+    44
+  } else if (yr <= 1967) {
+    c(45, 99)
+  } else {
+    0
+  }
   dplyr::if_else(u_ind %in% missing_codes, NA_real_, as.numeric(u_ind))
 }
 
-recode_occcode_unicon_march <- function(u_occ) dplyr::if_else(u_occ < 1, NA_real_, as.numeric(u_occ))
+recode_occcode_unicon_march <- function(u_occ) {
+  dplyr::if_else(u_occ < 1, NA_real_, as.numeric(u_occ))
+}
 
 # --- income (generate_earn/wagesal/faminc/famern/famiws/hhinc/hhpct.do) --------
 # Amounts as the files carry them, from the year each first appears
@@ -543,7 +706,9 @@ recode_hhinc_unicon_march <- function(u__hhinc, year) march_from(u__hhinc, year,
 recode_hhpct_unicon_march <- function(u_hhpct, year) march_from(u_hhpct, year, 1976)
 
 # wage and salary income, for ages 14+ (15+ from 1980), the income universe
-recode_wagesal_unicon_march <- function(u__incwag, age, year) march_income_universe(u__incwag, age, year)
+recode_wagesal_unicon_march <- function(u__incwag, age, year) {
+  march_income_universe(u__incwag, age, year)
+}
 
 # --- annual work (generate_hoursly/wrkly/weeksly/i_weeksly/cowly/lookdurly.do)
 # usual weekly hours last year from 1976; 0 is missing
@@ -553,17 +718,25 @@ recode_hoursly_unicon_march <- function(u_hrslyr, year) {
 }
 
 # worked last year from 1989 (1 yes, 2 no)
-recode_wrkly_unicon_march <- function(u_chkwrk, year) dplyr::if_else(year >= 1989, yes_no(u_chkwrk), NA_real_)
+recode_wrkly_unicon_march <- function(u_chkwrk, year) {
+  dplyr::if_else(year >= 1989, yes_no(u_chkwrk), NA_real_)
+}
 
 # weeks worked last year (1-52) from 1976, and in intervals: 1963-1975 the
 # files' own intervals (codes 1-7 down one, armed forces 9 as 7), then
 # grouped from the weeks; 0 weeks is missing
-recode_weeksly_unicon_march <- function(u_wkslyr, year) march_weeks(march_from(u_wkslyr, year, 1976))
+recode_weeksly_unicon_march <- function(u_wkslyr, year) {
+  march_weeks(march_from(u_wkslyr, year, 1976))
+}
 
 recode_i_weeksly_unicon_march <- function(u_wkslyr, year) {
   yr <- unique(year)
-  if (yr == 1962) return(rep(NA_real_, length(year)))
-  if (yr >= 1976) return(march_weeks_interval(u_wkslyr))
+  if (yr == 1962) {
+    return(rep(NA_real_, length(year)))
+  }
+  if (yr >= 1976) {
+    return(march_weeks_interval(u_wkslyr))
+  }
   dplyr::case_when(u_wkslyr >= 2 & u_wkslyr <= 7 ~ u_wkslyr - 1, u_wkslyr == 9 ~ 7, TRUE ~ NA_real_)
 }
 
@@ -578,7 +751,9 @@ recode_cowly_unicon_march <- function(u_clslyr, u__popstat, u_chkwrk, year) {
     return(c(1, 8, 6, 7)[match(u_clslyr, from)])
   }
   cowly <- dplyr::if_else(u_clslyr > 0, as.numeric(u_clslyr), NA_real_)
-  if (yr %in% 1988:1989) cowly <- dplyr::if_else(u__popstat %in% 1 & u_chkwrk %in% 1, cowly, NA_real_)
+  if (yr %in% 1988:1989) {
+    cowly <- dplyr::if_else(u__popstat %in% 1 & u_chkwrk %in% 1, cowly, NA_real_)
+  }
   cowly
 }
 
@@ -586,7 +761,9 @@ recode_cowly_unicon_march <- function(u_clslyr, u__popstat, u_chkwrk, year) {
 #' and negative codes missing), from 1968; ages 14+ (15+ from 1980). From
 #' 1998 welknw, 0 for anyone with no weeks looking (nwlkwk 0).
 recode_lookdurly_unicon_march <- function(u_wklknw, age, year) {
-  if (unique(year) < 1968) return(rep(NA_real_, length(year)))
+  if (unique(year) < 1968) {
+    return(rep(NA_real_, length(year)))
+  }
   lookdurly <- dplyr::if_else(u_wklknw > 0 & u_wklknw < 7, u_wklknw - 1, NA_real_)
   march_income_universe(lookdurly, age, year)
 }
@@ -604,25 +781,44 @@ recode_lookdurly_unicon_march <- function(u_wklknw, age, year) {
 #' 2014-2018 (2014 redesigned questionnaire), hicovly5 2018 on.
 recode_hicovly1_unicon_march <- function(u_mcaid, u_mcare, u_covhi, u_champ, u_chmc, u_chhi, year) {
   yr <- unique(year)
-  if (yr < 1988) return(rep(NA_real_, length(year)))
-  if (yr <= 1994) return(as.numeric(any_yes(u_mcaid, u_mcare, u_covhi, u_champ, u_chmc) | u_chhi %in% 1:2))
+  if (yr < 1988) {
+    return(rep(NA_real_, length(year)))
+  }
+  if (yr <= 1994) {
+    return(as.numeric(any_yes(u_mcaid, u_mcare, u_covhi, u_champ, u_chmc) | u_chhi %in% 1:2))
+  }
   any_yes(u_mcaid, u_mcare, u_covhi, u_champ)
 }
 
 # Indian Health Service last year: 1995-2000 any "other coverage" type 4
 # flag or type 7 (everyone else 0); then ihsflg
-recode_hiihsly_unicon_march <- function(u_otyp4, u_othstyp1, u_othstyp2, u_othstyp3, u_othstyp4, u_othstyp5, u_othstyp6, year) {
+recode_hiihsly_unicon_march <- function(
+  u_otyp4,
+  u_othstyp1,
+  u_othstyp2,
+  u_othstyp3,
+  u_othstyp4,
+  u_othstyp5,
+  u_othstyp6,
+  year
+) {
   yr <- unique(year)
-  if (yr < 1995) return(rep(NA_real_, length(year)))
+  if (yr < 1995) {
+    return(rep(NA_real_, length(year)))
+  }
   types <- list(u_othstyp1, u_othstyp2, u_othstyp3, u_othstyp4, u_othstyp5)
-  if (yr >= 1996) types <- c(types, list(u_othstyp6))
-  as.numeric(u_otyp4 %in% 1 | Reduce(`|`, lapply(types, function(x) x %in% 7)))
+  if (yr >= 1996) {
+    types <- c(types, list(u_othstyp6))
+  }
+  as.numeric(u_otyp4 %in% 1 | purrr::reduce(purrr::map(types, ~ .x %in% 7), `|`))
 }
 
 # Medicaid last year from 1980 (1988-1994 also children's Medicaid, chmc)
 recode_himcaidly_unicon_march <- function(u_mcaid, u_chmc, year) {
   yr <- unique(year)
-  if (yr < 1980) return(rep(NA_real_, length(year)))
+  if (yr < 1980) {
+    return(rep(NA_real_, length(year)))
+  }
   himcaidly <- yes_no(u_mcaid)
   if (yr >= 1988 && yr <= 1994) {
     himcaidly <- stata_replace(himcaidly, u_mcaid == 1 | u_chmc == 1, 1)
@@ -636,10 +832,16 @@ recode_himcaidly_unicon_march <- function(u_mcaid, u_chmc, year) {
 #' only adults (prpertyp 2-3)
 recode_himcarely_unicon_march <- function(u_mcare, u_hvcare, u_chmc, year) {
   yr <- unique(year)
-  if (yr < 1980) return(rep(NA_real_, length(year)))
+  if (yr < 1980) {
+    return(rep(NA_real_, length(year)))
+  }
   himcarely <- yes_no(u_mcare)
-  if (yr <= 1987) return(dplyr::if_else(u_hvcare %in% 0, NA_real_, himcarely))
-  if (yr >= 1995) himcarely <- dplyr::if_else(u_chmc %in% 0, himcarely, NA_real_)
+  if (yr <= 1987) {
+    return(dplyr::if_else(u_hvcare %in% 0, NA_real_, himcarely))
+  }
+  if (yr >= 1995) {
+    himcarely <- dplyr::if_else(u_chmc %in% 0, himcarely, NA_real_)
+  }
   himcarely
 }
 
@@ -648,9 +850,13 @@ recode_himcarely_unicon_march <- function(u_mcare, u_hvcare, u_chmc, year) {
 #' household-wide plan flags), priv from 2019
 recode_hiprivly_unicon_march <- function(u_covhi, u_chhi, year) {
   yr <- unique(year)
-  if (yr < 1988) return(rep(NA_real_, length(year)))
+  if (yr < 1988) {
+    return(rep(NA_real_, length(year)))
+  }
   hiprivly <- yes_no(u_covhi)
-  if (yr <= 1994) hiprivly <- stata_replace(hiprivly, u_chhi %in% 1:2, 1)
+  if (yr <= 1994) {
+    hiprivly <- stata_replace(hiprivly, u_chhi %in% 1:2, 1)
+  }
   hiprivly
 }
 
@@ -659,8 +865,12 @@ recode_hiprivly_unicon_march <- function(u_covhi, u_chhi, year) {
 #' (0 only when all four are no)
 recode_higotherly_unicon_march <- function(u_champ, hiihsly, year) {
   yr <- unique(year)
-  if (yr < 1980) return(rep(NA_real_, length(year)))
-  if (yr <= 1994) return(yes_no(u_champ))
+  if (yr < 1980) {
+    return(rep(NA_real_, length(year)))
+  }
+  if (yr <= 1994) {
+    return(yes_no(u_champ))
+  }
   march_other_coverage(u_champ, hiihsly)
 }
 
@@ -668,8 +878,12 @@ recode_hiownemply_unicon_march <- function(u_hiemp, year) march_window(yes_no(u_
 
 recode_hiownpaidly_unicon_march <- function(u_hipaid, year) {
   yr <- unique(year)
-  if (yr < 1980) return(rep(NA_real_, length(year)))
-  if (yr %in% c(1980, 1995)) return(yes_no(u_hipaid))
+  if (yr < 1980) {
+    return(rep(NA_real_, length(year)))
+  }
+  if (yr %in% c(1980, 1995)) {
+    return(yes_no(u_hipaid))
+  }
   march_premium(u_hipaid)
 }
 
@@ -677,20 +891,28 @@ recode_hiownpaidly_unicon_march <- function(u_hipaid, year) {
 # item is pensincl)
 recode_penplan_unicon_march <- function(u_penplan, year) march_window(yes_no(u_penplan), year, 1980)
 
-recode_penincl_unicon_march <- function(u_pensincl, year) march_window(yes_no(u_pensincl), year, 1980)
+recode_penincl_unicon_march <- function(u_pensincl, year) {
+  march_window(yes_no(u_pensincl), year, 1980)
+}
 
 # --- housing and family (generate_foodstamps/pubhouse/hhtenure/rentsub/
 # dhhtype/famkind/disability/parent/redesign.do) ---------------------------------
-recode_foodstamps_unicon_march <- function(u_fdstmp, year) march_window(yes_no(u_fdstmp), year, 1980)
+recode_foodstamps_unicon_march <- function(u_fdstmp, year) {
+  march_window(yes_no(u_fdstmp), year, 1980)
+}
 
 recode_pubhouse_unicon_march <- function(u_public, year) march_window(yes_no(u_public), year, 1976)
 
 recode_rentsub_unicon_march <- function(u_rensub, year) march_window(yes_no(u_rensub), year, 1976)
 
 # tenure from 1976 (0 is missing)
-recode_hhtenure_unicon_march <- function(u_tenure, year) march_window(dplyr::if_else(u_tenure == 0, NA_real_, as.numeric(u_tenure)), year, 1976)
+recode_hhtenure_unicon_march <- function(u_tenure, year) {
+  march_window(dplyr::if_else(u_tenure == 0, NA_real_, as.numeric(u_tenure)), year, 1976)
+}
 
-recode_dhhtype_unicon_march <- function(u_hhrel2, year) march_window(march_hhtype_detail(u_hhrel2), year, 1976)
+recode_dhhtype_unicon_march <- function(u_hhrel2, year) {
+  march_window(march_hhtype_detail(u_hhrel2), year, 1976)
+}
 
 # kind of family from 1976: 1 husband-wife, 3 other (2019 on fkindex 1-2 kept)
 recode_famkind_unicon_march <- function(u_famunit, year) {
@@ -698,10 +920,14 @@ recode_famkind_unicon_march <- function(u_famunit, year) {
 }
 
 # household member with a disability from 1989
-recode_disability_unicon_march <- function(u_hrcpds, year) march_window(yes_no(u_hrcpds), year, 1989)
+recode_disability_unicon_march <- function(u_hrcpds, year) {
+  march_window(yes_no(u_hrcpds), year, 1989)
+}
 
 # parents present from 1976 (0 is missing)
-recode_parent_unicon_march <- function(u_prntrc, year) march_window(dplyr::if_else(u_prntrc == 0, NA_real_, as.numeric(u_prntrc)), year, 1976)
+recode_parent_unicon_march <- function(u_prntrc, year) {
+  march_window(dplyr::if_else(u_prntrc == 0, NA_real_, as.numeric(u_prntrc)), year, 1976)
+}
 
 # --- official poverty (generate_offpovuniverse/offfaminc/offpovcut/offpov/
 # povlev/povrate.do) ----------------------------------------------------------------
@@ -711,7 +937,9 @@ recode_parent_unicon_march <- function(u_prntrc, year) march_window(dplyr::if_el
 #' famtype 5. Missing famdesc counts as above (Stata), missing age doesn't.
 recode_offpovuniverse_unicon_march <- function(u_famdesc, famtype, age, year) {
   yr <- unique(year)
-  if (yr == 1962) return(rep(NA_real_, length(year)))
+  if (yr == 1962) {
+    return(rep(NA_real_, length(year)))
+  }
   youngest <- if (yr < 1980) 14 else 15
   young <- !is.na(age) & age < youngest
   unrelated <- if (yr >= 1988) famtype %in% 5 else as_stata(u_famdesc) > if (yr <= 1967) 4 else 5
@@ -729,11 +957,23 @@ march_related <- function(u_famsub, famtype, year) {
 #' 1 after) for primary-family and subfamily members (famdesc 2 or 4,
 #' famtype 1 or 3); otherwise each family's own (_faminc, ftotval). Only
 #' within the poverty universe.
-recode_offfaminc_unicon_march <- function(u__faminc, u_famdesc, u_famsub, famtype, offpovuniverse, hrhhid, hserial, year) {
+recode_offfaminc_unicon_march <- function(
+  u__faminc,
+  u_famdesc,
+  u_famsub,
+  famtype,
+  offpovuniverse,
+  hrhhid,
+  hserial,
+  year
+) {
   yr <- unique(year)
-  if (yr < 1968) return(rep(NA_real_, length(year)))
+  if (yr < 1968) {
+    return(rep(NA_real_, length(year)))
+  }
   household <- march_household(hrhhid, hserial)
-  rsubfam <- stats::ave(as.numeric(march_related(u_famsub, famtype, year)), household, FUN = max) == 1
+  rsubfam <- stats::ave(as.numeric(march_related(u_famsub, famtype, year)), household, FUN = max) ==
+    1
   if (yr <= 1987) {
     primary <- u_famdesc %in% 2
     members <- u_famdesc %in% c(2, 4)
@@ -747,12 +987,30 @@ recode_offfaminc_unicon_march <- function(u__faminc, u_famdesc, u_famsub, famtyp
 #' Poverty threshold, from 1968: the primary family's for households with a
 #' related subfamily (famtype, even before 1988), otherwise the family's own
 #' (povcut, 99999 missing; fpovcut from 1998)
-recode_offpovcut_unicon_march <- function(u_povcut, u_famsub, famtype, offpovuniverse, hrhhid, hserial, year) {
-  if (unique(year) < 1968) return(rep(NA_real_, length(year)))
+recode_offpovcut_unicon_march <- function(
+  u_povcut,
+  u_famsub,
+  famtype,
+  offpovuniverse,
+  hrhhid,
+  hserial,
+  year
+) {
+  if (unique(year) < 1968) {
+    return(rep(NA_real_, length(year)))
+  }
   household <- march_household(hrhhid, hserial)
-  rsubfam <- stats::ave(as.numeric(march_related(u_famsub, famtype, year)), household, FUN = max) == 1
+  rsubfam <- stats::ave(as.numeric(march_related(u_famsub, famtype, year)), household, FUN = max) ==
+    1
   povcut <- dplyr::if_else(u_povcut == 99999, NA_real_, as.numeric(u_povcut))
-  march_primary_family_value(povcut, famtype %in% 1 & rsubfam, famtype %in% c(1, 3), rsubfam, offpovuniverse, household)
+  march_primary_family_value(
+    povcut,
+    famtype %in% 1 & rsubfam,
+    famtype %in% c(1, 3),
+    rsubfam,
+    offpovuniverse,
+    household
+  )
 }
 
 #' Ratio of family income to poverty level, as coded in the files: 1968-1975
@@ -760,10 +1018,28 @@ recode_offpovcut_unicon_march <- function(u_povcut, u_famsub, famtype, offpovuni
 #' family in households with a related subfamily; 1972-1975 recomputed for
 #' those households as threshold < income); from 1976 the files' intervals,
 #' with the lowest (1) as 0.
-recode_povlev_unicon_march <- function(u_povlev, u_famsub, famtype, offfaminc, offpovcut, offpovuniverse, hrhhid, hserial, year) {
+recode_povlev_unicon_march <- function(
+  u_povlev,
+  u_famsub,
+  famtype,
+  offfaminc,
+  offpovcut,
+  offpovuniverse,
+  hrhhid,
+  hserial,
+  year
+) {
   yr <- unique(year)
-  if (yr < 1968) return(rep(NA_real_, length(year)))
-  if (yr >= 1976) return(dplyr::case_when(u_povlev == 1 ~ 0, u_povlev > 1 ~ as.numeric(u_povlev), TRUE ~ NA_real_))
+  if (yr < 1968) {
+    return(rep(NA_real_, length(year)))
+  }
+  if (yr >= 1976) {
+    return(dplyr::case_when(
+      u_povlev == 1 ~ 0,
+      u_povlev > 1 ~ as.numeric(u_povlev),
+      TRUE ~ NA_real_
+    ))
+  }
   household <- march_household(hrhhid, hserial)
   related <- march_related(u_famsub, famtype, year)
   povlev <- dplyr::case_when(u_povlev == 1 ~ 0, u_povlev == 2 ~ 1, TRUE ~ NA_real_)

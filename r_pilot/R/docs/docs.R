@@ -12,15 +12,21 @@ constant_values_report <- function(variable_summaries) {
     dplyr::filter(!is.na(constant_value), !variable %in% c("year", "month")) |>
     dplyr::distinct(sample, variable, year, constant_value) |>
     dplyr::arrange(sample, variable, year) |>
-    dplyr::summarise(years = year_spans(year), n_years = dplyr::n(),
-                     .by = c(sample, variable, constant_value))
+    dplyr::summarise(
+      years = year_spans(year),
+      n_years = dplyr::n(),
+      .by = c(sample, variable, constant_value)
+    )
 }
 
 #' Years as spans of consecutive years, e.g. "1988-1993, 1995".
 year_spans <- function(years) {
   years <- sort(unique(years))
   run <- cumsum(c(1, diff(years) != 1))
-  purrr::map_chr(split(years, run), ~ if (length(.x) == 1) as.character(.x) else paste(min(.x), max(.x), sep = "-")) |>
+  purrr::map_chr(
+    split(years, run),
+    ~ if (length(.x) == 1) as.character(.x) else paste(min(.x), max(.x), sep = "-")
+  ) |>
     paste(collapse = ", ")
 }
 
@@ -31,14 +37,22 @@ year_spans <- function(years) {
 #' `latest_year` (May ended in 1981, so its spans end in a year); one covering
 #' every data month is "All years" (or, with all_years = NULL, its span, e.g.
 #' "1994 - present"). March and May show years only. "" = never.
-availability_text <- function(months_with_data, available, latest_year = max(months_with_data$year),
-                              all_years = "All years") {
+availability_text <- function(
+  months_with_data,
+  available,
+  latest_year = max(months_with_data$year),
+  all_years = "All years"
+) {
   ym <- months_with_data$year * 12L + months_with_data$month - 1L
   ord <- order(ym)
   ym <- ym[ord]
   available <- available[ord]
-  if (!any(available)) return("")
-  if (all(available) && !is.null(all_years)) return(all_years)
+  if (!any(available)) {
+    return("")
+  }
+  if (all(available) && !is.null(all_years)) {
+    return(all_years)
+  }
   # runs of available months over the data months, in order
   runs <- rle(available)
   ends <- cumsum(runs$lengths)
@@ -51,7 +65,9 @@ availability_text <- function(months_with_data, available, latest_year = max(mon
   }
   label_end <- function(i) {
     # the sample's last data month is "present" only if the sample still runs
-    if (i == length(ym) && year_of[i] == latest_year) return("present")
+    if (i == length(ym) && year_of[i] == latest_year) {
+      return("present")
+    }
     last_of_year <- i == length(ym) || year_of[i + 1L] != year_of[i]
     if (last_of_year) as.character(year_of[i]) else sprintf("%dm%d", year_of[i], ym[i] %% 12L + 1L)
   }
@@ -68,8 +84,10 @@ availability_text <- function(months_with_data, available, latest_year = max(mon
 availability_summary <- function(availability) {
   latest_year <- max(availability$year)
   availability |>
-    dplyr::summarise(text = availability_text(dplyr::pick(year, month), available, latest_year),
-                     .by = c(sample, variable))
+    dplyr::summarise(
+      text = availability_text(dplyr::pick(year, month), available, latest_year),
+      .by = c(sample, variable)
+    )
 }
 
 #' One row per exported variable: label, docs group, and availability per
@@ -81,11 +99,18 @@ availability_summary <- function(availability) {
 #' a later start where a variable is filled with a constant before its
 #' question existed (March hispanic before 1971).
 build_docs_variables <- function(registry, availability, overrides_file) {
-  overrides <- readr::read_csv(overrides_file, col_types = readr::cols(.default = "c"), na = character())
+  overrides <- readr::read_csv(
+    overrides_file,
+    col_types = readr::cols(.default = "c"),
+    na = character()
+  )
   stopifnot(all(overrides$sample %in% c("basic", "march", "may", "org")))
   wide <- availability_summary(availability) |>
     # the overrides' text replaces the computed text
-    dplyr::rows_upsert(dplyr::select(overrides, sample, variable, text), by = c("sample", "variable")) |>
+    dplyr::rows_upsert(
+      dplyr::select(overrides, sample, variable, text),
+      by = c("sample", "variable")
+    ) |>
     dplyr::filter(text != "") |>
     dplyr::mutate(sample = factor(sample, levels = c("basic", "march", "may", "org"))) |>
     dplyr::arrange(sample) |>

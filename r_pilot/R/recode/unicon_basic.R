@@ -19,7 +19,9 @@ recode_hhid_unicon <- function(year, month, hrhhid) {
   if (length(from84) > 0) {
     parts <- tibble::tibble(year, month, hrhhid)[from84, ]
     group <- vctrs::vec_rank(parts, ties = "dense", incomplete = "na")
-    month_start <- stats::ave(group, parts$year, parts$month, FUN = function(g) min(g, na.rm = TRUE))
+    month_start <- stats::ave(group, parts$year, parts$month, FUN = function(g) {
+      min(g, na.rm = TRUE)
+    })
     hhid[from84] <- group - month_start + 1
   }
   hhid
@@ -43,7 +45,9 @@ recode_orgwgt_unicon <- function(u_ernwgt, year) {
   dplyr::if_else(orgwgt <= 0, NA_real_, orgwgt)
 }
 recode_hhwgt_unicon <- function(u_hhwgt, year) dplyr::if_else(year >= 1989, u_hhwgt / 100, NA_real_)
-recode_famwgt_unicon <- function(u_famwgt, year) dplyr::if_else(year >= 1984, u_famwgt / 100, NA_real_)
+recode_famwgt_unicon <- function(u_famwgt, year) {
+  dplyr::if_else(year >= 1984, u_famwgt / 100, NA_real_)
+}
 
 # --- geography (generate_statefips.do) ---------------------------------------
 # From 1978 the Census state code is looked up in the geocodes. Before 1978
@@ -51,7 +55,11 @@ recode_famwgt_unicon <- function(u_famwgt, year) dplyr::if_else(year >= 1984, u_
 # rows, so the geography variables are missing (reproduced). State code 3
 # in 1985m4 isn't a state: missing.
 recode_statefips_unicon <- function(u_state, year, month, state_geocodes) {
-  state <- dplyr::if_else(ym(year, month) == ym(1985, 4) & u_state == 3, NA_real_, as.numeric(u_state))
+  state <- dplyr::if_else(
+    ym(year, month) == ym(1985, 4) & u_state == 3,
+    NA_real_,
+    as.numeric(u_state)
+  )
   statefips <- state_geocodes$statefips[match(state, state_geocodes$statecensus)]
   dplyr::if_else(year >= 1978, as.numeric(statefips), NA_real_)
 }
@@ -62,7 +70,9 @@ recode_metstat_unicon <- function(u_metstat) {
 
 # --- demographics (generate_age/female/hispanic/wbho/... .do) ----------------
 recode_raw_age_unicon <- function(u_age) as.numeric(u_age)
-recode_female_unicon <- function(u_sex) dplyr::case_when(u_sex == 1 ~ 0, u_sex == 2 ~ 1, TRUE ~ NA_real_)
+recode_female_unicon <- function(u_sex) {
+  dplyr::case_when(u_sex == 1 ~ 0, u_sex == 2 ~ 1, TRUE ~ NA_real_)
+}
 
 # spneth is text ("A" = not reported) through 1988, numeric after; codes
 # 1-7 are Hispanic origins. Everyone else is 0, as in Stata (gen hispanic = 0).
@@ -137,12 +147,20 @@ recode_veteran_unicon <- function(u_vet) {
 # --- education (generate_gradecom/gradehi/gradeatn/educ.do) ------------------
 # grade completed/highest grade through 1991; attainment (grdatn) from 1992
 recode_gradecom_unicon <- function(u_grdcom, year) {
-  dplyr::case_when(year <= 1991 & u_grdcom == 1 ~ 1, year <= 1991 & u_grdcom == 2 ~ 0, TRUE ~ NA_real_)
+  dplyr::case_when(
+    year <= 1991 & u_grdcom == 1 ~ 1,
+    year <= 1991 & u_grdcom == 2 ~ 0,
+    TRUE ~ NA_real_
+  )
 }
 # grdhi 0 (1983 only) would become -1, which has no meaning: missing
 # (fixed 2026-11-25; Stata published -1)
 recode_gradehi_unicon <- function(u_grdhi, year) {
-  gradehi <- dplyr::case_when(year <= 1988 ~ u_grdhi - 1, year <= 1991 ~ as.numeric(u_grdhi), TRUE ~ NA_real_)
+  gradehi <- dplyr::case_when(
+    year <= 1988 ~ u_grdhi - 1,
+    year <= 1991 ~ as.numeric(u_grdhi),
+    TRUE ~ NA_real_
+  )
   nonnegative(gradehi)
 }
 recode_gradeatn_unicon <- function(u_grdatn, year) {
@@ -202,9 +220,15 @@ government_level_unicon <- function(u_class, u_class8, year, class8_code, class_
     TRUE ~ NA_real_
   )
 }
-recode_pubfed_unicon <- function(u_class, u_class8, year) government_level_unicon(u_class, u_class8, year, 2, 2)
-recode_pubst_unicon <- function(u_class, u_class8, year) government_level_unicon(u_class, u_class8, year, 3, 3)
-recode_publoc_unicon <- function(u_class, u_class8, year) government_level_unicon(u_class, u_class8, year, 4, 4)
+recode_pubfed_unicon <- function(u_class, u_class8, year) {
+  government_level_unicon(u_class, u_class8, year, 2, 2)
+}
+recode_pubst_unicon <- function(u_class, u_class8, year) {
+  government_level_unicon(u_class, u_class8, year, 3, 3)
+}
+recode_publoc_unicon <- function(u_class, u_class8, year) {
+  government_level_unicon(u_class, u_class8, year, 4, 4)
+}
 
 # --- union (generate_unmem/uncov/union.do) ------------------------------------
 recode_unmem_unicon <- function(u_unmem, year) {
@@ -220,7 +244,8 @@ recode_uncov_unicon <- function(u_uncov, year, earnerinfo, basicfile) {
 # as in the Census era, then missing before the years the items were asked
 recode_union_unicon <- function(unmem, uncov, year, earnerinfo, basicfile) {
   union <- recode_union(unmem, uncov)
-  too_early <- (earnerinfo == 1 & basicfile == 1 & year < 1984) | (earnerinfo == 1 & basicfile == 0 & year < 1983)
+  too_early <- (earnerinfo == 1 & basicfile == 1 & year < 1984) |
+    (earnerinfo == 1 & basicfile == 0 & year < 1983)
   dplyr::if_else(too_early, NA_real_, union)
 }
 
@@ -259,8 +284,11 @@ recode_occcode_unicon <- function(u_occ) {
 earnings_era <- function(year, earnerinfo) earnerinfo == 1 & year >= 1979
 
 recode_paidhre_unicon <- function(u__ernpdh, year, earnerinfo) {
-  dplyr::if_else(earnings_era(year, earnerinfo),
-                 dplyr::case_when(u__ernpdh == 2 ~ 0, u__ernpdh == 1 ~ 1, TRUE ~ NA_real_), NA_real_)
+  dplyr::if_else(
+    earnings_era(year, earnerinfo),
+    dplyr::case_when(u__ernpdh == 2 ~ 0, u__ernpdh == 1 ~ 1, TRUE ~ NA_real_),
+    NA_real_
+  )
 }
 
 # weekly earnings: ernwkc through 1988 (in 1986-1988 the uncapped ernwk4x
@@ -271,7 +299,12 @@ recode_weekpay_noadj_unicon <- function(u_ernwkc, u_ernwk4x, u_ernwk, year, earn
     year <= 1988 ~ as.numeric(u_ernwkc),
     TRUE ~ as.numeric(u_ernwk)
   )
-  capped <- year >= 1986 & year <= 1988 & !is.na(weekpay) & weekpay >= 999 & !is.na(u_ernwk4x) & u_ernwk4x > 999
+  capped <- year >= 1986 &
+    year <= 1988 &
+    !is.na(weekpay) &
+    weekpay >= 999 &
+    !is.na(u_ernwk4x) &
+    u_ernwk4x > 999
   weekpay <- stata_replace(weekpay, capped, u_ernwk4x)
   nonnegative(weekpay)
 }
@@ -288,8 +321,11 @@ recode_tc_weekpay_unicon <- function(weekpay_noadj, year) {
 # value counts as different, as Stata compares missing as +infinity.
 allocated_unicon <- function(amount, flag, edited, reported, year) {
   has_amount <- year >= 1979 & !is.na(amount) & amount > 0
-  flagged <- dplyr::if_else(year <= 1988, flag %in% 1, (flag >= 1 & flag <= 8) %in% TRUE |
-                              as_stata(edited) != as_stata(reported))
+  flagged <- dplyr::if_else(
+    year <= 1988,
+    flag %in% 1,
+    (flag >= 1 & flag <= 8) %in% TRUE | as_stata(edited) != as_stata(reported)
+  )
   dplyr::case_when(has_amount & flagged ~ 1, has_amount ~ 0, TRUE ~ NA_real_)
 }
 recode_a_weekpay_unicon <- function(weekpay_noadj, u_aernwk, u_ernwk, u_ernwkx, year) {
@@ -311,7 +347,11 @@ recode_tc_earnhour_unicon <- function(earnhour, u_ernhtf, year) {
 # hourly wage: the rate for hourly workers; weekly earnings over usual hours
 # at that job (hoursuorg) for others. Stata's x/0 is missing.
 recode_wage_noadj_unicon <- function(paidhre, earnhour, weekpay_noadj, hoursuorg) {
-  wage2 <- dplyr::if_else(paidhre == 0 & !is.na(hoursuorg) & hoursuorg != 0, weekpay_noadj / hoursuorg, NA_real_)
+  wage2 <- dplyr::if_else(
+    paidhre == 0 & !is.na(hoursuorg) & hoursuorg != 0,
+    weekpay_noadj / hoursuorg,
+    NA_real_
+  )
   wage2 <- dplyr::if_else(wage2 < 0, NA_real_, wage2)
   dplyr::case_when(paidhre == 1 ~ earnhour, paidhre == 0 ~ wage2, TRUE ~ NA_real_)
 }
@@ -352,9 +392,17 @@ add_wage_unicon <- function(data, wage_bounds) {
   data |>
     dplyr::left_join(wage_bounds, by = "year") |>
     dplyr::mutate(
-      wage2_adjusted = dplyr::if_else(paidhre == 0 & !is.na(hoursuorg) & hoursuorg != 0, weekpay / hoursuorg, NA_real_),
+      wage2_adjusted = dplyr::if_else(
+        paidhre == 0 & !is.na(hoursuorg) & hoursuorg != 0,
+        weekpay / hoursuorg,
+        NA_real_
+      ),
       wage2_adjusted = dplyr::if_else(wage2_adjusted < 0, NA_real_, wage2_adjusted),
-      wage = dplyr::case_when(paidhre == 1 ~ wage_noadj, paidhre == 0 ~ wage2_adjusted, TRUE ~ NA_real_),
+      wage = dplyr::case_when(
+        paidhre == 1 ~ wage_noadj,
+        paidhre == 0 ~ wage2_adjusted,
+        TRUE ~ NA_real_
+      ),
       wage = dplyr::if_else(wage < wage_lower | wage > wage_upper, NA_real_, wage, missing = wage)
     ) |>
     dplyr::select(-wage2_adjusted, -wage_lower, -wage_upper)

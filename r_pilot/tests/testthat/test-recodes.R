@@ -20,16 +20,33 @@ test_that("hispanic overrides race in wbho", {
 })
 
 test_that("wage_noadj guards against zero hours", {
-  expect_equal(recode_wage_noadj(paidhre = c(0, 0, 1), earnhour = c(NA, NA, 12),
-                                 weekpay_noadj = c(800, 800, NA), hoursu1 = c(40, 0, NA)),
-               c(20, NA, 12))
+  expect_equal(
+    recode_wage_noadj(
+      paidhre = c(0, 0, 1),
+      earnhour = c(NA, NA, 12),
+      weekpay_noadj = c(800, 800, NA),
+      hoursu1 = c(40, 0, NA)
+    ),
+    c(20, NA, 12)
+  )
 })
 
 test_that("basicwgt uses raw age and orgwgt uses reweights in reweight years", {
-  expect_equal(recode_basicwgt(cmpwgt = c(100, 100), finalwgt = c(50, 50), raw_age = c(15, 16), year = c(2001, 2001)), c(NA, 100))
+  expect_equal(
+    recode_basicwgt(
+      cmpwgt = c(100, 100),
+      finalwgt = c(50, 50),
+      raw_age = c(15, 16),
+      year = c(2001, 2001)
+    ),
+    c(NA, 100)
+  )
   # finalwgt before 1998
   expect_equal(recode_basicwgt(cmpwgt = NA, finalwgt = 50, raw_age = 30, year = 1997), 50)
-  expect_equal(recode_orgwgt(pworwgt = 10, nworwgt = 20, year = c(2001, 2003), reweight_years = 2000:2002), c(20, 10))
+  expect_equal(
+    recode_orgwgt(pworwgt = 10, nworwgt = 20, year = c(2001, 2003), reweight_years = 2000:2002),
+    c(20, 10)
+  )
 })
 
 test_that("state lookups match the geocode file", {
@@ -38,13 +55,31 @@ test_that("state lookups match the geocode file", {
 })
 
 test_that("1994-1997 hhid numbers households within each month in sorted order", {
-  hhid <- recode_hhid(qstnum = rep(NA, 5), year = rep(1995, 5), month = c(1, 1, 1, 2, 2),
-                      gestfips = c(6, 1, 6, 6, 6), hrhhid = c("b", "z", "a", "a", "a"),
-                      huhhnum = rep(1, 5), hrsample = rep("A1", 5), hrsersuf = c("", "", "", "", "-"))
+  hhid <- recode_hhid(
+    qstnum = rep(NA, 5),
+    year = rep(1995, 5),
+    month = c(1, 1, 1, 2, 2),
+    gestfips = c(6, 1, 6, 6, 6),
+    hrhhid = c("b", "z", "a", "a", "a"),
+    huhhnum = rep(1, 5),
+    hrsample = rep("A1", 5),
+    hrsersuf = c("", "", "", "", "-")
+  )
   expect_equal(hhid, c(3, 1, 2, 1, 2))
   # 1998 on: qstnum
-  expect_equal(recode_hhid(qstnum = "123", year = 1998, month = 1, gestfips = 6,
-                           hrhhid = "a", huhhnum = 1, hrsample = "A1", hrsersuf = ""), 123)
+  expect_equal(
+    recode_hhid(
+      qstnum = "123",
+      year = 1998,
+      month = 1,
+      gestfips = 6,
+      hrhhid = "a",
+      huhhnum = 1,
+      hrsample = "A1",
+      hrsersuf = ""
+    ),
+    123
+  )
 })
 
 test_that("era rules for 1994-1997", {
@@ -75,21 +110,42 @@ test_that("race variants follow each era's detailed race codes", {
 })
 
 test_that("mocc10 takes the last matching range in script order", {
-  crosswalk <- tibble::tibble(from = ym(2020, 1), to = Inf, step = 1:2, mocc10 = c(1, 2),
-                              low = c(10, 15), high = c(20, 30))
+  crosswalk <- tibble::tibble(
+    from = ym(2020, 1),
+    to = Inf,
+    step = 1:2,
+    mocc10 = c(1, 2),
+    low = c(10, 15),
+    high = c(20, 30)
+  )
   expect_equal(recode_mocc10(c(12, 17, 25, NA), 2021, 1, crosswalk), c(1, 2, 2, NA))
   expect_equal(recode_mocc10(17, 2019, 12, crosswalk), NA_real_)
 })
 
 test_that("earnings flags use weekpay_noadj, as Stata's abbreviation does", {
   # fixed ceiling before 2023m4, then the BLS flag (only where weekpay_noadj exists)
-  expect_equal(recode_tc_weekpay(c(2884.61, 100, NA), ptwk = c(0, 1, 1), year = 2020, month = 1), c(1, 0, NA))
-  expect_equal(recode_tc_weekpay(c(2884.61, 100, NA), ptwk = c(0, 1, 1), year = 2023, month = 4), c(0, 1, NA))
+  expect_equal(
+    recode_tc_weekpay(c(2884.61, 100, NA), ptwk = c(0, 1, 1), year = 2020, month = 1),
+    c(1, 0, NA)
+  )
+  expect_equal(
+    recode_tc_weekpay(c(2884.61, 100, NA), ptwk = c(0, 1, 1), year = 2023, month = 4),
+    c(0, 1, NA)
+  )
   expect_equal(recode_tc_weekpay(1923, ptwk = NA, year = 1997, month = 1), 1)
   # overtime per hour is added for hourly workers who report it
-  expect_equal(recode_wageotc_noadj(paidhre = c(1, 1, 0), earnhour = c(10, 10, NA), otcrec = c(1, 0, NA),
-                                    otcamt = c(40, NA, NA), peernhro = c(20, 20, NA), hoursuorg = c(20, 20, NA),
-                                    wage_noadj = c(10, 10, 25)), c(12, 10, 25))
+  expect_equal(
+    recode_wageotc_noadj(
+      paidhre = c(1, 1, 0),
+      earnhour = c(10, 10, NA),
+      otcrec = c(1, 0, NA),
+      otcamt = c(40, NA, NA),
+      peernhro = c(20, 20, NA),
+      hoursuorg = c(20, 20, NA),
+      wage_noadj = c(10, 10, 25)
+    ),
+    c(12, 10, 25)
+  )
 })
 
 test_that("values are stored as Stata stores them", {
@@ -109,13 +165,30 @@ test_that("values are stored as Stata stores them", {
 })
 
 test_that(".dta files round-trip values, labels, notes and storage types", {
-  d <- tibble::tibble(year = c(2005, 2005), wbho = c(1, 3), wage = c(12.5, NA), hrhhid = c("abc", ""))
-  d <- label_extract(d, tibble::tibble(variable = names(d), label = c("Year", "Race", "Wage", "Id"),
-                                       export = TRUE, samples = "basic;org"),
-                     tibble::tibble(variable = "wbho", value = c(1, 3), label = c("White", "Hispanic")),
-                     "basic", "EPI CPS Basic Monthly Extracts, Version 1")
+  d <- tibble::tibble(
+    year = c(2005, 2005),
+    wbho = c(1, 3),
+    wage = c(12.5, NA),
+    hrhhid = c("abc", "")
+  )
+  d <- label_extract(
+    d,
+    tibble::tibble(
+      variable = names(d),
+      label = c("Year", "Race", "Wage", "Id"),
+      export = TRUE,
+      samples = "basic;org"
+    ),
+    tibble::tibble(variable = "wbho", value = c(1, 3), label = c("White", "Hispanic")),
+    "basic",
+    "EPI CPS Basic Monthly Extracts, Version 1"
+  )
   path <- tempfile(fileext = ".dta")
-  write_stata_dta(d, path, tibble::tibble(variable = "wbho", note = 1:2, text = c("first", "second")))
+  write_stata_dta(
+    d,
+    path,
+    tibble::tibble(variable = "wbho", note = 1:2, text = c("first", "second"))
+  )
   back <- haven::read_dta(path)
   expect_equal(attr(back, "label"), "EPI CPS Basic Monthly Extracts, Version 1")
   expect_equal(as.vector(haven::zap_labels(back$wage)), c(12.5, NA))
@@ -125,7 +198,14 @@ test_that(".dta files round-trip values, labels, notes and storage types", {
   # storage types from the <variable_types> section: int (2005), byte, float, str3
   bytes <- readBin(path, "raw", file.size(path))
   start <- grepRaw("<variable_types>", bytes) + nchar("<variable_types>")
-  codes <- readBin(bytes[start + 0:7], "integer", n = 4, size = 2, signed = FALSE, endian = "little")
+  codes <- readBin(
+    bytes[start + 0:7],
+    "integer",
+    n = 4,
+    size = 2,
+    signed = FALSE,
+    endian = "little"
+  )
   expect_equal(codes, c(65529, 65530, 65527, 3))
   # notes are characteristics, including the version note on _dta
   expect_true(grepRaw("second", bytes) > 0)
@@ -135,14 +215,23 @@ test_that(".dta files round-trip values, labels, notes and storage types", {
 test_that("March a_earnhour counts allocation codes 1 (to 1987) and 4 (from 1988)", {
   # positive hourly rates only; 0 = not allocated
   expect_equal(march_allocated(c(10, 10, 10, 0, NA), c(0, 1, 4, 4, 4)), c(0, 1, 1, NA, NA))
-  expect_equal(recode_a_earnhour_census_march(c(12, 12), c(4, 0), c(0, 0), c(0, 0), c(2005, 2005)), c(1, 0))
-  expect_equal(recode_a_earnhour_census_march(c(12, 12), c(0, 0), c(0, 0), c(4, 0), c(2015, 2015)), c(1, 0))
+  expect_equal(
+    recode_a_earnhour_census_march(c(12, 12), c(4, 0), c(0, 0), c(0, 0), c(2005, 2005)),
+    c(1, 0)
+  )
+  expect_equal(
+    recode_a_earnhour_census_march(c(12, 12), c(0, 0), c(0, 0), c(4, 0), c(2015, 2015)),
+    c(1, 0)
+  )
 })
 
 test_that("codes fixed to missing on 2026-11-25 are missing", {
   # March family income: negative raw codes (not in universe, refused, don't know)
   expect_equal(recode_i_faminc_census_march(c(-1, 0, 5), NA, NA, NA, rep(2000, 3)), c(NA, 1, 6))
-  expect_equal(recode_i_faminc_census_march(NA, c(-3, -2, -1, 4), NA, NA, rep(2006, 4)), c(NA, NA, NA, 4))
+  expect_equal(
+    recode_i_faminc_census_march(NA, c(-3, -2, -1, 4), NA, NA, rep(2006, 4)),
+    c(NA, NA, NA, 4)
+  )
   # March dlfstat and mocc03: 0 (not in universe) is missing, as in Basic
   expect_equal(recode_dlfstat_census_march(c(-1, 0, 1, 7)), c(NA, NA, 1, 7))
   expect_equal(recode_dlfstat_unicon_march(c(-1, 0, 1), rep(1995, 3)), c(NA, NA, 1))

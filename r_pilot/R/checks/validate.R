@@ -17,28 +17,43 @@ check_required_variables <- function(month_summaries, required_file) {
   # the months each sample has data in; year and month are never missing
   months <- month_summaries |>
     dplyr::distinct(sample, year, month) |>
-    assertr::assert(assertr::not_na, year, month, description = "year and month are never missing",
-                    error_fun = gate_error_fun("sample"))
+    assertr::assert(
+      assertr::not_na,
+      year,
+      month,
+      description = "year and month are never missing",
+      error_fun = gate_error_fun("sample")
+    )
 
   # every required variable in every month from its first year, with its
   # missing count (NA when the variable isn't in the extract)
   checked <- months |>
     dplyr::inner_join(required, by = "sample", relationship = "many-to-many") |>
     dplyr::filter(year >= from_year) |>
-    dplyr::left_join(dplyr::select(month_summaries, sample, year, month, variable, n, n_missing),
-                     by = c("sample", "year", "month", "variable"))
+    dplyr::left_join(
+      dplyr::select(month_summaries, sample, year, month, variable, n, n_missing),
+      by = c("sample", "year", "month", "variable")
+    )
 
   # report both failures together, then stop
   checked |>
     assertr::chain_start() |>
     assertr::verify(!is.na(n_missing), description = "required variable is in the extract") |>
     # (an absent variable fails only the check above)
-    assertr::verify(is.na(n_missing) | n_missing == 0, description = "required variable is never missing") |>
+    assertr::verify(
+      is.na(n_missing) | n_missing == 0,
+      description = "required variable is never missing"
+    ) |>
     assertr::chain_end(error_fun = gate_error_fun(c("sample", "variable")))
 
   # what was checked, per sample
-  dplyr::summarise(checked, variables = dplyr::n_distinct(variable), months = dplyr::n_distinct(year * 12L + month),
-                   values = sum(n, na.rm = TRUE), .by = sample)
+  dplyr::summarise(
+    checked,
+    variables = dplyr::n_distinct(variable),
+    months = dplyr::n_distinct(year * 12L + month),
+    values = sum(n, na.rm = TRUE),
+    .by = sample
+  )
 }
 
 #' An assertr error_fun that stops with one line per failed check and group
@@ -52,10 +67,20 @@ gate_error_fun <- function(by, unit = "month") {
       # the failing rows, grouped
       rows <- data[e$error_df$index, , drop = FALSE]
       groups <- rows |>
-        dplyr::summarise(years = if ("year" %in% names(rows)) year_spans(year[!is.na(year)]) else "",
-                         failures = dplyr::n(), .by = dplyr::all_of(by))
-      detail <- paste0("  ", do.call(paste, groups[by]), " (", groups$years, "; ", groups$failures,
-                       ifelse(groups$failures == 1, paste0(" ", unit, ")"), paste0(" ", unit, "s)")))
+        dplyr::summarise(
+          years = if ("year" %in% names(rows)) year_spans(year[!is.na(year)]) else "",
+          failures = dplyr::n(),
+          .by = dplyr::all_of(by)
+        )
+      detail <- paste0(
+        "  ",
+        do.call(paste, groups[by]),
+        " (",
+        groups$years,
+        "; ",
+        groups$failures,
+        ifelse(groups$failures == 1, paste0(" ", unit, ")"), paste0(" ", unit, "s)"))
+      )
       paste(c(paste0(e$description, ":"), detail), collapse = "\n")
     })
     stop("Validation failed\n", paste(lines, collapse = "\n"), call. = FALSE)
@@ -66,11 +91,23 @@ gate_error_fun <- function(by, unit = "month") {
 #' (sample_join_keys(), the keys the parity gate matches rows on).
 check_unique_keys <- function(key_summaries) {
   key_summaries |>
-    assertr::verify(!is.na(n_duplicate), description = "the extract has identifier columns",
-                    error_fun = gate_error_fun("sample")) |>
-    assertr::verify(n_duplicate == 0, description = "rows have unique identifiers",
-                    error_fun = gate_error_fun("sample"))
-  dplyr::summarise(key_summaries, keys = dplyr::first(keys), months = dplyr::n(), rows = sum(n, na.rm = TRUE), .by = sample)
+    assertr::verify(
+      !is.na(n_duplicate),
+      description = "the extract has identifier columns",
+      error_fun = gate_error_fun("sample")
+    ) |>
+    assertr::verify(
+      n_duplicate == 0,
+      description = "rows have unique identifiers",
+      error_fun = gate_error_fun("sample")
+    )
+  dplyr::summarise(
+    key_summaries,
+    keys = dplyr::first(keys),
+    months = dplyr::n(),
+    rows = sum(n, na.rm = TRUE),
+    .by = sample
+  )
 }
 
 #' Labelled values: every value of a labelled variable has a label, except
@@ -86,8 +123,10 @@ check_labelled_values <- function(variable_summaries, value_labels, allowed_file
   allowed <- readr::read_csv(allowed_file, col_types = "ccdc", na = "")
   stopifnot(all(is.na(allowed$sample) | allowed$sample %in% samples), all(!is.na(allowed$reason)))
   # a blank sample stands for each sample
-  allowed <- dplyr::bind_rows(dplyr::filter(allowed, !is.na(sample)),
-                              purrr::map(samples, ~ dplyr::mutate(dplyr::filter(allowed, is.na(sample)), sample = .x)))
+  allowed <- dplyr::bind_rows(
+    dplyr::filter(allowed, !is.na(sample)),
+    purrr::map(samples, ~ dplyr::mutate(dplyr::filter(allowed, is.na(sample)), sample = .x))
+  )
   any_value <- dplyr::filter(allowed, is.na(value))
   listed_values <- dplyr::filter(allowed, !is.na(value))
 
@@ -96,22 +135,42 @@ check_labelled_values <- function(variable_summaries, value_labels, allowed_file
   checked <- variable_summaries |>
     dplyr::filter(variable %in% names(labelled)) |>
     dplyr::anti_join(any_value, by = c("sample", "variable")) |>
-    assertr::verify(!purrr::map_lgl(values, is.null),
-                    description = "labelled variable has few enough values to check (at most max_kept_values)",
-                    error_fun = gate_error_fun(c("sample", "variable"), unit = "year"))
+    assertr::verify(
+      !purrr::map_lgl(values, is.null),
+      description = "labelled variable has few enough values to check (at most max_kept_values)",
+      error_fun = gate_error_fun(c("sample", "variable"), unit = "year")
+    )
 
   # one row per unlabelled value and year, marked when the list allows it
-  unlabelled <- purrr::map2(checked$values, checked$variable, ~ setdiff(as.double(.x), labelled[[.y]]))
+  unlabelled <- purrr::map2(
+    checked$values,
+    checked$variable,
+    ~ setdiff(as.double(.x), labelled[[.y]])
+  )
   n <- lengths(unlabelled)
-  tibble::tibble(sample = rep(checked$sample, n), variable = rep(checked$variable, n),
-                 year = rep(checked$year, n), value = unlist(unlabelled, use.names = FALSE) %||% double()) |>
-    dplyr::left_join(dplyr::transmute(listed_values, sample, variable, value, allowed = TRUE),
-                     by = c("sample", "variable", "value")) |>
-    assertr::verify(!is.na(allowed), description = "every value has a label (or is in unlabelled_values_allowed.csv)",
-                    error_fun = gate_error_fun(c("sample", "variable", "value"), unit = "year"))
+  tibble::tibble(
+    sample = rep(checked$sample, n),
+    variable = rep(checked$variable, n),
+    year = rep(checked$year, n),
+    value = unlist(unlabelled, use.names = FALSE) %||% double()
+  ) |>
+    dplyr::left_join(
+      dplyr::transmute(listed_values, sample, variable, value, allowed = TRUE),
+      by = c("sample", "variable", "value")
+    ) |>
+    assertr::verify(
+      !is.na(allowed),
+      description = "every value has a label (or is in unlabelled_values_allowed.csv)",
+      error_fun = gate_error_fun(c("sample", "variable", "value"), unit = "year")
+    )
 
   # what was checked, per sample
-  dplyr::summarise(checked, variables = dplyr::n_distinct(variable), years = dplyr::n_distinct(year), .by = sample)
+  dplyr::summarise(
+    checked,
+    variables = dplyr::n_distinct(variable),
+    years = dplyr::n_distinct(year),
+    .by = sample
+  )
 }
 
 #' Values without a value label, per sample, variable and year, for every
@@ -123,9 +182,17 @@ unlabelled_values_report <- function(variable_summaries, value_labels) {
   labelled <- split(value_labels$value, value_labels$variable)
   variable_summaries |>
     dplyr::filter(variable %in% names(labelled), !purrr::map_lgl(values, is.null)) |>
-    dplyr::mutate(unlabelled = purrr::map2(values, variable, ~ setdiff(as.double(.x), labelled[[.y]]))) |>
-    dplyr::transmute(sample, variable, year, n_distinct, n_unlabelled = lengths(unlabelled),
-                     unlabelled = purrr::map_chr(unlabelled, ~ paste(utils::head(.x, 20), collapse = " "))) |>
+    dplyr::mutate(
+      unlabelled = purrr::map2(values, variable, ~ setdiff(as.double(.x), labelled[[.y]]))
+    ) |>
+    dplyr::transmute(
+      sample,
+      variable,
+      year,
+      n_distinct,
+      n_unlabelled = lengths(unlabelled),
+      unlabelled = purrr::map_chr(unlabelled, ~ paste(utils::head(.x, 20), collapse = " "))
+    ) |>
     dplyr::arrange(sample, variable, year)
 }
 
@@ -137,20 +204,34 @@ check_package_versions <- function(lockfile, packages) {
   lock <- jsonlite::read_json(lockfile)$Packages
   differs <- purrr::map_chr(packages, function(p) {
     want <- lock[[p]]
-    if (is.null(want)) return(paste0(p, ": not in renv.lock"))
+    if (is.null(want)) {
+      return(paste0(p, ": not in renv.lock"))
+    }
     have <- tryCatch(utils::packageDescription(p), warning = function(w) NULL)
-    if (is.null(have) || !is.list(have)) return(paste0(p, ": not installed"))
+    if (is.null(have) || !is.list(have)) {
+      return(paste0(p, ": not installed"))
+    }
     # GitHub packages: the commit; others: the version
     if (!is.null(want$RemoteSha) && !identical(have$RemoteSha, want$RemoteSha)) {
-      return(sprintf("%s: commit %s, renv.lock has %s", p, substr(have$RemoteSha %||% "none", 1, 8), substr(want$RemoteSha, 1, 8)))
+      return(sprintf(
+        "%s: commit %s, renv.lock has %s",
+        p,
+        substr(have$RemoteSha %||% "none", 1, 8),
+        substr(want$RemoteSha, 1, 8)
+      ))
     }
-    if (!identical(have$Version, want$Version)) return(sprintf("%s: version %s, renv.lock has %s", p, have$Version, want$Version))
+    if (!identical(have$Version, want$Version)) {
+      return(sprintf("%s: version %s, renv.lock has %s", p, have$Version, want$Version))
+    }
     NA_character_
   })
   differs <- differs[!is.na(differs)]
   if (length(differs) > 0) {
-    stop("Installed packages differ from renv.lock (run renv::restore() or, if the update is intended, renv::snapshot()):\n  ",
-         paste(differs, collapse = "\n  "), call. = FALSE)
+    stop(
+      "Installed packages differ from renv.lock (run renv::restore() or, if the update is intended, renv::snapshot()):\n  ",
+      paste(differs, collapse = "\n  "),
+      call. = FALSE
+    )
   }
   invisible(TRUE)
 }
@@ -160,8 +241,10 @@ samples_all <- c("basic", "org", "may", "march")
 
 #' A check list's rows with a blank sample repeated for each sample.
 for_each_sample <- function(rows) {
-  dplyr::bind_rows(dplyr::filter(rows, !is.na(sample)),
-                   purrr::map(samples_all, ~ dplyr::mutate(dplyr::filter(rows, is.na(sample)), sample = .x)))
+  dplyr::bind_rows(
+    dplyr::filter(rows, !is.na(sample)),
+    purrr::map(samples_all, ~ dplyr::mutate(dplyr::filter(rows, is.na(sample)), sample = .x))
+  )
 }
 
 #' Value ranges: in every month, each listed variable's values lie within
@@ -176,8 +259,11 @@ check_value_ranges <- function(month_summaries, ranges_file, wage_bounds) {
     dplyr::rename(low = min, high = max)
   # a limit is a number or one of the year's wage limits
   limit_fun <- function(limit, wage_lower, wage_upper) {
-    dplyr::case_when(limit == "wage_lower" ~ wage_lower, limit == "wage_upper" ~ wage_upper,
-                     TRUE ~ suppressWarnings(as.numeric(limit)))
+    dplyr::case_when(
+      limit == "wage_lower" ~ wage_lower,
+      limit == "wage_upper" ~ wage_upper,
+      TRUE ~ suppressWarnings(as.numeric(limit))
+    )
   }
 
   # each listed variable's months with data, with the limits for the year
@@ -187,19 +273,35 @@ check_value_ranges <- function(month_summaries, ranges_file, wage_bounds) {
     dplyr::inner_join(ranges, by = c("sample", "variable"), relationship = "many-to-many") |>
     dplyr::filter(is.na(from_year) | year >= from_year, is.na(to_year) | year <= to_year) |>
     dplyr::left_join(wage_bounds, by = "year") |>
-    dplyr::mutate(low = limit_fun(low, wage_lower, wage_upper), high = limit_fun(high, wage_lower, wage_upper))
+    dplyr::mutate(
+      low = limit_fun(low, wage_lower, wage_upper),
+      high = limit_fun(high, wage_lower, wage_upper)
+    )
 
   # report every failure together (1e-6 for stored float precision)
   checked |>
     assertr::chain_start() |>
-    assertr::verify(!is.na(low) & !is.na(high), description = "the range has limits for the year (value_ranges.csv, wage_bounds)") |>
-    assertr::verify(is.na(low) | min >= low - 1e-6, description = "values are at least the range's minimum") |>
-    assertr::verify(is.na(high) | max <= high + 1e-6, description = "values are at most the range's maximum") |>
+    assertr::verify(
+      !is.na(low) & !is.na(high),
+      description = "the range has limits for the year (value_ranges.csv, wage_bounds)"
+    ) |>
+    assertr::verify(
+      is.na(low) | min >= low - 1e-6,
+      description = "values are at least the range's minimum"
+    ) |>
+    assertr::verify(
+      is.na(high) | max <= high + 1e-6,
+      description = "values are at most the range's maximum"
+    ) |>
     assertr::verify(!whole | n_not_whole == 0, description = "values are whole numbers") |>
     assertr::chain_end(error_fun = gate_error_fun(c("sample", "variable")))
 
-  dplyr::summarise(checked, variables = dplyr::n_distinct(variable), months = dplyr::n_distinct(year * 12L + month),
-                   .by = sample)
+  dplyr::summarise(
+    checked,
+    variables = dplyr::n_distinct(variable),
+    months = dplyr::n_distinct(year * 12L + month),
+    .by = sample
+  )
 }
 
 #' Area codes: every non-zero cbsafips is a metro or New England area code,
@@ -208,19 +310,27 @@ check_value_ranges <- function(month_summaries, ranges_file, wage_bounds) {
 #' hand-kept extras (checks/area_codes_extra.csv: codes from older
 #' definitions, with the reason). 0 means not identified.
 check_area_codes <- function(variable_summaries, pair_summaries, codes_file, extra_file) {
-  codes <- dplyr::bind_rows(readr::read_csv(codes_file, col_types = "cdd", col_select = 1:3, na = ""),
-                            readr::read_csv(extra_file, col_types = "cdd", col_select = 1:3, na = "")) |>
+  codes <- dplyr::bind_rows(
+    readr::read_csv(codes_file, col_types = "cdd", col_select = 1:3, na = ""),
+    readr::read_csv(extra_file, col_types = "cdd", col_select = 1:3, na = "")
+  ) |>
     dplyr::mutate(known = TRUE) |>
     dplyr::distinct()
 
   # the CBSA codes present each year (a variable with too many to keep fails)
   cbsa <- dplyr::filter(variable_summaries, variable == "cbsafips", n_distinct > 0) |>
-    assertr::verify(!purrr::map_lgl(values, is.null),
-                    description = "cbsafips has few enough codes to check (at most max_kept_values)",
-                    error_fun = gate_error_fun("sample", unit = "year"))
-  cbsa <- tibble::tibble(sample = rep(cbsa$sample, lengths(cbsa$values)), year = rep(cbsa$year, lengths(cbsa$values)),
-                         variable = "cbsafips", statefips = NA_real_,
-                         code = as.double(unlist(cbsa$values, use.names = FALSE)) %||% double())
+    assertr::verify(
+      !purrr::map_lgl(values, is.null),
+      description = "cbsafips has few enough codes to check (at most max_kept_values)",
+      error_fun = gate_error_fun("sample", unit = "year")
+    )
+  cbsa <- tibble::tibble(
+    sample = rep(cbsa$sample, lengths(cbsa$values)),
+    year = rep(cbsa$year, lengths(cbsa$values)),
+    variable = "cbsafips",
+    statefips = NA_real_,
+    code = as.double(unlist(cbsa$values, use.names = FALSE)) %||% double()
+  )
   # the state and county pairs present each year
   county <- dplyr::filter(pair_summaries, variables == "statefips, countyfips") |>
     dplyr::transmute(sample, year, variable = "countyfips", statefips = value1, code = value2)
@@ -228,13 +338,23 @@ check_area_codes <- function(variable_summaries, pair_summaries, codes_file, ext
   checked <- dplyr::bind_rows(cbsa, county) |>
     dplyr::filter(code != 0) |>
     dplyr::left_join(codes, by = c("variable", "statefips", "code")) |>
-    dplyr::mutate(known = dplyr::coalesce(known, FALSE),
-                  area = ifelse(is.na(statefips), code, paste0("state ", statefips, " county ", code)))
-  assertr::verify(checked, known, description = "area codes are in Census's lists (checks/area_codes*.csv)",
-                  error_fun = gate_error_fun(c("sample", "variable", "area"), unit = "year"))
+    dplyr::mutate(
+      known = dplyr::coalesce(known, FALSE),
+      area = ifelse(is.na(statefips), code, paste0("state ", statefips, " county ", code))
+    )
+  assertr::verify(
+    checked,
+    known,
+    description = "area codes are in Census's lists (checks/area_codes*.csv)",
+    error_fun = gate_error_fun(c("sample", "variable", "area"), unit = "year")
+  )
 
-  dplyr::summarise(checked, codes = dplyr::n_distinct(paste(statefips, code)), years = dplyr::n_distinct(year),
-                   .by = c(sample, variable))
+  dplyr::summarise(
+    checked,
+    codes = dplyr::n_distinct(paste(statefips, code)),
+    years = dplyr::n_distinct(year),
+    .by = c(sample, variable)
+  )
 }
 
 #' Rules across variables: in every month, no row breaks a rule of
@@ -242,21 +362,40 @@ check_area_codes <- function(variable_summaries, pair_summaries, codes_file, ext
 #' months `allowed_file` lists (checks/value_rules_allowed.csv: rule, sample,
 #' from, to as e.g. 2024m1, reason).
 check_value_rules <- function(rule_summaries, allowed_file) {
-  to_ym <- function(x) purrr::map_dbl(x, ~ { d <- as.numeric(strsplit(.x, "m")[[1]]); ym(d[1], d[2]) })
+  to_ym <- function(x) {
+    purrr::map_dbl(
+      x,
+      ~ {
+        d <- as.numeric(strsplit(.x, "m")[[1]])
+        ym(d[1], d[2])
+      }
+    )
+  }
   allowed <- readr::read_csv(allowed_file, col_types = "ccccc") |>
     dplyr::mutate(from = to_ym(from), to = to_ym(to))
 
   # each month and rule, marked when an allowed window covers it
   checked <- rule_summaries |>
-    dplyr::mutate(date = ym(year, month),
-                  allowed = purrr::pmap_lgl(list(rule, sample, date), function(r, s, d) {
-                    any(allowed$rule == r & allowed$sample == s & allowed$from <= d & allowed$to >= d)
-                  }))
-  assertr::verify(checked, n_broken == 0 | allowed, description = "rows follow the rules across variables (checks/value_rules.csv)",
-                  error_fun = gate_error_fun(c("sample", "rule")))
+    dplyr::mutate(
+      date = ym(year, month),
+      allowed = purrr::pmap_lgl(list(rule, sample, date), function(r, s, d) {
+        any(allowed$rule == r & allowed$sample == s & allowed$from <= d & allowed$to >= d)
+      })
+    )
+  assertr::verify(
+    checked,
+    n_broken == 0 | allowed,
+    description = "rows follow the rules across variables (checks/value_rules.csv)",
+    error_fun = gate_error_fun(c("sample", "rule"))
+  )
 
-  dplyr::summarise(checked, months = dplyr::n(), rows_checked = sum(n_checked), rows_allowed = sum(n_broken[allowed]),
-                   .by = c(sample, rule))
+  dplyr::summarise(
+    checked,
+    months = dplyr::n(),
+    rows_checked = sum(n_checked),
+    rows_allowed = sum(n_broken[allowed]),
+    .by = c(sample, rule)
+  )
 }
 
 # a year-to-year shift at least this large is warned about (total variation
@@ -273,7 +412,9 @@ distribution_shifts_report <- function(variable_summaries, skip = c("year", "mon
     dplyr::filter(!variable %in% skip, n_distinct > 0, !purrr::map_lgl(counts, is.null)) |>
     dplyr::arrange(sample, variable, year)
   # consecutive rows of the same sample and variable
-  same <- which(kept$sample[-1] == kept$sample[-nrow(kept)] & kept$variable[-1] == kept$variable[-nrow(kept)])
+  same <- which(
+    kept$sample[-1] == kept$sample[-nrow(kept)] & kept$variable[-1] == kept$variable[-nrow(kept)]
+  )
   shift <- purrr::map_dbl(same, function(i) {
     a <- kept[i, ]
     b <- kept[i + 1, ]
@@ -285,8 +426,13 @@ distribution_shifts_report <- function(variable_summaries, skip = c("year", "mon
     }
     sum(abs(share(a) - share(b))) / 2
   })
-  tibble::tibble(sample = kept$sample[same + 1], variable = kept$variable[same + 1], year = kept$year[same + 1],
-                 previous_year = kept$year[same], shift = round(shift, 4)) |>
+  tibble::tibble(
+    sample = kept$sample[same + 1],
+    variable = kept$variable[same + 1],
+    year = kept$year[same + 1],
+    previous_year = kept$year[same],
+    shift = round(shift, 4)
+  ) |>
     dplyr::arrange(dplyr::desc(shift))
 }
 
@@ -296,9 +442,26 @@ warn_distribution_shifts <- function(shifts, threshold = shift_warning_threshold
   large <- dplyr::filter(shifts, shift >= threshold)
   if (nrow(large) > 0) {
     top <- utils::head(large, 10)
-    warning(nrow(large), " year-to-year shifts of at least ", threshold, " (reports/distribution_shifts.csv); largest:\n",
-            paste0("  ", top$sample, " ", top$variable, " ", top$previous_year, "-", top$year, ": ", top$shift, collapse = "\n"),
-            call. = FALSE)
+    warning(
+      nrow(large),
+      " year-to-year shifts of at least ",
+      threshold,
+      " (reports/distribution_shifts.csv); largest:\n",
+      paste0(
+        "  ",
+        top$sample,
+        " ",
+        top$variable,
+        " ",
+        top$previous_year,
+        "-",
+        top$year,
+        ": ",
+        top$shift,
+        collapse = "\n"
+      ),
+      call. = FALSE
+    )
   }
   large
 }

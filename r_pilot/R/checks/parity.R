@@ -12,9 +12,13 @@
 #' before 1979.
 extract_file_names <- function(spec, sample, ext) {
   # ORG starts in 1979
-  if (sample == "org" && spec$year < 1979) return(character(0))
+  if (sample == "org" && spec$year < 1979) {
+    return(character(0))
+  }
   # a partial year is released as monthly files
-  if (spec$partial) return(sprintf("epi_cps%s_%d_%d.%s", sample, spec$year, spec$months, ext))
+  if (spec$partial) {
+    return(sprintf("epi_cps%s_%d_%d.%s", sample, spec$year, spec$months, ext))
+  }
   sprintf("epi_cps%s_%d.%s", sample, spec$year, ext)
 }
 
@@ -25,8 +29,11 @@ content_file_paths <- function(spec, sample, content_dir) {
   # a missing file means the main pipeline hasn't built this year yet
   missing <- paths[!file.exists(paths)]
   if (length(missing) > 0) {
-    stop("not built yet (run tar_make() for the main pipeline first): ",
-         paste(basename(missing), collapse = ", "), call. = FALSE)
+    stop(
+      "not built yet (run tar_make() for the main pipeline first): ",
+      paste(basename(missing), collapse = ", "),
+      call. = FALSE
+    )
   }
   paths
 }
@@ -50,17 +57,26 @@ cpi_u_rs_annual_fun <- function(cpi_file, projection_file) {
 #' since only one pipeline trims those (until cutover).
 shared_wage_bounds <- function(wage_bounds, reference_bounds) {
   dplyr::inner_join(wage_bounds, reference_bounds, by = "year", suffix = c("", "_ref")) |>
-    dplyr::transmute(year, lower = pmax(wage_lower, wage_lower_ref), upper = pmin(wage_upper, wage_upper_ref))
+    dplyr::transmute(
+      year,
+      lower = pmax(wage_lower, wage_lower_ref),
+      upper = pmin(wage_upper, wage_upper_ref)
+    )
 }
 
 #' Cache one year's published values as parquet (labels dropped), so the
 #' large .dta files are read once rather than on every recode change.
 cache_reference_year <- function(dta_paths, cache_dir) {
-  if (length(dta_paths) == 0) return(character(0))
+  if (length(dta_paths) == 0) {
+    return(character(0))
+  }
   out_dir <- file.path(cache_dir, "reference")
   fs::dir_create(out_dir)
   # monthly files of a partial year go into one parquet named for the year
-  out_file <- file.path(out_dir, sub("^(epi_cps[a-z]+_[0-9]{4}).*$", "\\1.parquet", basename(dta_paths[1])))
+  out_file <- file.path(
+    out_dir,
+    sub("^(epi_cps[a-z]+_[0-9]{4}).*$", "\\1.parquet", basename(dta_paths[1]))
+  )
   dta_paths |>
     purrr::map(~ haven::read_dta(.x) |> haven::zap_labels() |> haven::zap_formats()) |>
     dplyr::bind_rows() |>
@@ -73,16 +89,22 @@ cache_reference_year <- function(dta_paths, cache_dir) {
 #' (read_dta_metadata(); haven trims trailing spaces from variable labels);
 #' value labels from haven, read as UTF-8 (the files hold UTF-8 text).
 reference_metadata <- function(dta_paths) {
-  if (length(dta_paths) == 0) return(NULL)
+  if (length(dta_paths) == 0) {
+    return(NULL)
+  }
   # monthly files of a partial year share one layout; the first stands for all
   header <- haven::read_dta(dta_paths[1], n_max = 0, encoding = "UTF-8")
   raw <- read_dta_metadata(dta_paths[1])
   value_labels <- names(header) |>
-    purrr::map(~ {
-      labels <- attr(header[[.x]], "labels")
-      if (is.null(labels)) return(NULL)
-      tibble::tibble(variable = .x, value = unname(as.numeric(labels)), label = names(labels))
-    }) |>
+    purrr::map(
+      ~ {
+        labels <- attr(header[[.x]], "labels")
+        if (is.null(labels)) {
+          return(NULL)
+        }
+        tibble::tibble(variable = .x, value = unname(as.numeric(labels)), label = names(labels))
+      }
+    ) |>
     dplyr::bind_rows()
   list(
     columns = raw$variables$variable,
@@ -96,7 +118,15 @@ reference_metadata <- function(dta_paths) {
 #' variable, sample, months (from/to, e.g. 2022m10) and why. Rows in those
 #' months are reported separately and don't fail the gate.
 read_parity_exceptions <- function(exceptions_file) {
-  to_ym <- function(x) purrr::map_dbl(x, ~ { d <- as.numeric(strsplit(.x, "m")[[1]]); ym(d[1], d[2]) })
+  to_ym <- function(x) {
+    purrr::map_dbl(
+      x,
+      ~ {
+        d <- as.numeric(strsplit(.x, "m")[[1]])
+        ym(d[1], d[2])
+      }
+    )
+  }
   readr::read_csv(exceptions_file, col_types = "ccccc") |>
     dplyr::mutate(from = to_ym(from), to = to_ym(to))
 }
@@ -107,9 +137,13 @@ read_parity_exceptions <- function(exceptions_file) {
 #' mismatches are still in reports/parity_metadata.csv but don't fail the gate.
 read_parity_metadata_exceptions <- function(exceptions_file) {
   exceptions <- readr::read_csv(exceptions_file, col_types = "cccc", na = "")
-  dplyr::bind_rows(dplyr::filter(exceptions, !is.na(sample)),
-                   purrr::map(c("basic", "org", "may", "march"),
-                              ~ dplyr::mutate(dplyr::filter(exceptions, is.na(sample)), sample = .x)))
+  dplyr::bind_rows(
+    dplyr::filter(exceptions, !is.na(sample)),
+    purrr::map(
+      c("basic", "org", "may", "march"),
+      ~ dplyr::mutate(dplyr::filter(exceptions, is.na(sample)), sample = .x)
+    )
+  )
 }
 
 #' Compare one year's values: rows matched on the join keys, then every
@@ -126,26 +160,53 @@ read_parity_metadata_exceptions <- function(exceptions_file) {
 #' trim wages within (shared_wage_bounds()); wage and wageotc values outside
 #' them, on either side, are counted as excepted, since the two pipelines
 #' use different price indexes until cutover.
-compare_values_year <- function(r_files, reference_parquet, registry, sample, exceptions, batch_size = 20,
-                                wage_bounds = NULL) {
+compare_values_year <- function(
+  r_files,
+  reference_parquet,
+  registry,
+  sample,
+  exceptions,
+  batch_size = 20,
+  wage_bounds = NULL
+) {
   # years without the sample (ORG before 1979)
-  if (length(r_files) == 0 && length(reference_parquet) == 0) return(tibble::tibble())
+  if (length(r_files) == 0 && length(reference_parquet) == 0) {
+    return(tibble::tibble())
+  }
   # one or more columns from each side, as plain vectors (labels dropped)
   read_r <- function(cols) {
     purrr::map(r_files, ~ arrow::read_feather(.x, col_select = dplyr::all_of(cols))) |>
       dplyr::bind_rows() |>
       haven::zap_labels()
   }
-  read_reference <- function(cols) arrow::read_parquet(reference_parquet, col_select = dplyr::all_of(cols))
-  compare_values(read_r, read_reference, names(arrow::open_dataset(reference_parquet)$schema),
-                 registry, sample, exceptions, batch_size, wage_bounds)
+  read_reference <- function(cols) {
+    arrow::read_parquet(reference_parquet, col_select = dplyr::all_of(cols))
+  }
+  compare_values(
+    read_r,
+    read_reference,
+    names(arrow::open_dataset(reference_parquet)$schema),
+    registry,
+    sample,
+    exceptions,
+    batch_size,
+    wage_bounds
+  )
 }
 
 #' The value comparison behind compare_values_year() and the release
 #' comparison: read_r/read_reference return the requested columns (as plain
 #' vectors) from each side; reference_columns lists what the reference has.
-compare_values <- function(read_r, read_reference, reference_columns, registry, sample, exceptions, batch_size = 20,
-                           wage_bounds = NULL) {
+compare_values <- function(
+  read_r,
+  read_reference,
+  reference_columns,
+  registry,
+  sample,
+  exceptions,
+  batch_size = 20,
+  wage_bounds = NULL
+) {
   columns <- export_columns(registry, sample)
   keys <- sample_join_keys(sample)
 
@@ -159,7 +220,11 @@ compare_values <- function(read_r, read_reference, reference_columns, registry, 
   n_stata_rows <- nrow(s_keys)
   date <- ym(matched$year, matched$month)
   # each row's shared wage limits (NULL: no wage-limit exception)
-  limits <- if (is.null(wage_bounds)) NULL else wage_bounds[match(matched$year, wage_bounds$year), c("lower", "upper")]
+  limits <- if (is.null(wage_bounds)) {
+    NULL
+  } else {
+    wage_bounds[match(matched$year, wage_bounds$year), c("lower", "upper")]
+  }
   rm(r_keys, s_keys)
 
   # keys match by construction; compare everything else, a batch of columns at a time
@@ -167,8 +232,11 @@ compare_values <- function(read_r, read_reference, reference_columns, registry, 
     tol <- registry$tolerance[registry$variable == v]
     # rows in a documented exception window are counted apart
     windows <- exceptions[exceptions$variable == v & exceptions$sample == sample, ]
-    excepted <- purrr::reduce(purrr::map2(windows$from, windows$to, ~ date >= .x & date <= .y),
-                              `|`, .init = rep(FALSE, length(date)))
+    excepted <- purrr::reduce(
+      purrr::map2(windows$from, windows$to, ~ date >= .x & date <= .y),
+      `|`,
+      .init = rep(FALSE, length(date))
+    )
     # wages one pipeline trims and the other may not: outside the shared limits on either side
     if (!is.null(limits) && v %in% c("wage", "wageotc")) {
       outside <- function(x) (x < limits$lower | x > limits$upper) %in% TRUE
@@ -177,7 +245,11 @@ compare_values <- function(read_r, read_reference, reference_columns, registry, 
     missingness <- is.na(r_col) != is.na(s_col)
     both <- !is.na(r_col) & !is.na(s_col)
     differs <- if (is.character(r_col)) both & r_col != s_col else both & abs(r_col - s_col) > tol
-    not_whole <- if (tol == 0 && is.numeric(r_col)) both & r_col != round(r_col) else rep(FALSE, length(both))
+    not_whole <- if (tol == 0 && is.numeric(r_col)) {
+      both & r_col != round(r_col)
+    } else {
+      rep(FALSE, length(both))
+    }
     tibble::tibble(
       variable = v,
       in_reference = TRUE,
@@ -202,14 +274,24 @@ compare_values <- function(read_r, read_reference, reference_columns, registry, 
     c(purrr::map(missing_from_reference, ~ tibble::tibble(variable = .x, in_reference = FALSE))) |>
     dplyr::bind_rows()
 
-  dplyr::mutate(report, sample = sample, year = unique(matched$year), n_r_rows = n_r_rows,
-                n_stata_rows = n_stata_rows, n_only_r = n_only_r, n_only_stata = n_only_stata, .before = 1)
+  dplyr::mutate(
+    report,
+    sample = sample,
+    year = unique(matched$year),
+    n_r_rows = n_r_rows,
+    n_stata_rows = n_stata_rows,
+    n_only_r = n_only_r,
+    n_only_stata = n_only_stata,
+    .before = 1
+  )
 }
 
 #' Compare the extract's metadata spec (registry labels, value_labels.csv,
 #' column order, data label) with one year's published metadata.
 compare_metadata_year <- function(reference_meta, registry, value_labels, sample, year, label) {
-  if (is.null(reference_meta)) return(tibble::tibble())
+  if (is.null(reference_meta)) {
+    return(tibble::tibble())
+  }
   columns <- export_columns(registry, sample, year)
   in_reference <- columns[columns %in% reference_meta$columns]
   value_labels <- sample_value_labels(value_labels, sample, year)
@@ -256,12 +338,22 @@ compare_metadata_year <- function(reference_meta, registry, value_labels, sample
 #' one-row-per-variable summary.
 parity_gate <- function(value_report, metadata_report, metadata_exceptions = NULL) {
   value_failures <- value_report |>
-    dplyr::filter(!in_reference | n_only_r > 0 | n_only_stata > 0 |
-                    n_missingness_mismatch > 0 | n_value_mismatch > 0 | n_not_whole > 0)
+    dplyr::filter(
+      !in_reference |
+        n_only_r > 0 |
+        n_only_stata > 0 |
+        n_missingness_mismatch > 0 |
+        n_value_mismatch > 0 |
+        n_not_whole > 0
+    )
   metadata_failures <- dplyr::filter(metadata_report, !ok)
   # intended metadata changes (e.g. corrected labels) don't fail the gate
   if (!is.null(metadata_exceptions) && nrow(metadata_failures) > 0) {
-    metadata_failures <- dplyr::anti_join(metadata_failures, metadata_exceptions, by = c("sample", "variable", "check"))
+    metadata_failures <- dplyr::anti_join(
+      metadata_failures,
+      metadata_exceptions,
+      by = c("sample", "variable", "check")
+    )
   }
 
   if (nrow(value_failures) > 0 || nrow(metadata_failures) > 0) {
@@ -269,9 +361,12 @@ parity_gate <- function(value_report, metadata_report, metadata_exceptions = NUL
     year_span <- function(year) paste(min(year), max(year), sep = "-")
     print_rows <- function(d) paste(utils::capture.output(print(as.data.frame(d))), collapse = "\n")
     value_summary <- if (nrow(value_failures) > 0) {
-      dplyr::summarise(value_failures, years = year_span(year),
-                       mismatches = sum(n_missingness_mismatch + n_value_mismatch + n_not_whole, na.rm = TRUE),
-                       .by = c(sample, variable))
+      dplyr::summarise(
+        value_failures,
+        years = year_span(year),
+        mismatches = sum(n_missingness_mismatch + n_value_mismatch + n_not_whole, na.rm = TRUE),
+        .by = c(sample, variable)
+      )
     }
     metadata_summary <- if (nrow(metadata_failures) > 0) {
       dplyr::summarise(metadata_failures, years = year_span(year), .by = c(sample, check, variable))
@@ -283,6 +378,11 @@ parity_gate <- function(value_report, metadata_report, metadata_exceptions = NUL
       call. = FALSE
     )
   }
-  dplyr::summarise(value_report, years = dplyr::n_distinct(year), rows_compared = sum(n_compared),
-                   excepted_mismatches = sum(n_excepted_mismatch), .by = c(sample, variable))
+  dplyr::summarise(
+    value_report,
+    years = dplyr::n_distinct(year),
+    rows_compared = sum(n_compared),
+    excepted_mismatches = sum(n_excepted_mismatch),
+    .by = c(sample, variable)
+  )
 }

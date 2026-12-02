@@ -1,0 +1,10 @@
+# Air formatter settings (https://posit-dev.github.io/air/): run `air format .`
+# from r_pilot/, or format on save in Positron / VS Code.
+[format]
+line-width = 100
+# hand-aligned lookup tables keep their columns
+skip = ["tribble"]
+# The raw-file readers are left as they are: Air's reformatting changes the
+# functions' code as targets sees it, which would re-parse every raw file
+# (hours). Format them together with the next real change to them.
+exclude = ["renv/", "scratch/", "cache/", "R/read/census_basic.R", "R/read/census_march.R"]

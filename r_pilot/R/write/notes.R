@@ -12,8 +12,13 @@
 # restamps the files instead of rewriting them.
 
 # how each data source is named in the notes
-source_labels <- c(unicon_basic = "Unicon Basic", census_basic = "CPS Basic", unicon_may = "Unicon May",
-                   unicon_march = "Unicon March", census_march = "CPS March")
+source_labels <- c(
+  unicon_basic = "Unicon Basic",
+  census_basic = "CPS Basic",
+  unicon_may = "Unicon May",
+  unicon_march = "Unicon March",
+  census_march = "CPS March"
+)
 
 # variables every recode may read for dating or bookkeeping, never listed
 notes_skip_inputs <- c("year", "month")
@@ -24,7 +29,10 @@ notes_skip_inputs <- c("year", "month")
 #' telework supplement's columns join the Basic and ORG months it covers.
 raw_column_months <- function(raw_files, telework_files = character(0)) {
   files <- c(raw_files, telework_files)
-  parts <- regmatches(basename(files), regexec("^(org_|may_|march_)?([0-9]{4})_([0-9]{2})\\.parquet$", basename(files)))
+  parts <- regmatches(
+    basename(files),
+    regexec("^(org_|may_|march_)?([0-9]{4})_([0-9]{2})\\.parquet$", basename(files))
+  )
   keep <- lengths(parts) == 4
   files <- files[keep]
   parts <- parts[keep]
@@ -36,8 +44,12 @@ raw_column_months <- function(raw_files, telework_files = character(0)) {
   purrr::pmap(list(files, kind, year, month), function(f, k, y, m) {
     columns <- arrow::ParquetFileReader$create(f)$GetSchema()$names
     # the samples and source a cached month feeds
-    feeds <- switch(k,
-      march = tibble::tibble(sample = "march", source = if (y < 1998) "unicon_march" else "census_march"),
+    feeds <- switch(
+      k,
+      march = tibble::tibble(
+        sample = "march",
+        source = if (y < 1998) "unicon_march" else "census_march"
+      ),
       may = tibble::tibble(sample = "may", source = "unicon_may"),
       org = tibble::tibble(sample = "org", source = "unicon_basic"),
       telework = tibble::tibble(sample = c("basic", "org"), source = "census_basic"),
@@ -85,7 +97,14 @@ note_span <- function(months, flags, latest_year) {
 #' `column_months` comes from raw_column_months(); `month_summaries` gives
 #' the months each variable has data; `availability` the docs availability
 #' text per sample and variable (overrides applied, blanks dropped).
-build_variable_notes <- function(registry, functions, column_months, month_summaries, availability, caveats_file) {
+build_variable_notes <- function(
+  registry,
+  functions,
+  column_months,
+  month_summaries,
+  availability,
+  caveats_file
+) {
   latest_year <- max(month_summaries$year)
   caveats <- readr::read_csv(caveats_file, col_types = "ccc", na = "")
   samples <- names(functions)
@@ -103,39 +122,73 @@ build_variable_notes <- function(registry, functions, column_months, month_summa
 
     sources <- unique(s_columns$source)
     sources <- names(source_labels)[names(source_labels) %in% sources]
-    per_source <- purrr::map(purrr::set_names(sources), ~ variable_inputs(registry, functions[[s]], .x))
+    per_source <- purrr::map(
+      purrr::set_names(sources),
+      ~ variable_inputs(registry, functions[[s]], .x)
+    )
 
     purrr::map(exported, function(v) {
       have <- available[[v]] %||% numeric(0)
-      if (length(have) == 0) return(NULL)
+      if (length(have) == 0) {
+        return(NULL)
+      }
       # source notes, one per group of columns with the same months
       source_notes <- purrr::map(sources, function(src) {
         src_cols <- dplyr::filter(s_columns, source == src)
         src_ym <- unique(ym(src_cols$year, src_cols$month))
         used <- intersect(have, src_ym)
-        if (length(used) == 0) return(NULL)
+        if (length(used) == 0) {
+          return(NULL)
+        }
         inputs <- per_source[[src]][[v]]
         raw <- inputs$raw[inputs$raw %in% src_cols$column]
         notes <- character(0)
         if (length(raw) > 0) {
           spans <- purrr::map_chr(raw, function(col) {
-            col_ym <- intersect(used, ym(src_cols$year[src_cols$column == col], src_cols$month[src_cols$column == col]))
-            if (length(col_ym) == 0) NA_character_ else note_span(sample_months, ym_all %in% col_ym, latest_year)
+            col_ym <- intersect(
+              used,
+              ym(src_cols$year[src_cols$column == col], src_cols$month[src_cols$column == col])
+            )
+            if (length(col_ym) == 0) {
+              NA_character_
+            } else {
+              note_span(sample_months, ym_all %in% col_ym, latest_year)
+            }
           })
           shown <- sub("^(u|m)_", "", raw)
           by_span <- split(shown[!is.na(spans)], spans[!is.na(spans)])
           # earliest span first
           by_span <- by_span[order(purrr::map_dbl(names(by_span), ~ as.numeric(substr(.x, 1, 4))))]
-          notes <- paste0(names(by_span), " ", source_labels[[src]], ": ", purrr::map_chr(by_span, paste, collapse = ", "))
+          notes <- paste0(
+            names(by_span),
+            " ",
+            source_labels[[src]],
+            ": ",
+            purrr::map_chr(by_span, paste, collapse = ", ")
+          )
         }
         if (length(inputs$derived) > 0) {
           span <- note_span(sample_months, ym_all %in% used, latest_year)
-          notes <- c(notes, paste0(span, " ", source_labels[[src]], ": derived from ", paste(inputs$derived, collapse = ", ")))
+          notes <- c(
+            notes,
+            paste0(
+              span,
+              " ",
+              source_labels[[src]],
+              ": derived from ",
+              paste(inputs$derived, collapse = ", ")
+            )
+          )
         }
         notes
       }) |>
         unlist()
-      tibble::tibble(sample = s, variable = v, text = source_notes %||% character(0), kind = "source")
+      tibble::tibble(
+        sample = s,
+        variable = v,
+        text = source_notes %||% character(0),
+        kind = "source"
+      )
     }) |>
       dplyr::bind_rows()
   }) |>
@@ -144,11 +197,21 @@ build_variable_notes <- function(registry, functions, column_months, month_summa
   # availability notes where a variable doesn't cover its whole sample
   availability_notes <- availability |>
     dplyr::filter(sample %in% samples, text != "", text != "All years") |>
-    dplyr::transmute(sample, variable, text = paste("Available", gsub(" - ", "-", text)), kind = "availability")
+    dplyr::transmute(
+      sample,
+      variable,
+      text = paste("Available", gsub(" - ", "-", text)),
+      kind = "availability"
+    )
 
   # caveats: a blank sample means every sample; one that starts with years
   # outside a sample's years (May ended in 1981) is left out of that sample
-  sample_years <- dplyr::summarise(month_summaries, first = min(year), last = max(year), .by = sample)
+  sample_years <- dplyr::summarise(
+    month_summaries,
+    first = min(year),
+    last = max(year),
+    .by = sample
+  )
   caveat_notes <- caveats |>
     dplyr::mutate(sample = dplyr::coalesce(samples, paste(samples_all, collapse = ";"))) |>
     dplyr::select(-samples) |>
@@ -163,8 +226,13 @@ build_variable_notes <- function(registry, functions, column_months, month_summa
   # caveats, then availability, then sources, numbered per variable; only
   # variables the sample exports
   dplyr::bind_rows(caveat_notes, availability_notes, generated) |>
-    dplyr::semi_join(dplyr::bind_rows(purrr::map(samples, ~ tibble::tibble(sample = .x, variable = export_columns(registry, .x)))),
-                     by = c("sample", "variable")) |>
+    dplyr::semi_join(
+      dplyr::bind_rows(purrr::map(
+        samples,
+        ~ tibble::tibble(sample = .x, variable = export_columns(registry, .x))
+      )),
+      by = c("sample", "variable")
+    ) |>
     dplyr::mutate(kind = factor(kind, c("caveat", "availability", "source"))) |>
     dplyr::arrange(sample, variable, kind) |>
     dplyr::mutate(note = dplyr::row_number(), .by = c(sample, variable)) |>
@@ -177,10 +245,17 @@ build_variable_notes <- function(registry, functions, column_months, month_summa
 #' (docs_availability_overrides.csv; its blanks only hide a variable on the
 #' docs site, so they don't apply here).
 notes_availability <- function(month_summaries, overrides_file) {
-  overrides <- readr::read_csv(overrides_file, col_types = readr::cols(.default = "c"), na = character()) |>
+  overrides <- readr::read_csv(
+    overrides_file,
+    col_types = readr::cols(.default = "c"),
+    na = character()
+  ) |>
     dplyr::filter(text != "")
   availability_summary(month_summaries) |>
-    dplyr::rows_upsert(dplyr::select(overrides, sample, variable, text), by = c("sample", "variable"))
+    dplyr::rows_upsert(
+      dplyr::select(overrides, sample, variable, text),
+      by = c("sample", "variable")
+    )
 }
 
 #' The years a caveat starts with ("1994-present: ...", "1976-1981 range
@@ -190,7 +265,11 @@ caveat_years <- function(text, latest_year) {
   m <- regmatches(text, regexec("^([0-9]{4})(m[0-9]{1,2})?(-([0-9]{4}|present))?", text))
   from <- as.integer(purrr::map_chr(m, ~ if (length(.x)) .x[2] else NA_character_))
   to_text <- purrr::map_chr(m, ~ if (length(.x) && .x[5] != "") .x[5] else NA_character_)
-  to <- dplyr::case_when(to_text == "present" ~ latest_year, !is.na(to_text) ~ suppressWarnings(as.integer(to_text)), TRUE ~ from)
+  to <- dplyr::case_when(
+    to_text == "present" ~ latest_year,
+    !is.na(to_text) ~ suppressWarnings(as.integer(to_text)),
+    TRUE ~ from
+  )
   data.frame(from = from, to = to)
 }
 

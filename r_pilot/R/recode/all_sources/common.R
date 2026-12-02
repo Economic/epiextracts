@@ -14,16 +14,16 @@ recode_survey_month <- function(file_month) as.numeric(file_month)
 # --- age (generate_age.do) --------------------------------------------------
 
 recode_age <- function(raw_age) {
-  age <- dplyr::if_else(raw_age < 0, NA_real_, raw_age)  # missing if age < 0
-  dplyr::if_else(age >= 80, 80, age)                     # top-code at 80 ("80+")
+  age <- dplyr::if_else(raw_age < 0, NA_real_, raw_age) # missing if age < 0
+  dplyr::if_else(age >= 80, 80, age) # top-code at 80 ("80+")
 }
 
 # --- emp (generate_emp.do) --------------------------------------------------
 recode_emp <- function(lfstat) {
   dplyr::case_when(
     !is.na(lfstat) & lfstat == 1 ~ 1,
-    !is.na(lfstat)               ~ 0,
-    TRUE                         ~ NA_real_
+    !is.na(lfstat) ~ 0,
+    TRUE ~ NA_real_
   )
 }
 

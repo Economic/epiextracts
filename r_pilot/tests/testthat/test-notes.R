@@ -19,18 +19,57 @@ test_that("source notes follow the raw columns through intermediates, with their
   months <- tibble::tibble(year = rep(2011:2013, each = 12), month = rep(1:12, 3))
   ym_m <- months$year * 12 + months$month
   # age reads raw_age, which reads peage until 2012m4 and prtage after
-  cm <- tibble::tibble(sample = "basic", source = "census_basic", year = months$year, month = months$month,
-                       column = ifelse(ym_m <= 2012 * 12 + 4, "peage", "prtage"))
-  ms <- dplyr::mutate(months, sample = "basic", variable = "age", available = TRUE, n = 10L, n_missing = 0L)
-  ms <- dplyr::bind_rows(ms, dplyr::mutate(months, sample = "basic", variable = "emp", available = TRUE, n = 10L, n_missing = 0L))
-  availability <- tibble::tibble(sample = "basic", variable = c("age", "emp"), text = c("All years", "2012 - present"))
+  cm <- tibble::tibble(
+    sample = "basic",
+    source = "census_basic",
+    year = months$year,
+    month = months$month,
+    column = ifelse(ym_m <= 2012 * 12 + 4, "peage", "prtage")
+  )
+  ms <- dplyr::mutate(
+    months,
+    sample = "basic",
+    variable = "age",
+    available = TRUE,
+    n = 10L,
+    n_missing = 0L
+  )
+  ms <- dplyr::bind_rows(
+    ms,
+    dplyr::mutate(
+      months,
+      sample = "basic",
+      variable = "emp",
+      available = TRUE,
+      n = 10L,
+      n_missing = 0L
+    )
+  )
+  availability <- tibble::tibble(
+    sample = "basic",
+    variable = c("age", "emp"),
+    text = c("All years", "2012 - present")
+  )
   caveats <- withr::local_tempfile(fileext = ".csv")
-  writeLines(c("samples,variable,text", ",age,top-coded at 80", "march,age,a March caveat"), caveats)
+  writeLines(
+    c("samples,variable,text", ",age,top-coded at 80", "march,age,a March caveat"),
+    caveats
+  )
   basic_functions <- recode_function_set(registry, c("census_basic", "unicon_basic"))
-  notes <- build_variable_notes(registry, list(basic = basic_functions()), cm, ms, availability, caveats)
+  notes <- build_variable_notes(
+    registry,
+    list(basic = basic_functions()),
+    cm,
+    ms,
+    availability,
+    caveats
+  )
   age <- notes[notes$variable == "age", ]
   # caveats first, then sources; the March caveat stays out of Basic
-  expect_equal(age$text, c("top-coded at 80", "2011-2012m4 CPS Basic: peage", "2012m5-present CPS Basic: prtage"))
+  expect_equal(
+    age$text,
+    c("top-coded at 80", "2011-2012m4 CPS Basic: peage", "2012m5-present CPS Basic: prtage")
+  )
   expect_equal(age$note, 1:3)
   # a variable built from another, with an availability note
   emp <- notes[notes$variable == "emp", ]
@@ -38,6 +77,11 @@ test_that("source notes follow the raw columns through intermediates, with their
 })
 
 test_that("caveats about years outside a sample are left out of it", {
-  expect_equal(caveat_years(c("1994-present: For first job", "1976-1981 range 14-80", "2011 March: x", "Top-coded"), 2026),
-               data.frame(from = c(1994L, 1976L, 2011L, NA), to = c(2026L, 1981L, 2011L, NA)))
+  expect_equal(
+    caveat_years(
+      c("1994-present: For first job", "1976-1981 range 14-80", "2011 March: x", "Top-coded"),
+      2026
+    ),
+    data.frame(from = c(1994L, 1976L, 2011L, NA), to = c(2026L, 1981L, 2011L, NA))
+  )
 })

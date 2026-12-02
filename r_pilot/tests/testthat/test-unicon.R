@@ -6,11 +6,15 @@ test_that("each year runs one source's functions", {
 })
 
 test_that("cached file names give the year, month and Stata's file flags", {
-  dir <- tempfile(); dir.create(dir)
+  dir <- tempfile()
+  dir.create(dir)
   arrow::write_parquet(tibble::tibble(u_age = 30), file.path(dir, "1980_02.parquet"))
   arrow::write_parquet(tibble::tibble(u_age = 40), file.path(dir, "org_1980_02.parquet"))
   arrow::write_parquet(tibble::tibble(u_age = 50), file.path(dir, "1985_02.parquet"))
-  d <- read_raw_year(file.path(dir, c("1980_02.parquet", "org_1980_02.parquet", "1985_02.parquet")), "u_age")
+  d <- read_raw_year(
+    file.path(dir, c("1980_02.parquet", "org_1980_02.parquet", "1985_02.parquet")),
+    "u_age"
+  )
   expect_equal(d$file_year, c(1980, 1980, 1985))
   # earnings data: separate ORG files, and basic files from 1982
   expect_equal(d$earnerinfo, c(0, 1, 1))
@@ -29,16 +33,48 @@ test_that("Unicon-era rules", {
   expect_equal(recode_wbho_unicon(c(3, 5), c(1988, 1990), hispanic = c(0, 0)), c(4, 4))
   expect_equal(recode_wbho_unicon(5, 1988, hispanic = 0), NA_real_)
   # geography is missing before 1978; state 3 in 1985m4 isn't a state
-  geocodes <- tibble::tibble(statefips = c(9, 23), statecensus = c(16, 11), division = 1, region = 1)
-  expect_equal(recode_statefips_unicon(c(16, 16, 3, 11), c(1977, 1978, 1985, 1985), c(1, 1, 4, 4), geocodes), c(NA, 9, NA, 23))
+  geocodes <- tibble::tibble(
+    statefips = c(9, 23),
+    statecensus = c(16, 11),
+    division = 1,
+    region = 1
+  )
+  expect_equal(
+    recode_statefips_unicon(c(16, 16, 3, 11), c(1977, 1978, 1985, 1985), c(1, 1, 4, 4), geocodes),
+    c(NA, 9, NA, 23)
+  )
   # union items only in the years they were asked
-  expect_equal(recode_union_unicon(unmem = c(1, 1), uncov = c(NA, NA), year = c(1983, 1984), earnerinfo = 1, basicfile = 1), c(NA, 1))
+  expect_equal(
+    recode_union_unicon(
+      unmem = c(1, 1),
+      uncov = c(NA, NA),
+      year = c(1983, 1984),
+      earnerinfo = 1,
+      basicfile = 1
+    ),
+    c(NA, 1)
+  )
   # wage for nonhourly workers: weekly pay over hours at that job; Stata's x/0 is missing
-  expect_equal(recode_wage_noadj_unicon(paidhre = c(0, 0, 1), earnhour = c(NA, NA, 8), weekpay_noadj = c(400, 400, NA),
-                                        hoursuorg = c(40, 0, NA)), c(10, NA, 8))
+  expect_equal(
+    recode_wage_noadj_unicon(
+      paidhre = c(0, 0, 1),
+      earnhour = c(NA, NA, 8),
+      weekpay_noadj = c(400, 400, NA),
+      hoursuorg = c(40, 0, NA)
+    ),
+    c(10, NA, 8)
+  )
   # allocation from 1989: flag 1-8, or the edited and reported values differ
-  expect_equal(recode_a_weekpay_unicon(c(500, 500, 500), u_aernwk = c(0, 0, 3), u_ernwk = c(500, 500, 500),
-                                       u_ernwkx = c(500, 499, 500), year = c(1990, 1990, 1990)), c(0, 1, 1))
+  expect_equal(
+    recode_a_weekpay_unicon(
+      c(500, 500, 500),
+      u_aernwk = c(0, 0, 3),
+      u_ernwk = c(500, 500, 500),
+      u_ernwkx = c(500, 499, 500),
+      year = c(1990, 1990, 1990)
+    ),
+    c(0, 1, 1)
+  )
 })
 
 test_that("1978-1993 files order the state columns as Stata wrote them", {
@@ -58,11 +94,20 @@ test_that("May rules", {
   expect_equal(recode_paidhre_may(c(0, NA), c(NA, 1), c(1978, 1979)), c(1, 1))
   # 1980 May earnings are missing; earlier nonhourly wages use the May hours question
   expect_equal(recode_weekpay_noadj_may(c(NA, NA), c(500, 500), c(1980, 1981)), c(NA, 500))
-  expect_equal(recode_wage_noadj_may(paidhre = c(0, 0, 1), earnhour = c(NA, NA, 5), weekpay_noadj = c(400, 400, NA),
-                                     hoursumay = c(40, NA, NA), hoursuorg = c(NA, 20, NA), year = c(1977, 1981, 1980)),
-               c(10, 20, NA))
+  expect_equal(
+    recode_wage_noadj_may(
+      paidhre = c(0, 0, 1),
+      earnhour = c(NA, NA, 5),
+      weekpay_noadj = c(400, 400, NA),
+      hoursumay = c(40, NA, NA),
+      hoursuorg = c(NA, 20, NA),
+      year = c(1977, 1981, 1980)
+    ),
+    c(10, 20, NA)
+  )
   # May files are supplement files: earnings data, not basic monthly
-  dir <- tempfile(); dir.create(dir)
+  dir <- tempfile()
+  dir.create(dir)
   arrow::write_parquet(tibble::tibble(u_age = 30), file.path(dir, "may_1975_05.parquet"))
   d <- read_raw_year(file.path(dir, "may_1975_05.parquet"), "u_age")
   expect_equal(c(d$file_year, d$file_month, d$earnerinfo, d$basicfile), c(1975, 5, 1, 0))
@@ -75,9 +120,15 @@ test_that("May rules", {
 test_that("March rules for the shared variables", {
   geocodes <- build_state_geocodes(file.path(repo_dir, "suppdata/state_geocodes.csv"))
   # 1962 has no geography; 1963-1967 Unicon codes to FIPS; 1968-1976 small states grouped; 1977+ Census codes
-  expect_equal(recode_statefips_unicon_march(c(1, 89), c(1962, 1962), geocodes), c(NA_real_, NA_real_))
+  expect_equal(
+    recode_statefips_unicon_march(c(1, 89), c(1962, 1962), geocodes),
+    c(NA_real_, NA_real_)
+  )
   expect_equal(recode_statefips_unicon_march(c(1, 89), c(1965, 1965), geocodes), c(23, 6))
-  expect_equal(recode_statefips_unicon_march(c(19, 99, 12), rep(1970, 3), geocodes), c(101, 111, 12))
+  expect_equal(
+    recode_statefips_unicon_march(c(19, 99, 12), rep(1970, 3), geocodes),
+    c(101, 111, 12)
+  )
   expect_equal(recode_statefips_unicon_march(c(19, 99), c(1975, 1975), geocodes), c(112, 119))
   expect_equal(recode_statefips_unicon_march(c(11, 93), c(1990, 1990), geocodes), c(23, 6))
   expect_equal(recode_statecensus(c(101, 23), geocodes), c(101, 11))
@@ -98,16 +149,38 @@ test_that("March rules for the shared variables", {
   expect_equal(march_hours_vary(c(-4, 40, NA, -1)), c(1, 0, 0, NA))
   # hoursuorg: everyone's hours to 1994, from 1995 the earnings sample row by row
   expect_equal(recode_hoursuorg_unicon_march(c(40, 40), c(0, NA), c(1994, 1994)), c(40, 40))
-  expect_equal(recode_hoursuorg_unicon_march(c(40, 35, 30), c(1, 0, NA), rep(1995, 3)), c(40, NA, NA))
+  expect_equal(
+    recode_hoursuorg_unicon_march(c(40, 35, 30), c(1, 0, NA), rep(1995, 3)),
+    c(40, NA, NA)
+  )
   expect_equal(recode_hoursuorg_unicon_march(40, 1, 1978), NA_real_)
   expect_equal(recode_hoursuorg_census_march(c(40, -4, 35, 30), c(1, 1, 0, NA)), c(40, NA, NA, NA))
   # educ: 1962 grdcom 6 = completed, 7 = not; 1968-1987 grdhi 1-12 first
-  expect_equal(recode_educ_unicon_march(u__grdhi = c(12, 12, 18), u_grdhi = NA, u_grdcom = c(6, 7, 0),
-                                        u_grdatn = NA, year = rep(1962, 3)), c(2, 1, 5))
-  expect_equal(recode_educ_unicon_march(u__grdhi = c(16, 0), u_grdhi = c(5, 1), u_grdcom = c(1, 1),
-                                        u_grdatn = NA, year = c(1970, 1970)), c(4, 1))
+  expect_equal(
+    recode_educ_unicon_march(
+      u__grdhi = c(12, 12, 18),
+      u_grdhi = NA,
+      u_grdcom = c(6, 7, 0),
+      u_grdatn = NA,
+      year = rep(1962, 3)
+    ),
+    c(2, 1, 5)
+  )
+  expect_equal(
+    recode_educ_unicon_march(
+      u__grdhi = c(16, 0),
+      u_grdhi = c(5, 1),
+      u_grdcom = c(1, 1),
+      u_grdatn = NA,
+      year = c(1970, 1970)
+    ),
+    c(4, 1)
+  )
   # family income from 2019: ftot_r brackets grouped
-  expect_equal(recode_i_faminc_census_march(NA, NA, NA, c(1, 3, 8, 20, 41), rep(2019, 5)), c(1, 2, 6, 11, 14))
+  expect_equal(
+    recode_i_faminc_census_march(NA, NA, NA, c(1, 3, 8, 20, 41), rep(2019, 5)),
+    c(1, 2, 6, 11, 14)
+  )
   # reason absent: 1963-1967 codes onto the 1994 codes
   expect_equal(recode_whyabsent_unicon_march(c(1, 5), NA, c(1965, 1965)), c(5, 14))
 })
@@ -121,7 +194,10 @@ test_that("March industry and occupation rules", {
   expect_equal(recode_mind16_march(c(0, 15, 16), rep(1962, 3)), c(1, 4, 4))
   expect_equal(recode_mind16_march(c(1, 16, 17), rep(1964, 3)), c(1, 3, 4))
   expect_equal(recode_mind16_march(c(196, 868), c(1969, 1969)), c(2, 12))
-  expect_equal(recode_mind16_march(c(17, 838), c(1975, 1975)), recode_mind16(c(17, 838), c(1975, 1975)))
+  expect_equal(
+    recode_mind16_march(c(17, 838), c(1975, 1975)),
+    recode_mind16(c(17, 838), c(1975, 1975))
+  )
   # occupation: a_occ through 2002, then peioocc
   expect_equal(recode_occcode_census_march(c(0, 5), c(9, 9), c(2001, 2001)), c(NA, 5))
   expect_equal(recode_occcode_census_march(5, 4700, 2003), 4700)
@@ -133,7 +209,10 @@ test_that("March industry and occupation rules", {
 
 test_that("March income and annual work rules", {
   # income universe: ages 14+ before 1980, 15+ after; missing age keeps the amount
-  expect_equal(march_income_universe(c(100, 100, 100), c(14, 14, NA), c(1979, 1980, 1980)), c(100, NA, 100))
+  expect_equal(
+    march_income_universe(c(100, 100, 100), c(14, 14, NA), c(1979, 1980, 1980)),
+    c(100, NA, 100)
+  )
   # weeks worked: 1963-1975 file intervals (codes down one, 9 armed forces), then grouped weeks
   expect_equal(recode_i_weeksly_unicon_march(c(1, 2, 7, 9), rep(1970, 4)), c(NA, 1, 6, 7))
   expect_equal(recode_i_weeksly_unicon_march(c(0, 13, 48, 52), rep(1990, 4)), c(NA, 1, 5, 6))
@@ -158,7 +237,10 @@ test_that("March income and annual work rules", {
 
 test_that("March health insurance, housing and poverty rules", {
   # any coverage: a logical OR, missing items count as not covered
-  expect_equal(recode_hicovly1_unicon_march(c(1, NA, 2), NA, NA, NA, c(NA, NA, 2), c(NA, NA, 1), rep(1990, 3)), c(1, 0, 1))
+  expect_equal(
+    recode_hicovly1_unicon_march(c(1, NA, 2), NA, NA, NA, c(NA, NA, 2), c(NA, NA, 1), rep(1990, 3)),
+    c(1, 0, 1)
+  )
   expect_equal(recode_hicovly1_unicon_march(1, NA, NA, NA, NA, NA, 1985), NA_real_)
   # 2014: traditional questionnaire in hicovly3, redesigned in hicovly4
   expect_equal(recode_hicovly3_census_march(c(1, 1), NA, NA, NA, c(0, 1), c(2014, 2014)), c(1, NA))
@@ -171,14 +253,35 @@ test_that("March health insurance, housing and poverty rules", {
   expect_equal(recode_hiownpaidly_unicon_march(c(1, 2), c(1995, 1995)), c(1, 0))
   expect_equal(recode_hiownpaidly_unicon_march(c(2, 3), c(1996, 1996)), c(1, 0))
   # poverty universe: missing famdesc counts as above the cutoff, missing age doesn't
-  expect_equal(recode_offpovuniverse_unicon_march(c(6, NA, 6), NA, c(10, 10, NA), rep(1970, 3)), c(0, 0, 1))
+  expect_equal(
+    recode_offpovuniverse_unicon_march(c(6, NA, 6), NA, c(10, 10, NA), rep(1970, 3)),
+    c(0, 0, 1)
+  )
   # households with a related subfamily: primary family's income for its and the subfamily's members
   d <- tibble::tibble(x = c(500, 100, 300), famtype = c(1, 3, 5), univ = 1, h = "a", s = 1)
-  expect_equal(recode_offfaminc_census_march(d$x, d$famtype, d$univ, d$h, d$s, rep(2000, 3)), c(500, 500, 300))
-  expect_equal(recode_offpov_march(c(100, 200, NA), c(150, 150, 150), c(1, 1, 1), rep(2000, 3)), c(1, 0, NA))
+  expect_equal(
+    recode_offfaminc_census_march(d$x, d$famtype, d$univ, d$h, d$s, rep(2000, 3)),
+    c(500, 500, 300)
+  )
+  expect_equal(
+    recode_offpov_march(c(100, 200, NA), c(150, 150, 150), c(1, 1, 1), rep(2000, 3)),
+    c(1, 0, NA)
+  )
   # povlev 1972-1975: recomputed as threshold < income in related-subfamily households
-  expect_equal(recode_povlev_unicon_march(c(1, 1), c(1, 0), NA, c(200, 200), c(100, 100), c(1, 1), c("a", "b"), c(1, 2), c(1973, 1973)),
-               c(1, 0))
+  expect_equal(
+    recode_povlev_unicon_march(
+      c(1, 1),
+      c(1, 0),
+      NA,
+      c(200, 200),
+      c(100, 100),
+      c(1, 1),
+      c("a", "b"),
+      c(1, 2),
+      c(1973, 1973)
+    ),
+    c(1, 0)
+  )
   # SPM family type 2010-2013 onto the 2014 codes
   expect_equal(recode_spmfamtype_census_march(1:5, NA, rep(2012, 5)), c(1, 4, 3, NA, 5))
   expect_equal(recode_spmwgt_census_march(NA, 12345, 2020), 123.45)

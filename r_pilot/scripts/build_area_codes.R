@@ -20,24 +20,36 @@ county_vintages <- c(2000, 2010, 2013, 2020, 2023)
 # the first column whose name matches (names differ between vintages)
 column_fun <- function(d, pattern) {
   name <- grep(pattern, names(d), value = TRUE)[1]
-  if (is.na(name)) stop("no column matching ", pattern, " in: ", paste(names(d), collapse = " "))
+  if (is.na(name)) {
+    stop("no column matching ", pattern, " in: ", paste(names(d), collapse = " "))
+  }
   d[[name]]
 }
 
 # one vintage of a tigris layer, without the shapes
-layer_fun <- function(layer, year, ...) sf::st_drop_geometry(layer(year = year, progress_bar = FALSE, ...))
+layer_fun <- function(layer, year, ...) {
+  sf::st_drop_geometry(layer(year = year, progress_bar = FALSE, ...))
+}
 
 # metro and New England areas: code, name, vintage
 areas <- dplyr::bind_rows(
   purrr::map(cbsa_vintages, function(y) {
     d <- layer_fun(tigris::core_based_statistical_areas, y, cb = TRUE)
-    tibble::tibble(code = as.numeric(column_fun(d, "^(CBSAFP|CBSA$|GEOID)")), name = column_fun(d, "^NAME"),
-                   source = "CBSA", vintage = y)
+    tibble::tibble(
+      code = as.numeric(column_fun(d, "^(CBSAFP|CBSA$|GEOID)")),
+      name = column_fun(d, "^NAME"),
+      source = "CBSA",
+      vintage = y
+    )
   }),
   purrr::map(necta_vintages, function(y) {
     d <- layer_fun(tigris::new_england, y, type = "necta")
-    tibble::tibble(code = as.numeric(column_fun(d, "^(NECTAFP|NECTA$|GEOID)")), name = column_fun(d, "^NAME"),
-                   source = "NECTA", vintage = y)
+    tibble::tibble(
+      code = as.numeric(column_fun(d, "^(NECTAFP|NECTA$|GEOID)")),
+      name = column_fun(d, "^NAME"),
+      source = "NECTA",
+      vintage = y
+    )
   })
 ) |>
   dplyr::mutate(variable = "cbsafips", statefips = NA_real_)
@@ -45,9 +57,13 @@ areas <- dplyr::bind_rows(
 # counties: state + county code pairs
 counties <- purrr::map(county_vintages, function(y) {
   d <- layer_fun(tigris::counties, y, cb = TRUE)
-  tibble::tibble(statefips = as.numeric(column_fun(d, "^(STATEFP|STATE$)")),
-                 code = as.numeric(column_fun(d, "^(COUNTYFP|COUNTY$)")), name = column_fun(d, "^NAME"),
-                 source = "county", vintage = y)
+  tibble::tibble(
+    statefips = as.numeric(column_fun(d, "^(STATEFP|STATE$)")),
+    code = as.numeric(column_fun(d, "^(COUNTYFP|COUNTY$)")),
+    name = column_fun(d, "^NAME"),
+    source = "county",
+    vintage = y
+  )
 }) |>
   dplyr::bind_rows() |>
   dplyr::mutate(variable = "countyfips")
@@ -55,7 +71,10 @@ counties <- purrr::map(county_vintages, function(y) {
 # one row per code, with the latest name and every vintage listing it
 dplyr::bind_rows(areas, counties) |>
   dplyr::arrange(variable, statefips, code, dplyr::desc(vintage)) |>
-  dplyr::summarise(name = dplyr::first(name), source = dplyr::first(source),
-                   vintages = paste(sort(unique(vintage)), collapse = " "),
-                   .by = c(variable, statefips, code)) |>
+  dplyr::summarise(
+    name = dplyr::first(name),
+    source = dplyr::first(source),
+    vintages = paste(sort(unique(vintage)), collapse = " "),
+    .by = c(variable, statefips, code)
+  ) |>
   readr::write_csv("r_pilot/checks/area_codes.csv", na = "")

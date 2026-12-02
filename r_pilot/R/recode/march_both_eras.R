@@ -11,7 +11,9 @@
 # none), for every row: Stata's bysort g: egen max(cond(where, x, .))
 group_max_where <- function(x, where, group) {
   value <- dplyr::if_else(where %in% TRUE, x, NA_real_)
-  out <- stats::ave(value, group, FUN = function(v) if (all(is.na(v))) NA_real_ else max(v, na.rm = TRUE))
+  out <- stats::ave(value, group, FUN = function(v) {
+    if (all(is.na(v))) NA_real_ else max(v, na.rm = TRUE)
+  })
   as.numeric(out)
 }
 
@@ -58,7 +60,13 @@ march_allocated <- function(amount, flag) {
 #' universe, refused, don't know) are missing; Stata passed them through as
 #' i_faminc 0 and -1 to -3 (fixed 2026-11-25).
 march_faminc_old <- function(x) {
-  dplyr::case_when(x < 0 ~ NA_real_, x <= 10 ~ x + 1, x >= 11 & x <= 12 ~ 12, x >= 13 & x < 19 ~ as.numeric(x), TRUE ~ NA_real_)
+  dplyr::case_when(
+    x < 0 ~ NA_real_,
+    x <= 10 ~ x + 1,
+    x >= 11 & x <= 12 ~ 12,
+    x >= 13 & x < 19 ~ as.numeric(x),
+    TRUE ~ NA_real_
+  )
 }
 
 # --- industry and occupation (generate_indcode/occcode/mind16/...03.do) --------
@@ -70,7 +78,9 @@ march_faminc_old <- function(x) {
 #' From 1971, Basic's rules (recode_mind16()).
 recode_mind16_march <- function(indcode, year) {
   yr <- unique(year)
-  if (yr >= 1971) return(recode_mind16(indcode, year))
+  if (yr >= 1971) {
+    return(recode_mind16(indcode, year))
+  }
   if (yr == 1962) {
     return(dplyr::case_when(
       indcode >= 0 & indcode <= 2 ~ 1,
@@ -123,7 +133,9 @@ recode_mind16_march <- function(indcode, year) {
     (indcode >= 536 & indcode <= 539) | (indcode >= 567 & indcode <= 579) ~ 6,
     indcode >= 606 & indcode <= 629 ~ 7,
     (indcode >= 636 & indcode <= 658) | (indcode >= 666 & indcode <= 696) ~ 8,
-    (indcode >= 706 & indcode <= 736) | (indcode >= 806 & indcode <= 809) | indcode == 869 |
+    (indcode >= 706 & indcode <= 736) |
+      (indcode >= 806 & indcode <= 809) |
+      indcode == 869 |
       (indcode >= 888 & indcode <= 898) ~ 9,
     indcode == 816 | (indcode >= 826 & indcode <= 839) ~ 10,
     indcode == 659 | (indcode >= 846 & indcode <= 849) ~ 11,
@@ -165,9 +177,11 @@ march_weeks_interval <- function(weeks) {
 # Census and Unicon code coverage items 1 yes, 2 no (0 not in universe).
 # The hicovly* "any coverage" series are Stata logical expressions: 1 when
 # any listed item is 1, otherwise 0 (missing items count as not covered).
-any_yes <- function(...) as.numeric(Reduce(`|`, lapply(list(...), function(x) x %in% 1)))
+any_yes <- function(...) as.numeric(purrr::reduce(purrr::map(list(...), ~ .x %in% 1), `|`))
 # 0/1 only within the given years, else missing
-march_window <- function(x, year, from, to = Inf) dplyr::if_else(year >= from & year <= to, x, NA_real_)
+march_window <- function(x, year, from, to = Inf) {
+  dplyr::if_else(year >= from & year <= to, x, NA_real_)
+}
 
 march_other_coverage <- function(champ, hiihsly) {
   other <- rep(NA_real_, length(champ))
@@ -181,7 +195,9 @@ march_premium <- function(x) dplyr::case_when(x %in% 1:2 ~ 1, x == 3 ~ 0, TRUE ~
 # dhhtype/famkind/disability/parent/redesign.do) ---------------------------------
 
 # detailed household type from 1976: codes 3-4 combined, higher codes down one
-march_hhtype_detail <- function(x) dplyr::case_when(x < 3 ~ as.numeric(x), x %in% 3:4 ~ 3, x > 4 ~ x - 1, TRUE ~ NA_real_)
+march_hhtype_detail <- function(x) {
+  dplyr::case_when(x < 3 ~ as.numeric(x), x %in% 3:4 ~ 3, x > 4 ~ x - 1, TRUE ~ NA_real_)
+}
 
 # --- official poverty (generate_offpovuniverse/offfaminc/offpovcut/offpov/
 # povlev/povrate.do) ----------------------------------------------------------------
@@ -204,6 +220,8 @@ recode_offpov_march <- function(offfaminc, offpovcut, offpovuniverse, year) {
 
 # below (0) or above (1) poverty, from 1968
 recode_povrate_march <- function(povlev, year) {
-  if (unique(year) < 1976) return(march_window(povlev, year, 1968))
+  if (unique(year) < 1976) {
+    return(march_window(povlev, year, 1968))
+  }
   dplyr::case_when(povlev == 0 ~ 0, povlev > 0 ~ 1, TRUE ~ NA_real_)
 }

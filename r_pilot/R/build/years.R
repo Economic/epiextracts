@@ -5,7 +5,9 @@
 #' (as in Stata, so e.g. the hhid numbering only counts the households that
 #' remain). Distinct from recode_age(), which sets age to missing.
 filter_basic_universe <- function(raw) {
-  if (data_source(raw$file_year) == "unicon_basic") return(dplyr::filter(raw, !is.na(u_age)))
+  if (data_source(raw$file_year) == "unicon_basic") {
+    return(dplyr::filter(raw, !is.na(u_age)))
+  }
   dplyr::filter(raw, recode_raw_age(peage, prtage) >= 0)
 }
 
@@ -15,8 +17,10 @@ filter_org_universe <- function(data) {
   dplyr::filter(
     data,
     minsamp %in% c(4, 8),
-    !is.na(orgwgt), orgwgt > 0,
-    !is.na(age), age >= 16
+    !is.na(orgwgt),
+    orgwgt > 0,
+    !is.na(age),
+    age >= 16
   )
 }
 
@@ -24,7 +28,13 @@ filter_org_universe <- function(data) {
 #' needs for the files' source, apply the basic universe, compute every
 #' basic-stage variable, keep registry columns. `source` picks the basic
 #' monthly files or the separate ORG files (1979-1983).
-recode_basic_year <- function(raw_files, registry, recode_functions, context, source = c("basic", "org")) {
+recode_basic_year <- function(
+  raw_files,
+  registry,
+  recode_functions,
+  context,
+  source = c("basic", "org")
+) {
   source <- match.arg(source)
   raw_files <- raw_files[is_org_file(raw_files) == (source == "org")]
   years <- as.integer(sub("^(org_)?([0-9]{4})_.*$", "\\2", basename(raw_files)))
@@ -32,7 +42,12 @@ recode_basic_year <- function(raw_files, registry, recode_functions, context, so
   read_raw_year(raw_files, columns, context$telework_files) |>
     filter_basic_universe() |>
     run_stage(registry, recode_functions, "basic", context, samples = c("basic", "org")) |>
-    dplyr::select(dplyr::all_of(stage_variables(registry, "basic", c("basic", "org"), recode_functions)))
+    dplyr::select(dplyr::all_of(stage_variables(
+      registry,
+      "basic",
+      c("basic", "org"),
+      recode_functions
+    )))
 }
 
 #' One year's May extract: the May file read with the unicon_may functions,
@@ -42,7 +57,14 @@ build_may_year <- function(raw_file, registry, recode_functions, context) {
   columns <- registry_raw_columns(registry, recode_functions, "unicon_may")
   data <- read_raw_year(raw_file, columns) |>
     dplyr::filter(!is.na(u_age)) |>
-    run_stage(registry, recode_functions, "basic", context, source = "unicon_may", samples = "may") |>
+    run_stage(
+      registry,
+      recode_functions,
+      "basic",
+      context,
+      source = "unicon_may",
+      samples = "may"
+    ) |>
     dplyr::select(dplyr::all_of(stage_variables(registry, "basic", "may", recode_functions))) |>
     run_stage(registry, recode_functions, "wages", context, source = "unicon_may", samples = "may")
   dplyr::select(data, dplyr::all_of(export_columns(registry, "may", unique(data$year))))
@@ -73,8 +95,12 @@ build_march_year <- function(raw_file, registry, recode_functions, context) {
 #' and get an empty table, so their extracts don't depend on other years'
 #' raw files.
 recode_trailing_window <- function(spec, raw_files, registry, recode_functions, context) {
-  if (!spec$partial) return(tibble::tibble(year = numeric(0)))
-  window_files <- raw_files[basename(raw_files) %in% sprintf("%d_%02d.parquet", spec$year - 1, spec$window_months)]
+  if (!spec$partial) {
+    return(tibble::tibble(year = numeric(0)))
+  }
+  window_files <- raw_files[
+    basename(raw_files) %in% sprintf("%d_%02d.parquet", spec$year - 1, spec$window_months)
+  ]
   recode_basic_year(window_files, registry, recode_functions, context)
 }
 
@@ -88,15 +114,29 @@ recode_trailing_window <- function(spec, raw_files, registry, recode_functions, 
 #' ORG for 1979-1983 comes from separate Unicon ORG files (raw_files has
 #' them as org_YYYY_MM.parquet), recoded like a basic table; before 1979
 #' there is no ORG, and the universe filter leaves an empty table.
-build_extract_year <- function(basic_year, trailing_window, raw_files, registry, recode_functions, context, sample) {
+build_extract_year <- function(
+  basic_year,
+  trailing_window,
+  raw_files,
+  registry,
+  recode_functions,
+  context,
+  sample
+) {
   yr <- unique(basic_year$year)
   # stack the trailing window only for a partial year: bind_rows() copies
   # every column even when one side is empty
-  window <- if (nrow(trailing_window) > 0) dplyr::bind_rows(trailing_window, basic_year) else basic_year
+  window <- if (nrow(trailing_window) > 0) {
+    dplyr::bind_rows(trailing_window, basic_year)
+  } else {
+    basic_year
+  }
   if (sample == "org" && any(is_org_file(raw_files))) {
     window <- recode_basic_year(raw_files, registry, recode_functions, context, source = "org")
   }
-  if (sample == "org") window <- filter_org_universe(window)
+  if (sample == "org") {
+    window <- filter_org_universe(window)
+  }
   has_window <- nrow(trailing_window) > 0
   rm(basic_year, trailing_window)
   out <- window |>
@@ -105,6 +145,8 @@ build_extract_year <- function(basic_year, trailing_window, raw_files, registry,
     dplyr::select(dplyr::all_of(export_columns(registry, sample, yr)))
   # only a partial year carries other years' rows; a full year's filter would
   # just copy the whole table (enough to push 1982 past the memory cap)
-  if (has_window) out <- dplyr::filter(out, year == yr)
+  if (has_window) {
+    out <- dplyr::filter(out, year == yr)
+  }
   out
 }

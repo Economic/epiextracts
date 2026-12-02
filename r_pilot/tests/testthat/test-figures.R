@@ -1,11 +1,35 @@
 # Figure data (R/docs/figures.R): which sample-years feed each figure
 
 test_that("each sample-year feeds only the figures that use it", {
-  d <- tibble::tibble(year = 1975, age = c(30, 40), female = c(0, 1), emp = 1, pubsec = c(1, 0),
-                      selfemp = 0, selfinc = 0, pubfed = 0, pubst = 0, publoc = 0, educ = 2, veteran = 0,
-                      hispanic = 0, wbho = 1, wbhao = 1, wbo_only = 1, wbho_only = 1, ptecon = NA, lfstat = 1,
-                      wage = 10, wage_noadj = 10, wageotc = 10, paidhre = 1, tc_weekpay = 0,
-                      unmem = 0, union = 0, basicwgt = c(1, 3))
+  d <- tibble::tibble(
+    year = 1975,
+    age = c(30, 40),
+    female = c(0, 1),
+    emp = 1,
+    pubsec = c(1, 0),
+    selfemp = 0,
+    selfinc = 0,
+    pubfed = 0,
+    pubst = 0,
+    publoc = 0,
+    educ = 2,
+    veteran = 0,
+    hispanic = 0,
+    wbho = 1,
+    wbhao = 1,
+    wbo_only = 1,
+    wbho_only = 1,
+    ptecon = NA,
+    lfstat = 1,
+    wage = 10,
+    wage_noadj = 10,
+    wageotc = 10,
+    paidhre = 1,
+    tc_weekpay = 0,
+    unmem = 0,
+    union = 0,
+    basicwgt = c(1, 3)
+  )
   may <- figure_summaries_year(d, "may")
   # May 1975 feeds the May-then-Basic figures, the wage figures and union, not Basic-only ones
   expect_true(all(c("pubsec", "educ", "wage", "union") %in% may$figure))

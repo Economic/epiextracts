@@ -44,6 +44,6 @@ recode_metstat <- function(year, month, gemetsta, gtmetsta) {
   dplyr::case_when(
     src == 1 ~ 1,
     src == 2 ~ 0,
-    TRUE     ~ NA_real_
+    TRUE ~ NA_real_
   )
 }

@@ -10,7 +10,12 @@ library(dplyr)
 args <- commandArgs(trailingOnly = TRUE)
 reference_file <- if (length(args) > 0) args[1] else "/data/cps/org/epi/epi_cpsorg_2024.dta"
 
-registry <- readr::read_csv("variables.csv", col_types = readr::cols(.default = "c"), na = "", trim_ws = FALSE)
+registry <- readr::read_csv(
+  "variables.csv",
+  col_types = readr::cols(.default = "c"),
+  na = "",
+  trim_ws = FALSE
+)
 value_labels_file <- "value_labels.csv"
 value_labels <- if (file.exists(value_labels_file)) {
   readr::read_csv(value_labels_file, col_types = "cdc")
@@ -23,26 +28,39 @@ reference <- haven::read_dta(reference_file, n_max = 0, encoding = "UTF-8")
 
 # variable labels for exported variables that have none
 registry <- registry |>
-  mutate(label = if_else(
-    export == "TRUE" & is.na(label) & variable %in% names(reference),
-    purrr::map_chr(variable, ~ attr(reference[[.x]], "label") %||% NA_character_),
-    label
-  ))
+  mutate(
+    label = if_else(
+      export == "TRUE" & is.na(label) & variable %in% names(reference),
+      purrr::map_chr(variable, ~ attr(reference[[.x]], "label") %||% NA_character_),
+      label
+    )
+  )
 
 # value labels for exported variables not yet in value_labels.csv
 new_value_labels <- registry$variable[registry$export == "TRUE"] |>
   setdiff(value_labels$variable) |>
   intersect(names(reference)) |>
-  purrr::map(~ {
-    labels <- attr(reference[[.x]], "labels")
-    if (is.null(labels)) return(NULL)
-    tibble(variable = .x, value = unname(as.numeric(labels)), label = names(labels))
-  })
+  purrr::map(
+    ~ {
+      labels <- attr(reference[[.x]], "labels")
+      if (is.null(labels)) {
+        return(NULL)
+      }
+      tibble(variable = .x, value = unname(as.numeric(labels)), label = names(labels))
+    }
+  )
 # start from an empty table so "nothing new" still has the columns
-new_value_labels <- bind_rows(tibble(variable = character(), value = numeric(), label = character()),
-                              new_value_labels)
+new_value_labels <- bind_rows(
+  tibble(variable = character(), value = numeric(), label = character()),
+  new_value_labels
+)
 
 readr::write_csv(registry, "variables.csv", na = "")
 readr::write_csv(bind_rows(value_labels, new_value_labels), value_labels_file)
-cat("labelled", sum(!is.na(registry$label)), "variables;",
-    n_distinct(new_value_labels$variable), "new value-label sets\n")
+cat(
+  "labelled",
+  sum(!is.na(registry$label)),
+  "variables;",
+  n_distinct(new_value_labels$variable),
+  "new value-label sets\n"
+)

@@ -19,7 +19,10 @@ read_pipeline_config <- function(config_file) {
   config[c(worker_setting_names, "output_dir", "docs_dir")] <- NULL
 
   # absolute paths stay as they are; relative ones hang off the repo root
-  config$paths <- purrr::map(config$paths, ~ if (startsWith(.x, "/")) .x else file.path(repo_root, .x))
+  config$paths <- purrr::map(
+    config$paths,
+    ~ if (startsWith(.x, "/")) .x else file.path(repo_root, .x)
+  )
   config$reweight_years <- seq(config$reweight_years$first, config$reweight_years$last)
   config$may_years <- seq(config$may_years$first, config$may_years$last)
   config
@@ -27,8 +30,10 @@ read_pipeline_config <- function(config_file) {
 
 # Settings only one sample uses; the others' targets never see them
 sample_settings <- list(
-  basic = list(top = c("first_year", "skip_months", "reweight_years"),
-               paths = c("raw_ascii", "unicon_basic", "unicon_org")),
+  basic = list(
+    top = c("first_year", "skip_months", "reweight_years"),
+    paths = c("raw_ascii", "unicon_basic", "unicon_org")
+  ),
   may = list(top = "may_years", paths = "unicon_may"),
   march = list(top = "march_first_year", paths = c("unicon_march", "census_march"))
 )
@@ -66,7 +71,9 @@ pipeline_years <- function(config, release) seq(config$first_year, release$lates
 #' and epiextractr hardcode the same October 2025 gap.
 year_months <- function(year, config, release) {
   months <- 1:12
-  if (year == release$latest_year) months <- months[months <= release$latest_month]
+  if (year == release$latest_year) {
+    months <- months[months <= release$latest_month]
+  }
   months[!paste0(year, "m", months) %in% config$skip_months]
 }
 
@@ -83,7 +90,9 @@ read_latest_march <- function(release_file) as.integer(yaml::read_yaml(release_f
 
 #' A year with one annual file and no trailing window (May, March), in the shape of
 #' build_year_spec(), for write_extract() and reference_dta_path().
-annual_spec <- function(year, month = 5) list(year = year, months = month, partial = FALSE, window_months = integer(0))
+annual_spec <- function(year, month = 5) {
+  list(year = year, months = month, partial = FALSE, window_months = integer(0))
+}
 
 #' Everything about one year that depends on the release: its months,
 #' whether it's partial, and, for a partial year, the previous year's months
@@ -92,7 +101,11 @@ annual_spec <- function(year, month = 5) list(year = year, months = month, parti
 build_year_spec <- function(year, config, release) {
   months <- year_months(year, config, release)
   partial <- is_partial_year(year, release)
-  window_months <- if (partial) intersect(seq(length(months) + 1, 12), year_months(year - 1, config, release)) else integer(0)
+  window_months <- if (partial) {
+    intersect(seq(length(months) + 1, 12), year_months(year - 1, config, release))
+  } else {
+    integer(0)
+  }
   list(year = year, months = months, partial = partial, window_months = window_months)
 }
 
@@ -107,7 +120,12 @@ data_label <- function(sample, version) {
   paste0("EPI CPS ", sample_name, " Extracts, Version ", version)
 }
 
-worker_setting_names <- c("workers", "worker_memory_gb", "worker_tasks_max", "docs_worker_tasks_max")
+worker_setting_names <- c(
+  "workers",
+  "worker_memory_gb",
+  "worker_tasks_max",
+  "docs_worker_tasks_max"
+)
 
 #' Where tar_make() writes the release files (output_dir in
 #' config/pipeline.yml) or the docs metadata (docs_dir), resolved against

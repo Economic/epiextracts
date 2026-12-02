@@ -22,7 +22,9 @@ recode_hhid <- function(qstnum, year, month, gestfips, hrhhid, huhhnum, hrsample
     parts <- tibble::tibble(year, month, gestfips, hrhhid, huhhnum, hrsample, hrsersuf)[pre98, ]
     # group ids across all months in sorted order; groups of a month are contiguous
     group <- vctrs::vec_rank(parts, ties = "dense", incomplete = "na")
-    month_start <- stats::ave(group, parts$year, parts$month, FUN = function(g) min(g, na.rm = TRUE))
+    month_start <- stats::ave(group, parts$year, parts$month, FUN = function(g) {
+      min(g, na.rm = TRUE)
+    })
     hhid[pre98] <- group - month_start + 1
   }
   hhid

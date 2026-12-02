@@ -15,7 +15,12 @@ add_wage <- function(data, wage_bounds) {
         paidhre == 0 & (!is.na(hoursu1) & hoursu1 > 0) ~ weekpay / hoursu1,
         TRUE ~ NA_real_
       ),
-      wage2_adjusted = dplyr::if_else(wage2_adjusted < 0, NA_real_, wage2_adjusted, missing = wage2_adjusted),
+      wage2_adjusted = dplyr::if_else(
+        wage2_adjusted < 0,
+        NA_real_,
+        wage2_adjusted,
+        missing = wage2_adjusted
+      ),
       wage = dplyr::if_else(paidhre == 1, wage_noadj, wage2_adjusted, missing = wage2_adjusted),
       wage = dplyr::if_else(wage < wage_lower | wage > wage_upper, NA_real_, wage, missing = wage)
     ) |>
@@ -34,7 +39,12 @@ add_wageotc <- function(data, wage_bounds) {
         paidhre == 0 ~ wage,
         TRUE ~ NA_real_
       ),
-      wageotc = dplyr::if_else(wageotc < wage_lower | wageotc > wage_upper, NA_real_, wageotc, missing = wageotc)
+      wageotc = dplyr::if_else(
+        wageotc < wage_lower | wageotc > wage_upper,
+        NA_real_,
+        wageotc,
+        missing = wageotc
+      )
     ) |>
     dplyr::select(-wage_lower, -wage_upper)
 }

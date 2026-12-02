@@ -1,14 +1,25 @@
 # a required list for two samples, written to a temporary file
 required_file_fun <- function() {
   path <- tempfile(fileext = ".csv")
-  readr::write_csv(tibble::tibble(sample = c("basic", "basic", "march"), variable = c("age", "cbsafips", "age"),
-                                  from_year = c(2000L, 2005L, 1962L)), path)
+  readr::write_csv(
+    tibble::tibble(
+      sample = c("basic", "basic", "march"),
+      variable = c("age", "cbsafips", "age"),
+      from_year = c(2000L, 2005L, 1962L)
+    ),
+    path
+  )
   path
 }
 
 # two Basic years and one March year with complete data
 extracts_fun <- function() {
-  basic <- tibble::tibble(year = c(2004, 2004, 2005), month = 1, age = c(30, 40, 50), cbsafips = c(NA, 1, 2))
+  basic <- tibble::tibble(
+    year = c(2004, 2004, 2005),
+    month = 1,
+    age = c(30, 40, 50),
+    cbsafips = c(NA, 1, 2)
+  )
   march <- tibble::tibble(year = 2005, month = 3, age = c(1, 2))
   list(basic = basic, march = march)
 }
@@ -40,13 +51,22 @@ test_that("a required variable absent from the extract stops the build", {
 })
 
 test_that("the required list names only exported variables of its sample", {
-  required <- readr::read_csv(file.path(pilot_dir, "checks", "required_variables.csv"), col_types = "cci")
+  required <- readr::read_csv(
+    file.path(pilot_dir, "checks", "required_variables.csv"),
+    col_types = "cci"
+  )
   expect_false(anyDuplicated(required[c("sample", "variable")]) > 0)
   expect_true(all(required$variable %in% registry$variable[registry$export]))
 })
 
 test_that("duplicated identifiers stop the build, unique ones pass", {
-  x <- tibble::tibble(year = 1979, month = 5, hrhhid = c("a", "a", "b"), pulineno = c(1, 2, 1), age = 30)
+  x <- tibble::tibble(
+    year = 1979,
+    month = 5,
+    hrhhid = c("a", "a", "b"),
+    pulineno = c(1, 2, 1),
+    age = 30
+  )
   keys <- summary_table(summarise_year(x, "may"), "keys")
   expect_equal(keys$n_duplicate, 0L)
   expect_equal(check_unique_keys(keys)$rows, 3)
@@ -59,7 +79,11 @@ test_that("duplicated identifiers stop the build, unique ones pass", {
 test_that("values without a label are listed per variable and year", {
   x <- tibble::tibble(year = 2005, month = 3, wbho = c(1, 2, 5, NA), age = c(10, 80, 40, 3))
   variables <- summary_table(summarise_year(x, "march"), "variables")
-  labels <- tibble::tibble(variable = c("wbho", "wbho", "age"), value = c(1, 2, 80), label = c("w", "b", "80+"))
+  labels <- tibble::tibble(
+    variable = c("wbho", "wbho", "age"),
+    value = c(1, 2, 80),
+    label = c("w", "b", "80+")
+  )
   report <- unlabelled_values_report(variables, labels)
   expect_equal(report$n_unlabelled[report$variable == "wbho"], 1L)
   expect_equal(report$unlabelled[report$variable == "wbho"], "5")
@@ -70,18 +94,32 @@ test_that("values without a label are listed per variable and year", {
 test_that("unlabelled values stop the build unless listed", {
   x <- tibble::tibble(year = 2005, month = 3, wbho = c(1, 2, 5, NA), age = c(10, 80, 40, 3))
   variables <- summary_table(summarise_year(x, "march"), "variables")
-  labels <- tibble::tibble(variable = c("wbho", "wbho", "age"), value = c(1, 2, 80), label = c("w", "b", "80+"))
+  labels <- tibble::tibble(
+    variable = c("wbho", "wbho", "age"),
+    value = c(1, 2, 80),
+    label = c("w", "b", "80+")
+  )
   allowed_fun <- function(rows) {
     path <- withr::local_tempfile(fileext = ".csv", .local_envir = parent.frame())
     writeLines(c("sample,variable,value,reason", rows), path)
     path
   }
   # age isn't coded (any value allowed, every sample); wbho's 5 isn't listed
-  expect_error(check_labelled_values(variables, labels, allowed_fun(",age,,top code only")),
-               "every value has a label.*\n  march wbho 5 \\(2005; 1 year\\)")
+  expect_error(
+    check_labelled_values(variables, labels, allowed_fun(",age,,top code only")),
+    "every value has a label.*\n  march wbho 5 \\(2005; 1 year\\)"
+  )
   # listing wbho's 5 for March lets it pass; listing it for Basic doesn't
-  expect_error(check_labelled_values(variables, labels, allowed_fun(c(",age,,top code only", "basic,wbho,5,x"))))
-  result <- check_labelled_values(variables, labels, allowed_fun(c(",age,,top code only", "march,wbho,5,x")))
+  expect_error(check_labelled_values(
+    variables,
+    labels,
+    allowed_fun(c(",age,,top code only", "basic,wbho,5,x"))
+  ))
+  result <- check_labelled_values(
+    variables,
+    labels,
+    allowed_fun(c(",age,,top code only", "march,wbho,5,x"))
+  )
   expect_equal(result$variables, 1)
 })
 
@@ -93,7 +131,10 @@ test_that("installed packages are checked against renv.lock", {
   lock$Packages$realtalk$RemoteSha <- "0000000000"
   changed <- withr::local_tempfile(fileext = ".lock")
   jsonlite::write_json(lock, changed, auto_unbox = TRUE)
-  expect_error(check_package_versions(changed, c("dplyr", "realtalk")), "dplyr: version .*realtalk: commit")
+  expect_error(
+    check_package_versions(changed, c("dplyr", "realtalk")),
+    "dplyr: version .*realtalk: commit"
+  )
 })
 
 # a check list written to a temporary file
@@ -107,49 +148,89 @@ test_that("values outside their range, or with fractions, stop the build", {
   x <- tibble::tibble(year = 2010, month = 1, age = c(10, 80), wage = c(2, 30))
   months <- summary_table(summarise_year(x, "basic"), "months")
   bounds <- tibble::tibble(year = 2010L, wage_lower = 1, wage_upper = 50)
-  ranges <- check_file_fun(c("sample,variable,from_year,to_year,min,max,whole,reason",
-                             ",age,,,0,80,TRUE,x", ",wage,,,wage_lower,wage_upper,FALSE,x"))
+  ranges <- check_file_fun(c(
+    "sample,variable,from_year,to_year,min,max,whole,reason",
+    ",age,,,0,80,TRUE,x",
+    ",wage,,,wage_lower,wage_upper,FALSE,x"
+  ))
   expect_equal(check_value_ranges(months, ranges, bounds)$variables, 2)
   x$age[2] <- 81
   x$wage[1] <- 0.5
   months <- summary_table(summarise_year(x, "basic"), "months")
-  expect_error(check_value_ranges(months, ranges, bounds), "at least the range's minimum:\n  basic wage.*at most the range's maximum:\n  basic age")
+  expect_error(
+    check_value_ranges(months, ranges, bounds),
+    "at least the range's minimum:\n  basic wage.*at most the range's maximum:\n  basic age"
+  )
   x$age[2] <- 40.5
   months <- summary_table(summarise_year(x, "basic"), "months")
   expect_error(check_value_ranges(months, ranges, bounds), "whole numbers:\n  basic age")
 })
 
 test_that("area codes outside Census's lists stop the build", {
-  codes <- check_file_fun(c("variable,statefips,code,name,source,vintages", "cbsafips,,10100,A,CBSA,2023",
-                            "countyfips,12,86,Miami-Dade,county,2023"))
+  codes <- check_file_fun(c(
+    "variable,statefips,code,name,source,vintages",
+    "cbsafips,,10100,A,CBSA,2023",
+    "countyfips,12,86,Miami-Dade,county,2023"
+  ))
   extra <- check_file_fun(c("variable,statefips,code,reason", "countyfips,12,25,Dade"))
-  x <- tibble::tibble(year = 2010, month = 1, cbsafips = c(0, 10100), statefips = 12, countyfips = c(86, 25))
+  x <- tibble::tibble(
+    year = 2010,
+    month = 1,
+    cbsafips = c(0, 10100),
+    statefips = 12,
+    countyfips = c(86, 25)
+  )
   s <- summarise_year(x, "basic")
-  expect_equal(nrow(check_area_codes(summary_table(s, "variables"), summary_table(s, "pairs"), codes, extra)), 2)
+  expect_equal(
+    nrow(check_area_codes(summary_table(s, "variables"), summary_table(s, "pairs"), codes, extra)),
+    2
+  )
   # county 86 under another state, and an unknown CBSA
   x$statefips[1] <- 6
   x$cbsafips[1] <- 99999
   s <- summarise_year(x, "basic")
-  expect_error(check_area_codes(summary_table(s, "variables"), summary_table(s, "pairs"), codes, extra),
-               "basic cbsafips 99999 \\(2010; 1 year\\)\n  basic countyfips state 6 county 86")
+  expect_error(
+    check_area_codes(summary_table(s, "variables"), summary_table(s, "pairs"), codes, extra),
+    "basic cbsafips 99999 \\(2010; 1 year\\)\n  basic countyfips state 6 county 86"
+  )
 })
 
 test_that("rule breaks stop the build unless their month is allowed", {
-  rules <- tibble::tibble(rule = "hours_employed", samples = NA, expression = "is.na(hours) | emp == 1", description = "")
+  rules <- tibble::tibble(
+    rule = "hours_employed",
+    samples = NA,
+    expression = "is.na(hours) | emp == 1",
+    description = ""
+  )
   x <- tibble::tibble(year = 2024, month = c(1, 2), hours = c(40, 30), emp = c(1, 0))
   r <- summary_table(summarise_year(x, "basic", rules), "rules")
   none <- check_file_fun("rule,sample,from,to,reason")
-  expect_error(check_value_rules(r, none), "rules across variables.*\n  basic hours_employed \\(2024; 1 month\\)")
-  allowed <- check_file_fun(c("rule,sample,from,to,reason", "hours_employed,basic,2024m2,2024m2,known"))
+  expect_error(
+    check_value_rules(r, none),
+    "rules across variables.*\n  basic hours_employed \\(2024; 1 month\\)"
+  )
+  allowed <- check_file_fun(c(
+    "rule,sample,from,to,reason",
+    "hours_employed,basic,2024m2,2024m2,known"
+  ))
   expect_equal(check_value_rules(r, allowed)$rows_allowed, 1L)
 })
 
 test_that("year-to-year shifts are measured and the large ones warned about", {
-  years <- purrr::map(2010:2012, ~ tibble::tibble(year = .x, month = 1, x = if (.x < 2012) c(1, 1, 2, 2) else c(5, 5, 5, 2)))
-  variables <- summary_table(dplyr::bind_rows(purrr::map(years, ~ summarise_year(.x, "basic"))), "variables")
+  years <- purrr::map(
+    2010:2012,
+    ~ tibble::tibble(year = .x, month = 1, x = if (.x < 2012) c(1, 1, 2, 2) else c(5, 5, 5, 2))
+  )
+  variables <- summary_table(
+    dplyr::bind_rows(purrr::map(years, ~ summarise_year(.x, "basic"))),
+    "variables"
+  )
   shifts <- distribution_shifts_report(variables)
   expect_equal(shifts$shift[shifts$year == 2011], 0)
   expect_equal(shifts$shift[shifts$year == 2012], 0.75)
-  expect_warning(large <- warn_distribution_shifts(shifts), "1 year-to-year shifts.*basic x 2011-2012: 0.75")
+  expect_warning(
+    large <- warn_distribution_shifts(shifts),
+    "1 year-to-year shifts.*basic x 2011-2012: 0.75"
+  )
   expect_equal(nrow(large), 1)
 })

@@ -57,12 +57,14 @@ stamp_dta <- function(content, out, data_label, notes = NULL, chunk_bytes = 64e6
   on.exit(close(con_in), add = TRUE)
   head_bytes <- readBin(con_in, "raw", 4096)
   stopifnot(identical(rawToChar(head_bytes[29:31]), "117"))
-  read_uint <- function(bytes, at, size) sum(as.numeric(bytes[at + seq_len(size) - 1]) * 256^(seq_len(size) - 1))
+  read_uint <- function(bytes, at, size) {
+    sum(as.numeric(bytes[at + seq_len(size) - 1]) * 256^(seq_len(size) - 1))
+  }
 
   # the map: 14 offsets (from the file start) of <stata_dta>, <map>, the 7
   # descriptor sections, <characteristics> is the 9th, <data> the 10th, ...
   map_at <- grepRaw("<map>", head_bytes) + 5
-  map <- vapply(0:13, function(i) read_uint(head_bytes, map_at + 8 * i, 8), numeric(1))
+  map <- purrr::map_dbl(0:13, ~ read_uint(head_bytes, map_at + 8 * .x, 8))
 
   # everything before the data: header, map, descriptors, characteristics
   seek(con_in, 0)
@@ -72,20 +74,28 @@ stamp_dta <- function(content, out, data_label, notes = NULL, chunk_bytes = 64e6
   label_at <- grepRaw("<label>", meta) + 7
   old_length <- as.integer(meta[label_at])
   new_label <- charToRaw(enc2utf8(data_label))[seq_len(min(80, nchar(data_label, type = "bytes")))]
-  header <- c(meta[seq_len(label_at - 1)], as.raw(length(new_label)), new_label,
-              meta[(label_at + 1 + old_length):map[2]])
+  header <- c(
+    meta[seq_len(label_at - 1)],
+    as.raw(length(new_label)),
+    new_label,
+    meta[(label_at + 1 + old_length):map[2]]
+  )
   header_shift <- length(new_label) - old_length
 
   # the file's variable names (<varnames>: K fields of 33 bytes)
   k <- read_uint(head_bytes, grepRaw("<K>", head_bytes) + 3, 2)
-  vars <- vapply(seq_len(k), function(i) {
+  vars <- purrr::map_chr(seq_len(k), function(i) {
     field <- meta[map[4] + nchar("<varnames>") + (i - 1) * 33 + seq_len(33)]
     rawToChar(field[seq_len(max(0, which(field == as.raw(0))[1] - 1))])
-  }, character(1))
+  })
 
   # a new characteristics section: the version note and the variables' notes
   chars_old <- meta[(map[9] + 1):map[10]]
-  chars_new <- c(tag("<characteristics>"), notes_characteristics(notes, vars, data_label), tag("</characteristics>"))
+  chars_new <- c(
+    tag("<characteristics>"),
+    notes_characteristics(notes, vars, data_label),
+    tag("</characteristics>")
+  )
   chars_shift <- length(chars_new) - length(chars_old)
 
   # offsets after the label move by its change; after the characteristics, by both
@@ -102,7 +112,9 @@ stamp_dta <- function(content, out, data_label, notes = NULL, chunk_bytes = 64e6
   seek(con_in, map[10])
   repeat {
     bytes <- readBin(con_in, "raw", chunk_bytes)
-    if (length(bytes) == 0) break
+    if (length(bytes) == 0) {
+      break
+    }
     writeBin(bytes, con_out)
   }
   invisible(out)

@@ -2,7 +2,10 @@ test_that("every registry function exists and there are no dependency cycles", {
   all_fns <- unlist(registry[, paste0("fn_", registry_sources(registry))], use.names = FALSE)
   expect_length(recode_functions, length(unique(all_fns)))
   for (stage in unique(registry$stage)) {
-    expect_setequal(stage_order(registry, recode_functions, stage), registry$variable[registry$stage == stage])
+    expect_setequal(
+      stage_order(registry, recode_functions, stage),
+      registry$variable[registry$stage == stage]
+    )
   }
 })
 
@@ -21,7 +24,10 @@ test_that("table-kind variables declare the columns they read", {
 })
 
 test_that("value labels only cover exported variables and override sets", {
-  expect_true(all(value_labels$variable %in% c(registry$variable[registry$export], value_label_overrides$label_set)))
+  expect_true(all(
+    value_labels$variable %in%
+      c(registry$variable[registry$export], value_label_overrides$label_set)
+  ))
   expect_false(any(duplicated(value_labels[, c("variable", "value")])))
 })
 
@@ -31,10 +37,17 @@ test_that("every raw column exists in at least one dictionary the configured yea
   dicts <- purrr::map(years, \(y) purrr::map_chr(1:12, ~ select_dictionary(y, .x))) |>
     unlist() |>
     unique()
-  dict_columns <- purrr::map(dicts, ~ parse_dictionary(file.path(config$paths$dictionaries, paste0(.x, ".dct")))$varname) |>
+  dict_columns <- purrr::map(
+    dicts,
+    ~ parse_dictionary(file.path(config$paths$dictionaries, paste0(.x, ".dct")))$varname
+  ) |>
     unlist()
   # reweight-only columns come from the reweight dictionaries, telework ones from the supplement
-  rw_columns <- parse_dictionary(file.path(config$paths$dictionaries, "reweights", "rw0001.dct"))$varname
+  rw_columns <- parse_dictionary(file.path(
+    config$paths$dictionaries,
+    "reweights",
+    "rw0001.dct"
+  ))$varname
   tw_columns <- parse_dictionary(file.path(config$paths$dictionaries, "twoct2022.dct"))$varname
   raw <- registry_raw_columns(registry, recode_functions)
   expect_equal(setdiff(raw, c(dict_columns, rw_columns, tw_columns)), character(0))
@@ -51,20 +64,53 @@ test_that("Unicon-era raw columns are all u_-prefixed Unicon columns", {
   raw <- registry_raw_columns(registry, recode_functions, "unicon_basic")
   expect_true(all(startsWith(raw, "u_")))
   # and the Census era reads none of them
-  expect_false(any(startsWith(registry_raw_columns(registry, recode_functions, "census_basic"), "u_")))
+  expect_false(any(startsWith(
+    registry_raw_columns(registry, recode_functions, "census_basic"),
+    "u_"
+  )))
 })
 
 test_that("every variable has a function for every source", {
-  expect_setequal(registry_sources(registry), c("census_basic", "unicon_basic", "unicon_may", "census_march", "unicon_march"))
+  expect_setequal(
+    registry_sources(registry),
+    c("census_basic", "unicon_basic", "unicon_may", "census_march", "unicon_march")
+  )
   fn_columns <- registry[, paste0("fn_", registry_sources(registry))]
   expect_false(anyNA(fn_columns))
   # an incomplete functions file is refused
-  dir <- tempfile(); dir.create(dir)
-  readr::write_csv(registry[1:2, c("variable", "family", "group", "stage", "kind", "depends", "export", "samples", "tolerance", "stata_type", "label")],
-                   file.path(dir, "variables.csv"))
-  readr::write_csv(tibble::tibble(variable = c("year", "year", "month"), source = c("census_basic", "unicon_basic", "census_basic"),
-                                  fn = "recode_survey_year"), file.path(dir, "variable_functions.csv"))
-  expect_error(read_registry(file.path(dir, "variables.csv")), "without a function for every source: month")
+  dir <- tempfile()
+  dir.create(dir)
+  readr::write_csv(
+    registry[
+      1:2,
+      c(
+        "variable",
+        "family",
+        "group",
+        "stage",
+        "kind",
+        "depends",
+        "export",
+        "samples",
+        "tolerance",
+        "stata_type",
+        "label"
+      )
+    ],
+    file.path(dir, "variables.csv")
+  )
+  readr::write_csv(
+    tibble::tibble(
+      variable = c("year", "year", "month"),
+      source = c("census_basic", "unicon_basic", "census_basic"),
+      fn = "recode_survey_year"
+    ),
+    file.path(dir, "variable_functions.csv")
+  )
+  expect_error(
+    read_registry(file.path(dir, "variables.csv")),
+    "without a function for every source: month"
+  )
 })
 
 test_that("March has its own column order, join keys and notes", {
@@ -73,20 +119,32 @@ test_that("March has its own column order, join keys and notes", {
   expect_true(all(c("hserial", "asecwgt", "redesign", "indcode") %in% march))
   expect_false(any(c("hhid", "basicwgt", "weekpay") %in% march))
   # the state columns swap in 1977-2000
-  expect_lt(match("statefips", export_columns(registry, "march", 1990)), match("division", export_columns(registry, "march", 1990)))
+  expect_lt(
+    match("statefips", export_columns(registry, "march", 1990)),
+    match("division", export_columns(registry, "march", 1990))
+  )
   expect_true(all(sample_join_keys("march") %in% march))
   # 1998-2000 start with statecensus, which carries hg_st60's full state names
   expect_equal(export_columns(registry, "march", 1999)[1], "statecensus")
   expect_equal(export_columns(registry, "march", 2001)[1], "year")
   labels_1999 <- sample_value_labels(value_labels, "march", 1999)
-  expect_equal(labels_1999$label[labels_1999$variable == "statecensus" & labels_1999$value == 14], "Massachusetts")
+  expect_equal(
+    labels_1999$label[labels_1999$variable == "statecensus" & labels_1999$value == 14],
+    "Massachusetts"
+  )
   expect_equal(sum(labels_1999$variable == "statecensus"), 51)
   expect_identical(sample_value_labels(value_labels, "march", 2001), value_labels)
   expect_identical(sample_value_labels(value_labels, "basic", 1999), value_labels)
   # the hand-written caveats name exported variables and known samples
-  caveats <- readr::read_csv(file.path(pilot_dir, "variable_caveats.csv"), col_types = "ccc", na = "")
+  caveats <- readr::read_csv(
+    file.path(pilot_dir, "variable_caveats.csv"),
+    col_types = "ccc",
+    na = ""
+  )
   expect_true(all(caveats$variable %in% registry$variable[registry$export]))
-  expect_true(all(unlist(strsplit(stats::na.omit(caveats$samples), ";")) %in% c("basic", "org", "may", "march")))
+  expect_true(all(
+    unlist(strsplit(stats::na.omit(caveats$samples), ";")) %in% c("basic", "org", "may", "march")
+  ))
   expect_false(anyDuplicated(caveats) > 0)
 })
 
@@ -105,14 +163,18 @@ test_that("each sample's recode functions are a function targets can follow", {
   basic_set <- recode_function_set(registry, c("census_basic", "unicon_basic"))
   march_set <- recode_function_set(registry, c("unicon_march", "census_march"))
   # its body names every function of its sources, so targets tracks each one (and their helpers)
-  expect_setequal(codetools::findGlobals(basic_set, merge = FALSE)$variables,
-                  unique(c(registry$fn_census_basic, registry$fn_unicon_basic)))
+  expect_setequal(
+    codetools::findGlobals(basic_set, merge = FALSE)$variables,
+    unique(c(registry$fn_census_basic, registry$fn_unicon_basic))
+  )
   expect_false("recode_a_earnhour_census_march" %in% names(basic_set()))
   expect_true("recode_a_earnhour_census_march" %in% names(march_set()))
   # the computation uses only the set's own sources
   expect_equal(attr(march_set(), "sources"), c("unicon_march", "census_march"))
-  expect_setequal(registry_raw_columns(registry, march_set(), "census_march"),
-                  registry_raw_columns(registry, recode_functions, "census_march"))
+  expect_setequal(
+    registry_raw_columns(registry, march_set(), "census_march"),
+    registry_raw_columns(registry, recode_functions, "census_march")
+  )
 })
 
 test_that("registry slices keep what each step reads", {
@@ -122,7 +184,10 @@ test_that("registry slices keep what each step reads", {
   expect_false("label" %in% names(registry_slice(registry, "parity")))
   expect_true(all(c("label", "stata_type") %in% names(registry_slice(registry, "files"))))
   # the March column order travels with every slice
-  expect_identical(export_columns(registry_slice(registry, "parity"), "march", 2014), export_columns(registry, "march", 2014))
+  expect_identical(
+    export_columns(registry_slice(registry, "parity"), "march", 2014),
+    export_columns(registry, "march", 2014)
+  )
   # every exported variable has a docs group
   expect_true(all(registry$group[registry$export] != ""))
 })

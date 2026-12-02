@@ -40,7 +40,10 @@ test_that("a partial year's trailing window skips missing months", {
   spec <- build_year_spec(2026, cfg, list(latest_year = 2026, latest_month = 9))
   expect_true(spec$partial)
   expect_equal(spec$window_months, 11:12)
-  expect_equal(build_year_spec(2025, cfg, list(latest_year = 2026, latest_month = 9))$window_months, integer(0))
+  expect_equal(
+    build_year_spec(2025, cfg, list(latest_year = 2026, latest_month = 9))$window_months,
+    integer(0)
+  )
 })
 
 test_that("a new release changes only the latest year's spec (so only it rebuilds)", {
@@ -66,8 +69,14 @@ test_that("NUL bytes inside records don't split lines", {
   raw <- tempfile()
   # second record's field b is all NULs, as gecmsa is in some 1994-1997 files
   writeBin(c(charToRaw("1234\n"), charToRaw("5"), as.raw(c(0, 0, 0)), charToRaw("\n")), raw)
-  dict <- tibble::tibble(varname = c("a", "b"), start = c(1L, 2L), end = c(1L, 4L),
-                         type = "numeric", decimals = 0L, stata_type = "int")
+  dict <- tibble::tibble(
+    varname = c("a", "b"),
+    start = c(1L, 2L),
+    end = c(1L, 4L),
+    type = "numeric",
+    decimals = 0L,
+    stata_type = "int"
+  )
   parsed <- read_fwf_dictionary(raw, dict)
   expect_equal(nrow(parsed), 2)
   expect_equal(parsed$b, c(234, NA))

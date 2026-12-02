@@ -11,7 +11,7 @@ recode_paidhre <- function(peernhry) {
   dplyr::case_when(
     peernhry == 2 ~ 0,
     peernhry == 1 ~ 1,
-    TRUE          ~ NA_real_
+    TRUE ~ NA_real_
   )
 }
 
@@ -98,13 +98,23 @@ allocated <- function(amount, flag, year, month) {
   has_amount <- ym(year, month) >= ym(1995, 9) & !is.na(amount) & amount > 0
   dplyr::case_when(has_amount & flag == 1 ~ 1, has_amount ~ 0, TRUE ~ NA_real_)
 }
-recode_a_weekpay <- function(weekpay_noadj, prwernal, year, month) allocated(weekpay_noadj, prwernal, year, month)
-recode_a_earnhour <- function(earnhour, prhernal, year, month) allocated(earnhour, prhernal, year, month)
-recode_tc_earnhour <- function(earnhour, pthr) dplyr::if_else(is.na(earnhour), NA_real_, as.numeric(pthr))
+recode_a_weekpay <- function(weekpay_noadj, prwernal, year, month) {
+  allocated(weekpay_noadj, prwernal, year, month)
+}
+recode_a_earnhour <- function(earnhour, prhernal, year, month) {
+  allocated(earnhour, prhernal, year, month)
+}
+recode_tc_earnhour <- function(earnhour, pthr) {
+  dplyr::if_else(is.na(earnhour), NA_real_, as.numeric(pthr))
+}
 
 # --- overtime, tips and commissions (generate_otcrec/otcamt.do), hourly workers
 recode_otcrec <- function(paidhre, peernuot) {
-  dplyr::case_when(paidhre == 1 & peernuot == 2 ~ 0, paidhre == 1 & peernuot == 1 ~ 1, TRUE ~ NA_real_)
+  dplyr::case_when(
+    paidhre == 1 & peernuot == 2 ~ 0,
+    paidhre == 1 & peernuot == 1 ~ 1,
+    TRUE ~ NA_real_
+  )
 }
 # weekly amount: peern, renamed ptern from 2024m6
 recode_otcamt <- function(paidhre, otcrec, peern, ptern, year, month) {
@@ -117,8 +127,21 @@ recode_otcamt <- function(paidhre, otcrec, peern, ptern, year, month) {
 # Hourly workers' rate plus overtime/tips/commissions per hour; nonhourly
 # workers get wage_noadj. The script checks peernhro but divides by hoursuorg,
 # which equals peernhro whenever that check passes.
-recode_wageotc_noadj <- function(paidhre, earnhour, otcrec, otcamt, peernhro, hoursuorg, wage_noadj) {
-  with_otc <- paidhre == 1 & otcrec == 1 & !is.na(otcamt) & otcamt > 0 & peernhro > 0 & peernhro <= 99
+recode_wageotc_noadj <- function(
+  paidhre,
+  earnhour,
+  otcrec,
+  otcamt,
+  peernhro,
+  hoursuorg,
+  wage_noadj
+) {
+  with_otc <- paidhre == 1 &
+    otcrec == 1 &
+    !is.na(otcamt) &
+    otcamt > 0 &
+    peernhro > 0 &
+    peernhro <= 99
   wageotc <- dplyr::case_when(
     paidhre == 1 ~ earnhour,
     paidhre == 0 ~ wage_noadj,

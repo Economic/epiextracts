@@ -71,12 +71,18 @@ deflate <- function(d, cols, cpi, end_year) {
 # summary: collapses one sample-year to a few rows
 # latest:  TRUE for figures of the end year alone (bar charts, maps)
 # finish:  optional step on the combined table, given cpi and end_year
-may_basic <- list(may = list(years = c(1973, 1975), wgt = "basicwgt"),
-                  basic = list(years = c(1976, Inf), wgt = "basicwgt"))
-may_org <- list(may = list(years = c(1973, 1978), wgt = "basicwgt"),
-                org = list(years = c(1979, Inf), wgt = "orgwgt"))
-may_org_union <- list(may = list(years = c(1973, 1981), wgt = "basicwgt"),
-                      org = list(years = c(1983, Inf), wgt = "orgwgt"))
+may_basic <- list(
+  may = list(years = c(1973, 1975), wgt = "basicwgt"),
+  basic = list(years = c(1976, Inf), wgt = "basicwgt")
+)
+may_org <- list(
+  may = list(years = c(1973, 1978), wgt = "basicwgt"),
+  org = list(years = c(1979, Inf), wgt = "orgwgt")
+)
+may_org_union <- list(
+  may = list(years = c(1973, 1981), wgt = "basicwgt"),
+  org = list(years = c(1983, Inf), wgt = "orgwgt")
+)
 basic_only <- list(basic = list(years = c(1976, Inf), wgt = "basicwgt"))
 org_only <- list(org = list(years = c(1979, Inf), wgt = "orgwgt"))
 
@@ -87,9 +93,21 @@ figure_specs <- list(
     cols = "age",
     summary = function(d) {
       d |>
-        dplyr::mutate(age_group = cut(age, breaks = c(0, 15, 24, 39, 54, 64, 80),
-                                      labels = c("Ages 0-15", "Ages 16-24", "Ages 25-39", "Ages 40-54", "Ages 55-64", "Ages 65+"),
-                                      include.lowest = TRUE)) |>
+        dplyr::mutate(
+          age_group = cut(
+            age,
+            breaks = c(0, 15, 24, 39, 54, 64, 80),
+            labels = c(
+              "Ages 0-15",
+              "Ages 16-24",
+              "Ages 25-39",
+              "Ages 40-54",
+              "Ages 55-64",
+              "Ages 65+"
+            ),
+            include.lowest = TRUE
+          )
+        ) |>
         dplyr::summarise(wgt = sum(wgt, na.rm = TRUE), .by = c(year, age_group)) |>
         dplyr::mutate(share = 100 * wgt / sum(wgt, na.rm = TRUE), .by = year, .keep = "unused")
     }
@@ -137,13 +155,17 @@ figure_specs <- list(
       d |>
         dplyr::filter(age >= 25, !is.na(educ)) |>
         dplyr::summarise(
-          dplyr::across(educ, list(
-            lths = ~ 100 * wmean(.x == 1, wgt),
-            hs = ~ 100 * wmean(.x == 2, wgt),
-            some = ~ 100 * wmean(.x == 3, wgt),
-            college = ~ 100 * wmean(.x == 4, wgt),
-            advanced = ~ 100 * wmean(.x == 5, wgt)
-          ), .names = "{.fn}"),
+          dplyr::across(
+            educ,
+            list(
+              lths = ~ 100 * wmean(.x == 1, wgt),
+              hs = ~ 100 * wmean(.x == 2, wgt),
+              some = ~ 100 * wmean(.x == 3, wgt),
+              college = ~ 100 * wmean(.x == 4, wgt),
+              advanced = ~ 100 * wmean(.x == 5, wgt)
+            ),
+            .names = "{.fn}"
+          ),
           .by = year
         )
     }
@@ -155,8 +177,13 @@ figure_specs <- list(
     cols = c("age", "schenrl"),
     summary = function(d) {
       d |>
-        dplyr::mutate(age_group = cut(age, breaks = c(15, 21, 24, 39, 54),
-                                      labels = c("Ages 16-21", "Ages 22-24", "Ages 25-39", "Ages 40-54"))) |>
+        dplyr::mutate(
+          age_group = cut(
+            age,
+            breaks = c(15, 21, 24, 39, 54),
+            labels = c("Ages 16-21", "Ages 22-24", "Ages 25-39", "Ages 40-54")
+          )
+        ) |>
         dplyr::filter(!is.na(age_group)) |>
         dplyr::summarise(share = 100 * wmean(schenrl, wgt), .by = c(year, age_group))
     }
@@ -211,18 +238,36 @@ figure_specs <- list(
   ),
 
   # self-employment and public sector shares of employed workers 16-64, by gender
-  selfemp = list(sources = may_basic, cols = c("age", "emp", "female", "selfemp"),
-                 summary = function(d) employed_share_by_gender(d, selfemp)),
-  selfinc = list(sources = may_basic, cols = c("age", "emp", "female", "selfinc"),
-                 summary = function(d) employed_share_by_gender(d, selfinc)),
-  pubsec = list(sources = may_basic, cols = c("age", "emp", "female", "pubsec"),
-                summary = function(d) dplyr::rename(employed_share_by_gender(d, pubsec), pubsec = share)),
-  pubfed = list(sources = may_basic, cols = c("age", "emp", "female", "pubfed"),
-                summary = function(d) employed_share_by_gender(d, pubfed)),
-  pubst = list(sources = may_basic, cols = c("age", "emp", "female", "pubst"),
-               summary = function(d) employed_share_by_gender(d, pubst)),
-  publoc = list(sources = may_basic, cols = c("age", "emp", "female", "publoc"),
-                summary = function(d) employed_share_by_gender(d, publoc)),
+  selfemp = list(
+    sources = may_basic,
+    cols = c("age", "emp", "female", "selfemp"),
+    summary = function(d) employed_share_by_gender(d, selfemp)
+  ),
+  selfinc = list(
+    sources = may_basic,
+    cols = c("age", "emp", "female", "selfinc"),
+    summary = function(d) employed_share_by_gender(d, selfinc)
+  ),
+  pubsec = list(
+    sources = may_basic,
+    cols = c("age", "emp", "female", "pubsec"),
+    summary = function(d) dplyr::rename(employed_share_by_gender(d, pubsec), pubsec = share)
+  ),
+  pubfed = list(
+    sources = may_basic,
+    cols = c("age", "emp", "female", "pubfed"),
+    summary = function(d) employed_share_by_gender(d, pubfed)
+  ),
+  pubst = list(
+    sources = may_basic,
+    cols = c("age", "emp", "female", "pubst"),
+    summary = function(d) employed_share_by_gender(d, pubst)
+  ),
+  publoc = list(
+    sources = may_basic,
+    cols = c("age", "emp", "female", "publoc"),
+    summary = function(d) employed_share_by_gender(d, publoc)
+  ),
 
   # race/ethnicity shares of the population ages 16+
   hispanic = list(
@@ -234,19 +279,31 @@ figure_specs <- list(
         dplyr::summarise(share = 100 * wmean(hispanic, wgt), .by = year)
     }
   ),
-  wbho = list(sources = may_basic, cols = c("age", "wbho"),
-              summary = function(d) category_shares(dplyr::filter(d, age >= 16), wbho)),
-  wbhao = list(sources = may_basic, cols = c("age", "wbhao"),
-               summary = function(d) category_shares(dplyr::filter(d, age >= 16), wbhao)),
-  wbo_only = list(sources = may_basic, cols = c("age", "wbo_only"),
-                  summary = function(d) category_shares(dplyr::filter(d, age >= 16), wbo_only)),
-  wbho_only = list(sources = may_basic, cols = c("age", "wbho_only"),
-                   summary = function(d) category_shares(dplyr::filter(d, age >= 16), wbho_only)),
+  wbho = list(sources = may_basic, cols = c("age", "wbho"), summary = function(d) {
+    category_shares(dplyr::filter(d, age >= 16), wbho)
+  }),
+  wbhao = list(sources = may_basic, cols = c("age", "wbhao"), summary = function(d) {
+    category_shares(dplyr::filter(d, age >= 16), wbhao)
+  }),
+  wbo_only = list(sources = may_basic, cols = c("age", "wbo_only"), summary = function(d) {
+    category_shares(dplyr::filter(d, age >= 16), wbo_only)
+  }),
+  wbho_only = list(sources = may_basic, cols = c("age", "wbho_only"), summary = function(d) {
+    category_shares(dplyr::filter(d, age >= 16), wbho_only)
+  }),
   # the multiracial variables: one year (bar charts)
-  wbhom = list(sources = basic_only, cols = c("age", "wbhom"), latest = TRUE,
-               summary = function(d) category_shares(dplyr::filter(d, age >= 16), wbhom)),
-  wbhaom = list(sources = basic_only, cols = c("age", "wbhaom"), latest = TRUE,
-                summary = function(d) category_shares(dplyr::filter(d, age >= 16), wbhaom)),
+  wbhom = list(
+    sources = basic_only,
+    cols = c("age", "wbhom"),
+    latest = TRUE,
+    summary = function(d) category_shares(dplyr::filter(d, age >= 16), wbhom)
+  ),
+  wbhaom = list(
+    sources = basic_only,
+    cols = c("age", "wbhaom"),
+    latest = TRUE,
+    summary = function(d) category_shares(dplyr::filter(d, age >= 16), wbhaom)
+  ),
 
   # median real hourly wage by gender (positive wages, ages 16+)
   wage = list(
@@ -287,12 +344,17 @@ figure_specs <- list(
   ),
 
   # earnings-sample shares, ages 16-64, by gender
-  paidhre = list(sources = may_org, cols = c("age", "female", "paidhre"),
-                 summary = function(d) share_by_gender(d, paidhre)),
-  tc_weekpay = list(sources = may_org, cols = c("age", "female", "tc_weekpay"),
-                    summary = function(d) share_by_gender(d, tc_weekpay)),
-  otcrec = list(sources = org_only, cols = c("age", "female", "otcrec"),
-                summary = function(d) share_by_gender(d, otcrec)),
+  paidhre = list(sources = may_org, cols = c("age", "female", "paidhre"), summary = function(d) {
+    share_by_gender(d, paidhre)
+  }),
+  tc_weekpay = list(
+    sources = may_org,
+    cols = c("age", "female", "tc_weekpay"),
+    summary = function(d) share_by_gender(d, tc_weekpay)
+  ),
+  otcrec = list(sources = org_only, cols = c("age", "female", "otcrec"), summary = function(d) {
+    share_by_gender(d, otcrec)
+  }),
 
   # BLS-allocated earnings, ages 16-64
   a_earnhour = list(
@@ -338,7 +400,9 @@ figure_specs <- list(
 
   # unweighted sample sizes of 16-64 year olds by identified CBSA and county (maps)
   cbsafips = list(
-    sources = basic_only, cols = c("age", "cbsafips"), latest = TRUE,
+    sources = basic_only,
+    cols = c("age", "cbsafips"),
+    latest = TRUE,
     summary = function(d) {
       d |>
         dplyr::filter(age >= 16, age <= 64, !is.na(cbsafips), cbsafips != 0) |>
@@ -346,7 +410,9 @@ figure_specs <- list(
     }
   ),
   countyfips = list(
-    sources = basic_only, cols = c("age", "statefips", "countyfips"), latest = TRUE,
+    sources = basic_only,
+    cols = c("age", "statefips", "countyfips"),
+    latest = TRUE,
     summary = function(d) {
       d |>
         dplyr::filter(age >= 16, age <= 64, !is.na(countyfips), countyfips != 0) |>
@@ -361,12 +427,20 @@ figure_specs <- list(
 #' this sample and year, with its summary table in `data`.
 figure_summaries_year <- function(extract, sample) {
   empty <- tibble::tibble(figure = character(), data = list())
-  if (nrow(extract) == 0) return(empty)
+  if (nrow(extract) == 0) {
+    return(empty)
+  }
   yr <- unique(extract$year)
   # figures whose sources include this sample-year
-  uses <- purrr::keep(figure_specs, ~ !is.null(.x$sources[[sample]]) &&
-                        yr >= .x$sources[[sample]]$years[1] && yr <= .x$sources[[sample]]$years[2])
-  if (length(uses) == 0) return(empty)
+  uses <- purrr::keep(
+    figure_specs,
+    ~ !is.null(.x$sources[[sample]]) &&
+      yr >= .x$sources[[sample]]$years[1] &&
+      yr <= .x$sources[[sample]]$years[2]
+  )
+  if (length(uses) == 0) {
+    return(empty)
+  }
   purrr::imap(uses, function(spec, figure) {
     # only the columns this figure needs, with its weight as `wgt`
     d <- extract[, intersect(c("year", spec$cols), names(extract))]
@@ -391,9 +465,11 @@ figure_states <- function(state_geocodes, value_labels) {
   }
   state_geocodes |>
     dplyr::filter(statefips <= 56) |>
-    dplyr::mutate(state = label_of("statefips", statefips),
-                  region_name = label_of("region", region),
-                  division_name = label_of("division", division))
+    dplyr::mutate(
+      state = label_of("statefips", statefips),
+      region_name = label_of("region", region),
+      division_name = label_of("division", division)
+    )
 }
 
 #' Combine each figure's years, keep complete years (or only the end year
@@ -405,8 +481,14 @@ write_figure_data <- function(summaries, cpi, states, end_year, out_dir) {
     dplyr::summarise(data = list(dplyr::bind_rows(data)), .by = figure) |>
     purrr::pmap_chr(function(figure, data) {
       spec <- figure_specs[[figure]]
-      data <- if (isTRUE(spec$latest)) dplyr::filter(data, year == end_year) else dplyr::filter(data, year <= end_year)
-      if (!is.null(spec$finish)) data <- spec$finish(data, cpi, end_year)
+      data <- if (isTRUE(spec$latest)) {
+        dplyr::filter(data, year == end_year)
+      } else {
+        dplyr::filter(data, year <= end_year)
+      }
+      if (!is.null(spec$finish)) {
+        data <- spec$finish(data, cpi, end_year)
+      }
       path <- file.path(out_dir, paste0(figure, ".csv"))
       readr::write_csv(dplyr::arrange(data, year), path, na = "")
       path

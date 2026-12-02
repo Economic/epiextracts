@@ -8,10 +8,10 @@
 recode_lfstat <- function(pemlr) {
   pemlr <- as.numeric(pemlr)
   dplyr::case_when(
-    pemlr >= 1 & pemlr <= 2 ~ 1,  # employed
-    pemlr >= 3 & pemlr <= 4 ~ 2,  # unemployed
-    pemlr >= 5 & pemlr <= 7 ~ 3,  # NILF
-    TRUE                    ~ NA_real_
+    pemlr >= 1 & pemlr <= 2 ~ 1, # employed
+    pemlr >= 3 & pemlr <= 4 ~ 2, # unemployed
+    pemlr >= 5 & pemlr <= 7 ~ 3, # NILF
+    TRUE ~ NA_real_
   )
 }
 

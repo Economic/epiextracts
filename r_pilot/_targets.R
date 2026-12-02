@@ -11,10 +11,13 @@
 # The comparison with Stata's published files is its own project (parity/).
 # tar_manifest() lists every target; tar_visnetwork() shows how they connect.
 source("./packages.R")
-lapply(list.files("./R", pattern = "\\.R$", full.names = TRUE, recursive = TRUE), source)
+purrr::walk(list.files("./R", pattern = "\\.R$", full.names = TRUE, recursive = TRUE), source)
 
 # the packages that shape the output must match renv.lock, or nothing runs
-check_package_versions("renv.lock", c("realtalk", "arrow", "dplyr", "haven", "readr", "targets", "assertr"))
+check_package_versions(
+  "renv.lock",
+  c("realtalk", "arrow", "dplyr", "haven", "readr", "targets", "assertr")
+)
 
 ## CONFIGURATION
 # Stable settings (paths, first year, skipped months): ../config/pipeline.yml.
@@ -52,7 +55,12 @@ value_labels <- readr::read_csv("value_labels.csv", col_types = "cdc", trim_ws =
 
 # cap each worker's memory as it starts, so a runaway worker errors out
 # instead of exhausting the shared server
-worker_arguments <- c("--no-save", "--no-restore", "-e", worker_memory_limit(worker_settings$worker_memory_gb))
+worker_arguments <- c(
+  "--no-save",
+  "--no-restore",
+  "-e",
+  worker_memory_limit(worker_settings$worker_memory_gb)
+)
 
 tar_option_set(
   format = "parquet",

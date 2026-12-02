@@ -51,7 +51,9 @@ stata_float_max <- 1.70141173319e38
 
 # a computed value as Stata stores it: missing if beyond float range
 stata_store <- function(x) {
-  if (!is.numeric(x)) return(x)
+  if (!is.numeric(x)) {
+    return(x)
+  }
   x[!is.na(x) & abs(x) > stata_float_max] <- NA
   x
 }

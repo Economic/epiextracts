@@ -11,7 +11,14 @@ recode_minsamp_census_march <- function(m_h_mis) as.numeric(m_h_mis)
 
 # household id: h_idnum, split into h_idnum1/h_idnum2 in 2005-2018
 recode_hrhhid_census_march <- function(m_h_idnum, m_h_idnum1, year) {
-  dplyr::coalesce(as.character(dplyr::if_else(year >= 2005 & year <= 2018, as.character(m_h_idnum1), as.character(m_h_idnum))), "")
+  dplyr::coalesce(
+    as.character(dplyr::if_else(
+      year >= 2005 & year <= 2018,
+      as.character(m_h_idnum1),
+      as.character(m_h_idnum)
+    )),
+    ""
+  )
 }
 recode_hrhhid2_census_march <- function(m_h_idnum2, year) {
   dplyr::if_else(year >= 2005 & year <= 2018, dplyr::coalesce(as.character(m_h_idnum2), ""), "")
@@ -48,32 +55,63 @@ recode_asecwgt_census_march <- function(m_marsupwt, m_marsupwt_rev, m_redesign, 
   dplyr::if_else(asecwgt <= 0, NA_real_, asecwgt)
 }
 
-recode_hhwgt_census_march <- function(asecwgt, hserial, m_hsup_wgt, m_redesign, m_a_exprrp, hhtype, year) {
+recode_hhwgt_census_march <- function(
+  asecwgt,
+  hserial,
+  m_hsup_wgt,
+  m_redesign,
+  m_a_exprrp,
+  hhtype,
+  year
+) {
   yr <- unique(year)
   hhwgt <- if (yr <= 2013) {
     dplyr::if_else(m_hsup_wgt > 0, as.numeric(m_hsup_wgt), NA_real_)
   } else if (yr == 2014) {
-    dplyr::case_when(m_redesign == 1 ~ m_hsup_wgt * (3 / 8), m_redesign == 0 ~ m_hsup_wgt * (5 / 8), TRUE ~ NA_real_)
+    dplyr::case_when(
+      m_redesign == 1 ~ m_hsup_wgt * (3 / 8),
+      m_redesign == 0 ~ m_hsup_wgt * (5 / 8),
+      TRUE ~ NA_real_
+    )
   } else if (yr <= 2018) {
     as.numeric(m_hsup_wgt)
   } else {
     m_hsup_wgt / 100
   }
-  if (yr %in% c(2011, 2021, 2025)) hhwgt <- group_max_where(asecwgt, m_a_exprrp %in% c(1, 2), hserial)
+  if (yr %in% c(2011, 2021, 2025)) {
+    hhwgt <- group_max_where(asecwgt, m_a_exprrp %in% c(1, 2), hserial)
+  }
   dplyr::if_else(hhtype %in% c(9, 10), NA_real_, hhwgt)
 }
 
-recode_famwgt_census_march <- function(asecwgt, hserial, famid, m_fsup_wgt, m_redesign, m_a_famrel, year) {
+recode_famwgt_census_march <- function(
+  asecwgt,
+  hserial,
+  famid,
+  m_fsup_wgt,
+  m_redesign,
+  m_a_famrel,
+  year
+) {
   yr <- unique(year)
   famwgt <- if (yr == 2014) {
-    dplyr::case_when(m_redesign == 1 ~ m_fsup_wgt * (3 / 8), m_redesign == 0 ~ m_fsup_wgt * (5 / 8), TRUE ~ NA_real_)
+    dplyr::case_when(
+      m_redesign == 1 ~ m_fsup_wgt * (3 / 8),
+      m_redesign == 0 ~ m_fsup_wgt * (5 / 8),
+      TRUE ~ NA_real_
+    )
   } else if (yr >= 2019) {
     m_fsup_wgt / 100
   } else {
     as.numeric(m_fsup_wgt)
   }
   if (yr %in% c(2011, 2021, 2025)) {
-    famwgt <- reference_person_weight(asecwgt, paste(hserial, famid), m_a_famrel == 1, m_a_famrel == 0)
+    famwgt <- reference_person_weight(
+      asecwgt,
+      paste(hserial, famid),
+      m_a_famrel == 1,
+      m_a_famrel == 0
+    )
   }
   dplyr::if_else(famwgt <= 0, NA_real_, famwgt)
 }
@@ -95,8 +133,12 @@ recode_countyfips_census_march <- function(m_geco, m_gtco, year) {
   dplyr::if_else(year <= 2004, as.numeric(m_geco), as.numeric(m_gtco))
 }
 # cbsafips/cbsasize from 2004m5, so March 2005 on
-recode_cbsafips_census_march <- function(m_gtcbsa, year) dplyr::if_else(year >= 2005, as.numeric(m_gtcbsa), NA_real_)
-recode_cbsasize_census_march <- function(m_gtcbsasz, year) dplyr::if_else(year >= 2005, as.numeric(m_gtcbsasz), NA_real_)
+recode_cbsafips_census_march <- function(m_gtcbsa, year) {
+  dplyr::if_else(year >= 2005, as.numeric(m_gtcbsa), NA_real_)
+}
+recode_cbsasize_census_march <- function(m_gtcbsasz, year) {
+  dplyr::if_else(year >= 2005, as.numeric(m_gtcbsasz), NA_real_)
+}
 
 recode_metstat_census_march <- function(m_hmsa_r, m_gtmetsta, year) {
   yes_no(if (unique(year) <= 2004) m_hmsa_r else m_gtmetsta)
@@ -108,7 +150,9 @@ recode_raw_age_census_march <- function(m_a_age) as.numeric(m_a_age)
 recode_female_census_march <- function(m_a_sex) recode_female_unicon(m_a_sex)
 
 recode_hispanic_census_march <- function(m_a_reorgn, m_prdthsp, year) {
-  if (unique(year) >= 2003) return(recode_hispanic(year, NA_real_, m_prdthsp))
+  if (unique(year) >= 2003) {
+    return(recode_hispanic(year, NA_real_, m_prdthsp))
+  }
   recode_hispanic_unicon_march(m_a_reorgn, year)
 }
 
@@ -116,7 +160,9 @@ recode_hispanic_census_march <- function(m_a_reorgn, m_prdthsp, year) {
 # Basic's perace; from 2003 prdtrace, as Basic's ptdtrace (the detailed
 # codes change in 2013 for March)
 recode_wbho_census_march <- function(m_a_race, m_prdtrace, year, month, hispanic) {
-  if (unique(year) >= 2003) return(recode_wbho(year, month, NA_real_, m_prdtrace, hispanic))
+  if (unique(year) >= 2003) {
+    return(recode_wbho(year, month, NA_real_, m_prdtrace, hispanic))
+  }
   recode_wbho_unicon_march(m_a_race, year, hispanic)
 }
 recode_wbhao_census_march <- function(m_a_race, m_prdtrace, year, month, hispanic) {
@@ -144,7 +190,11 @@ recode_wbho_only_census_march <- function(m_a_race, m_prdtrace, year, hispanic) 
 recode_citistat_census_march <- function(m_prcitshp) as.numeric(m_prcitshp)
 
 recode_married_census_march <- function(m_a_maritl) {
-  dplyr::case_when(m_a_maritl >= 4 & m_a_maritl <= 7 ~ 0, m_a_maritl >= 1 & m_a_maritl <= 3 ~ 1, TRUE ~ NA_real_)
+  dplyr::case_when(
+    m_a_maritl >= 4 & m_a_maritl <= 7 ~ 0,
+    m_a_maritl >= 1 & m_a_maritl <= 3 ~ 1,
+    TRUE ~ NA_real_
+  )
 }
 
 # a_vet through 2005, then peafever/peafwhn1
@@ -176,11 +226,17 @@ recode_schenrl_census_march <- function(m_a_enrlw) yes_no(m_a_enrlw)
 
 recode_lfstat_census_march <- function(m_pemlr) recode_lfstat(m_pemlr)
 
-recode_dlfstat_census_march <- function(m_pemlr) dplyr::if_else(m_pemlr <= 0, NA_real_, as.numeric(m_pemlr))
+recode_dlfstat_census_march <- function(m_pemlr) {
+  dplyr::if_else(m_pemlr <= 0, NA_real_, as.numeric(m_pemlr))
+}
 
-recode_whyabsent_census_march <- function(m_peabsrsn) dplyr::if_else(m_peabsrsn %in% c(-1, 0), NA_real_, as.numeric(m_peabsrsn))
+recode_whyabsent_census_march <- function(m_peabsrsn) {
+  dplyr::if_else(m_peabsrsn %in% c(-1, 0), NA_real_, as.numeric(m_peabsrsn))
+}
 
-recode_whyunemp_census_march <- function(m_pruntype) dplyr::if_else(m_pruntype %in% 0, NA_real_, as.numeric(m_pruntype))
+recode_whyunemp_census_march <- function(m_pruntype) {
+  dplyr::if_else(m_pruntype %in% 0, NA_real_, as.numeric(m_pruntype))
+}
 
 # --- class of worker (generate_selfemp/selfinc/cow1/pub*.do) -------------------
 # Unicon class codes: 1962 (0 private, 1 government, 2 self-employed),
@@ -203,7 +259,9 @@ recode_uncov_census_march <- function(m_a_uncov) yes_no(m_a_uncov)
 # --- unemployment and work status (generate_unempdur/discwork/ftptstat.do) ------
 # weeks looking for work from 1968 (positive values)
 
-recode_unempdur_census_march <- function(m_a_wkslk) dplyr::if_else(m_a_wkslk > 0, as.numeric(m_a_wkslk), NA_real_)
+recode_unempdur_census_march <- function(m_a_wkslk) {
+  dplyr::if_else(m_a_wkslk > 0, as.numeric(m_a_wkslk), NA_real_)
+}
 
 recode_discwork_census_march <- function(m_prdisc) recode_discwork(m_prdisc)
 
@@ -229,7 +287,13 @@ recode_earnhour_census_march <- function(m_a_hrspay) nonnegative(m_a_hrspay)
 
 recode_a_earnhour_census_march <- function(earnhour, m_aphrs, m_a1hrs, m_axhrs, year) {
   yr <- unique(year)
-  flag <- if (yr <= 2006) m_aphrs else if (yr <= 2010) m_a1hrs else m_axhrs
+  flag <- if (yr <= 2006) {
+    m_aphrs
+  } else if (yr <= 2010) {
+    m_a1hrs
+  } else {
+    m_axhrs
+  }
   march_allocated(earnhour, flag)
 }
 
@@ -237,10 +301,18 @@ recode_a_earnhour_census_march <- function(earnhour, m_aphrs, m_a1hrs, m_axhrs, 
 
 recode_i_faminc_census_march <- function(m_h_faminc, m_hufaminc, m_hefaminc, m_ftot_r, year) {
   yr <- unique(year)
-  if (yr <= 2004) return(march_faminc_old(m_h_faminc))
+  if (yr <= 2004) {
+    return(march_faminc_old(m_h_faminc))
+  }
   if (yr <= 2018) {
     x <- if (yr <= 2009) m_hufaminc else m_hefaminc
-    return(dplyr::case_when(x < 0 ~ NA_real_, x <= 11 ~ as.numeric(x), x >= 12 & x <= 13 ~ 12, x >= 14 ~ x - 1, TRUE ~ NA_real_))
+    return(dplyr::case_when(
+      x < 0 ~ NA_real_,
+      x <= 11 ~ as.numeric(x),
+      x >= 12 & x <= 13 ~ 12,
+      x >= 14 ~ x - 1,
+      TRUE ~ NA_real_
+    ))
   }
   # ftot_r's $5,000 brackets (2,500 at the bottom) grouped
   dplyr::case_when(
@@ -305,12 +377,16 @@ recode_hhinc_census_march <- function(m_htotval) as.numeric(m_htotval)
 
 recode_hhpct_census_march <- function(m_hpctcut) as.numeric(m_hpctcut)
 
-recode_wagesal_census_march <- function(m_wsal_val, age, year) march_income_universe(m_wsal_val, age, year)
+recode_wagesal_census_march <- function(m_wsal_val, age, year) {
+  march_income_universe(m_wsal_val, age, year)
+}
 
 # --- annual work (generate_hoursly/wrkly/weeksly/i_weeksly/cowly/lookdurly.do)
 # usual weekly hours last year from 1976; 0 is missing
 
-recode_hoursly_census_march <- function(m_hrswk) dplyr::if_else(m_hrswk == 0, NA_real_, as.numeric(m_hrswk))
+recode_hoursly_census_march <- function(m_hrswk) {
+  dplyr::if_else(m_hrswk == 0, NA_real_, as.numeric(m_hrswk))
+}
 
 recode_wrkly_census_march <- function(m_wrk_ck) yes_no(m_wrk_ck)
 
@@ -318,7 +394,9 @@ recode_weeksly_census_march <- function(m_wkswork) march_weeks(m_wkswork)
 
 recode_i_weeksly_census_march <- function(m_wkswork) march_weeks_interval(m_wkswork)
 
-recode_cowly_census_march <- function(m_ljcw) dplyr::if_else(m_ljcw > 0, as.numeric(m_ljcw), NA_real_)
+recode_cowly_census_march <- function(m_ljcw) {
+  dplyr::if_else(m_ljcw > 0, as.numeric(m_ljcw), NA_real_)
+}
 
 recode_lookdurly_census_march <- function(m_welknw, m_nwlkwk) {
   lookdurly <- dplyr::if_else(m_welknw > 0 & m_welknw < 7, m_welknw - 1, NA_real_)
@@ -335,13 +413,32 @@ recode_hicov_census_march <- function(m_now_anycov, m_now_cov, year) {
   march_window(yes_no(if (unique(year) <= 2018) m_now_anycov else m_now_cov), year, 2014)
 }
 
-recode_hicovly1_census_march <- function(m_mcaid, m_mcare, m_cov_hi, m_champ, m_mcaid_orig, m_mcare_orig,
-                                         m_cov_hi_orig, m_champ_orig, year) {
+recode_hicovly1_census_march <- function(
+  m_mcaid,
+  m_mcare,
+  m_cov_hi,
+  m_champ,
+  m_mcaid_orig,
+  m_mcare_orig,
+  m_cov_hi_orig,
+  m_champ_orig,
+  year
+) {
   yr <- unique(year)
-  if (yr <= 1999) return(any_yes(m_mcaid, m_mcare, m_cov_hi, m_champ))
+  if (yr <= 1999) {
+    return(any_yes(m_mcaid, m_mcare, m_cov_hi, m_champ))
+  }
   march_window(any_yes(m_mcaid_orig, m_mcare_orig, m_cov_hi_orig, m_champ_orig), year, 2000, 2000)
 }
-recode_hicovly2_census_march <- function(m_mcaid_orig, m_mcare_orig, m_cov_hi_orig, m_champ_orig, m_allempl, m_allpriv, year) {
+recode_hicovly2_census_march <- function(
+  m_mcaid_orig,
+  m_mcare_orig,
+  m_cov_hi_orig,
+  m_champ_orig,
+  m_allempl,
+  m_allpriv,
+  year
+) {
   yr <- unique(year)
   covered <- if (yr <= 2004) {
     any_yes(m_mcaid_orig, m_mcare_orig, m_cov_hi_orig, m_champ_orig, m_allempl, m_allpriv)
@@ -362,11 +459,22 @@ recode_hicovly5_census_march <- function(m_cov_bridge, m_cov, year) {
   march_window(yes_no(if (unique(year) == 2018) m_cov_bridge else m_cov), year, 2018)
 }
 
-recode_hiihsly_census_march <- function(m_otyp_4, m_othstyp1, m_othstyp2, m_othstyp3, m_othstyp4, m_othstyp5, m_othstyp6,
-                                        m_ihsflg, year) {
-  if (unique(year) >= 2001) return(yes_no(m_ihsflg))
+recode_hiihsly_census_march <- function(
+  m_otyp_4,
+  m_othstyp1,
+  m_othstyp2,
+  m_othstyp3,
+  m_othstyp4,
+  m_othstyp5,
+  m_othstyp6,
+  m_ihsflg,
+  year
+) {
+  if (unique(year) >= 2001) {
+    return(yes_no(m_ihsflg))
+  }
   types <- list(m_othstyp1, m_othstyp2, m_othstyp3, m_othstyp4, m_othstyp5, m_othstyp6)
-  as.numeric(m_otyp_4 %in% 1 | Reduce(`|`, lapply(types, function(x) x %in% 7)))
+  as.numeric(m_otyp_4 %in% 1 | purrr::reduce(purrr::map(types, ~ .x %in% 7), `|`))
 }
 
 recode_himcaidly_census_march <- function(m_mcaid) yes_no(m_mcaid)
@@ -378,28 +486,52 @@ recode_himcarely_census_march <- function(m_mcare, m_ch_mc, m_prpertyp, year) {
 
 recode_hiprivly_census_march <- function(m_cov_hi, m_allempl, m_allpriv, m_priv, year) {
   yr <- unique(year)
-  if (yr >= 2019) return(yes_no(m_priv))
+  if (yr >= 2019) {
+    return(yes_no(m_priv))
+  }
   hiprivly <- yes_no(m_cov_hi)
-  if (yr <= 1999) hiprivly <- stata_replace(hiprivly, m_allempl %in% 1 | m_allpriv %in% 1, 1)
+  if (yr <= 1999) {
+    hiprivly <- stata_replace(hiprivly, m_allempl %in% 1 | m_allpriv %in% 1, 1)
+  }
   hiprivly
 }
 
-recode_higotherly_census_march <- function(m_champ, hiihsly, m_ihsflg, m_mil, m_champva, m_vacare, year) {
-  if (unique(year) <= 2018) return(march_other_coverage(m_champ, hiihsly))
+recode_higotherly_census_march <- function(
+  m_champ,
+  hiihsly,
+  m_ihsflg,
+  m_mil,
+  m_champva,
+  m_vacare,
+  year
+) {
+  if (unique(year) <= 2018) {
+    return(march_other_coverage(m_champ, hiihsly))
+  }
   higotherly <- rep(NA_real_, length(year))
-  higotherly <- stata_replace(higotherly, m_ihsflg == 1 | m_mil == 1 | m_champva == 1 | m_vacare == 1, 1)
+  higotherly <- stata_replace(
+    higotherly,
+    m_ihsflg == 1 | m_mil == 1 | m_champva == 1 | m_vacare == 1,
+    1
+  )
   stata_replace(higotherly, m_ihsflg == 2 & m_mil == 2 & m_champva == 2 & m_vacare == 2, 0)
 }
 
 # own employer group plan: current from 2019 (now_owngrp); last year from
 # 1980 (hiemp), owngrp from 2019
-recode_hiownemp_census_march <- function(m_now_owngrp, year) march_window(yes_no(m_now_owngrp), year, 2019)
+recode_hiownemp_census_march <- function(m_now_owngrp, year) {
+  march_window(yes_no(m_now_owngrp), year, 2019)
+}
 
-recode_hiownemply_census_march <- function(m_hiemp, m_owngrp, year) yes_no(if (unique(year) <= 2018) m_hiemp else m_owngrp)
+recode_hiownemply_census_march <- function(m_hiemp, m_owngrp, year) {
+  yes_no(if (unique(year) <= 2018) m_hiemp else m_owngrp)
+}
 
 # paid some or all of the premium (1-2) or none (3); 1980 and 1995 code it
 # 1 paid, 2 not
-recode_hiownpaid_census_march <- function(m_now_hipaid, year) march_window(march_premium(m_now_hipaid), year, 2019)
+recode_hiownpaid_census_march <- function(m_now_hipaid, year) {
+  march_window(march_premium(m_now_hipaid), year, 2019)
+}
 
 recode_hiownpaidly_census_march <- function(m_hipaid) march_premium(m_hipaid)
 
@@ -416,18 +548,24 @@ recode_pubhouse_census_march <- function(m_hpublic) yes_no(m_hpublic)
 
 recode_rentsub_census_march <- function(m_hlorent) yes_no(m_hlorent)
 
-recode_hhtenure_census_march <- function(m_h_tenure) dplyr::if_else(m_h_tenure == 0, NA_real_, as.numeric(m_h_tenure))
+recode_hhtenure_census_march <- function(m_h_tenure) {
+  dplyr::if_else(m_h_tenure == 0, NA_real_, as.numeric(m_h_tenure))
+}
 
 recode_dhhtype_census_march <- function(m_hhdrel) march_hhtype_detail(m_hhdrel)
 
 recode_famkind_census_march <- function(m_fkind, m_fkindex, year) {
-  if (unique(year) <= 2018) return(dplyr::case_when(m_fkind == 1 ~ 1, m_fkind > 1 ~ 3, TRUE ~ NA_real_))
+  if (unique(year) <= 2018) {
+    return(dplyr::case_when(m_fkind == 1 ~ 1, m_fkind > 1 ~ 3, TRUE ~ NA_real_))
+  }
   dplyr::case_when(m_fkindex < 3 ~ as.numeric(m_fkindex), m_fkindex >= 3 ~ 3, TRUE ~ NA_real_)
 }
 
 recode_disability_census_march <- function(m_hdis_yn) yes_no(m_hdis_yn)
 
-recode_parent_census_march <- function(m_parent) dplyr::if_else(m_parent == 0, NA_real_, as.numeric(m_parent))
+recode_parent_census_march <- function(m_parent) {
+  dplyr::if_else(m_parent == 0, NA_real_, as.numeric(m_parent))
+}
 
 # 2014's redesigned (1) and traditional (0) questionnaire samples
 recode_redesign_census_march <- function(m_redesign, year) {
@@ -437,44 +575,95 @@ recode_redesign_census_march <- function(m_redesign, year) {
 # --- official poverty (generate_offpovuniverse/offfaminc/offpovcut/offpov/
 # povlev/povrate.do) ----------------------------------------------------------------
 
-recode_offpovuniverse_census_march <- function(famtype, age) as.numeric(!(famtype %in% 5 & !is.na(age) & age < 15))
+recode_offpovuniverse_census_march <- function(famtype, age) {
+  as.numeric(!(famtype %in% 5 & !is.na(age) & age < 15))
+}
 
-recode_offfaminc_census_march <- function(m_ftotval, famtype, offpovuniverse, hrhhid, hserial, year) {
+recode_offfaminc_census_march <- function(
+  m_ftotval,
+  famtype,
+  offpovuniverse,
+  hrhhid,
+  hserial,
+  year
+) {
   household <- march_household(hrhhid, hserial)
   rsubfam <- stats::ave(as.numeric(famtype %in% 3), household, FUN = max) == 1
-  march_primary_family_value(m_ftotval, famtype %in% 1 & rsubfam, famtype %in% c(1, 3), rsubfam, offpovuniverse, household)
+  march_primary_family_value(
+    m_ftotval,
+    famtype %in% 1 & rsubfam,
+    famtype %in% c(1, 3),
+    rsubfam,
+    offpovuniverse,
+    household
+  )
 }
 
 recode_offpovcut_census_march <- function(m_fpovcut, famtype, offpovuniverse, hrhhid, hserial) {
   household <- march_household(hrhhid, hserial)
   rsubfam <- stats::ave(as.numeric(famtype %in% 3), household, FUN = max) == 1
-  march_primary_family_value(m_fpovcut, famtype %in% 1 & rsubfam, famtype %in% c(1, 3), rsubfam, offpovuniverse, household)
+  march_primary_family_value(
+    m_fpovcut,
+    famtype %in% 1 & rsubfam,
+    famtype %in% c(1, 3),
+    rsubfam,
+    offpovuniverse,
+    household
+  )
 }
 
-recode_povlev_census_march <- function(m_famlis) dplyr::case_when(m_famlis == 1 ~ 0, m_famlis > 1 ~ as.numeric(m_famlis), TRUE ~ NA_real_)
+recode_povlev_census_march <- function(m_famlis) {
+  dplyr::case_when(m_famlis == 1 ~ 0, m_famlis > 1 ~ as.numeric(m_famlis), TRUE ~ NA_real_)
+}
 
 # --- Supplemental Poverty Measure (generate_spm*.do), from 2010 ------------------
 # the SPM unit's items: spmu_ names through 2018, spm_ from 2019
 march_spm <- function(old, new, year) {
   yr <- unique(year)
-  if (yr < 2010) return(rep(NA_real_, length(year)))
+  if (yr < 2010) {
+    return(rep(NA_real_, length(year)))
+  }
   as.numeric(if (yr <= 2018) old else new)
 }
-recode_spmpov_census_march <- function(m_spmu_poor, m_spm_poor, year) march_spm(m_spmu_poor, m_spm_poor, year)
-recode_spmpovcut_census_march <- function(m_spmu_povthreshold, m_spm_povthreshold, year) march_spm(m_spmu_povthreshold, m_spm_povthreshold, year)
-recode_spmresources_census_march <- function(m_spmu_resources, m_spm_resources, year) march_spm(m_spmu_resources, m_spm_resources, year)
-recode_spmeitc_census_march <- function(m_spmu_eitc, m_spm_eitc, year) march_spm(m_spmu_eitc, m_spm_eitc, year)
-recode_spmfedtax_census_march <- function(m_spmu_fedtax, m_spm_fedtax, year) march_spm(m_spmu_fedtax, m_spm_fedtax, year)
-recode_spmstatetax_census_march <- function(m_spmu_sttax, m_spm_sttax, year) march_spm(m_spmu_sttax, m_spm_sttax, year)
-recode_spmschlunch_census_march <- function(m_spmu_schlunch, m_spm_schlunch, year) march_spm(m_spmu_schlunch, m_spm_schlunch, year)
-recode_spmsnap_census_march <- function(m_spmu_snapsub, m_spm_snapsub, year) march_spm(m_spmu_snapsub, m_spm_snapsub, year)
-recode_spmwic_census_march <- function(m_spmu_wicval, m_spm_wicval, year) march_spm(m_spmu_wicval, m_spm_wicval, year)
-recode_spmmortgage_census_march <- function(m_spmu_tenmortstatus, m_spm_tenmortstatus, year) march_spm(m_spmu_tenmortstatus, m_spm_tenmortstatus, year)
+recode_spmpov_census_march <- function(m_spmu_poor, m_spm_poor, year) {
+  march_spm(m_spmu_poor, m_spm_poor, year)
+}
+recode_spmpovcut_census_march <- function(m_spmu_povthreshold, m_spm_povthreshold, year) {
+  march_spm(m_spmu_povthreshold, m_spm_povthreshold, year)
+}
+recode_spmresources_census_march <- function(m_spmu_resources, m_spm_resources, year) {
+  march_spm(m_spmu_resources, m_spm_resources, year)
+}
+recode_spmeitc_census_march <- function(m_spmu_eitc, m_spm_eitc, year) {
+  march_spm(m_spmu_eitc, m_spm_eitc, year)
+}
+recode_spmfedtax_census_march <- function(m_spmu_fedtax, m_spm_fedtax, year) {
+  march_spm(m_spmu_fedtax, m_spm_fedtax, year)
+}
+recode_spmstatetax_census_march <- function(m_spmu_sttax, m_spm_sttax, year) {
+  march_spm(m_spmu_sttax, m_spm_sttax, year)
+}
+recode_spmschlunch_census_march <- function(m_spmu_schlunch, m_spm_schlunch, year) {
+  march_spm(m_spmu_schlunch, m_spm_schlunch, year)
+}
+recode_spmsnap_census_march <- function(m_spmu_snapsub, m_spm_snapsub, year) {
+  march_spm(m_spmu_snapsub, m_spm_snapsub, year)
+}
+recode_spmwic_census_march <- function(m_spmu_wicval, m_spm_wicval, year) {
+  march_spm(m_spmu_wicval, m_spm_wicval, year)
+}
+recode_spmmortgage_census_march <- function(m_spmu_tenmortstatus, m_spm_tenmortstatus, year) {
+  march_spm(m_spmu_tenmortstatus, m_spm_tenmortstatus, year)
+}
 # SPM unit weight, in hundredths
-recode_spmwgt_census_march <- function(m_spmu_weight, m_spm_weight, year) march_spm(m_spmu_weight, m_spm_weight, year) / 100
+recode_spmwgt_census_march <- function(m_spmu_weight, m_spm_weight, year) {
+  march_spm(m_spmu_weight, m_spm_weight, year) / 100
+}
 # family type: 2010-2013 codes 2 and 3 swapped onto the 2014 codes (4 is unused)
 recode_spmfamtype_census_march <- function(m_spmu_newfam, m_spm_famtype, year) {
   yr <- unique(year)
-  if (yr >= 2010 && yr <= 2013) return(c(1, 4, 3, NA, 5)[match(m_spmu_newfam, 1:5)])
+  if (yr >= 2010 && yr <= 2013) {
+    return(c(1, 4, 3, NA, 5)[match(m_spmu_newfam, 1:5)])
+  }
   march_spm(m_spmu_newfam, m_spm_famtype, year)
 }

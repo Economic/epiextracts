@@ -5,8 +5,10 @@ stamp_fixture <- function(dir) {
   attr(d$wage, "label") <- "Hourly wage"
   attr(d, "label") <- data_label("basic", unstamped_version)
   notes <- tibble::tibble(variable = "wage", note = 1L, text = "an old note")
-  list(dta = write_stata_dta(d, file.path(dir, "epi_cpsbasic_2025.dta"), notes),
-       feather = {arrow::write_feather(d, file.path(dir, "epi_cpsbasic_2025.feather")); file.path(dir, "epi_cpsbasic_2025.feather")})
+  list(dta = write_stata_dta(d, file.path(dir, "epi_cpsbasic_2025.dta"), notes), feather = {
+    arrow::write_feather(d, file.path(dir, "epi_cpsbasic_2025.feather"))
+    file.path(dir, "epi_cpsbasic_2025.feather")
+  })
 }
 
 test_that("stamping sets the data label, note1 and the notes, and nothing else changes", {
@@ -17,8 +19,11 @@ test_that("stamping sets the data label, note1 and the notes, and nothing else c
   for (version in c("2026.12.10", "2027.1.8")) {
     label <- data_label("basic", version)
     # the notes replace the file's own; a variable the file lacks is skipped
-    notes <- tibble::tibble(variable = c("wage", "wage", "year", "missing"), note = c(1L, 2L, 1L, 1L),
-                            text = c("first", "second", "a year note", "dropped"))
+    notes <- tibble::tibble(
+      variable = c("wage", "wage", "year", "missing"),
+      note = c(1L, 2L, 1L, 1L),
+      text = c("first", "second", "a year note", "dropped")
+    )
     out <- stamp_release_files(c(files$feather, files$dta), release, label, notes)
     expect_equal(basename(out), basename(c(files$feather, files$dta)))
 
@@ -28,7 +33,11 @@ test_that("stamping sets the data label, note1 and the notes, and nothing else c
     expect_equal(stamped$data_label, label)
     expect_equal(stamped$notes$text[stamped$notes$variable == "_dta"], label)
     expect_equal(stamped$variables, original$variables)
-    expect_equal(stamped$notes[stamped$notes$variable != "_dta", ], notes[1:3, ], ignore_attr = TRUE)
+    expect_equal(
+      stamped$notes[stamped$notes$variable != "_dta", ],
+      notes[1:3, ],
+      ignore_attr = TRUE
+    )
     a <- haven::read_dta(files$dta)
     b <- haven::read_dta(out[2])
     expect_equal(attr(b, "label"), label)

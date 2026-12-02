@@ -24,7 +24,10 @@ test_that("a year with wages but no price index stops the build", {
 })
 
 test_that("Stata's CPI-U-RS limits are rebuilt for parity, and the shared range is the narrower one", {
-  stata <- build_wage_bounds(cpi_u_rs_annual_fun(file.path(config$paths$suppdata, "cpiurs_extended.csv"), projection_file))
+  stata <- build_wage_bounds(cpi_u_rs_annual_fun(
+    file.path(config$paths$suppdata, "cpiurs_extended.csv"),
+    projection_file
+  ))
   # values from documentation/docs/misc/extremewages.csv (Stata)
   expect_equal(stata$wage_upper[stata$year == 1962], 26.98)
   expect_equal(stata$wage_upper[stata$year == 2026], 260.22)
@@ -40,7 +43,11 @@ test_that("config and release metadata resolve", {
   release <- read_release_month(file.path(repo_dir, "config/release.yml"))
   expect_equal(max(pipeline_years(config, release)), as.integer(substr(latest, 1, 4)))
   # release values stay out of config, so a release doesn't rebuild every target
-  expect_false(any(c("latest_year", "latest_month", "years", "workers", "docs_worker_tasks_max") %in% names(config)))
-  expect_match(data_label("basic", read_release_version(file.path(repo_dir, "config/release.yml"))),
-               "^EPI CPS Basic Monthly Extracts, Version [0-9]{4}\\.[0-9]+\\.[0-9]+$")
+  expect_false(any(
+    c("latest_year", "latest_month", "years", "workers", "docs_worker_tasks_max") %in% names(config)
+  ))
+  expect_match(
+    data_label("basic", read_release_version(file.path(repo_dir, "config/release.yml"))),
+    "^EPI CPS Basic Monthly Extracts, Version [0-9]{4}\\.[0-9]+\\.[0-9]+$"
+  )
 })

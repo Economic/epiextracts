@@ -10,11 +10,17 @@
 #' Stata, so it keeps full precision (e.g. Unicon's 9451204315 code in March
 #' 1963 faminc); so does a column listed in double_storage (`keep_double`).
 store_values <- function(x, integer = FALSE, keep_double = FALSE) {
-  if (!is.numeric(x)) return(x)
+  if (!is.numeric(x)) {
+    return(x)
+  }
   v <- x[!is.na(x)]
   whole <- all(v == round(v))
-  if (whole && all(abs(v) < .Machine$integer.max)) return(as.integer(x))
-  if ((whole && integer) || keep_double) return(as.numeric(x))
+  if (whole && all(abs(v) < .Machine$integer.max)) {
+    return(as.integer(x))
+  }
+  if ((whole && integer) || keep_double) {
+    return(as.numeric(x))
+  }
   float_round(x)
 }
 
@@ -35,7 +41,9 @@ label_extract <- function(data, registry, value_labels, sample, label) {
   var_labels <- sample_labels(registry, sample)
   value_labels <- sample_value_labels(value_labels, sample, unique(data$year))
   integer_vars <- registry$variable[registry[["stata_type"]] %in% "integer"]
-  keep_double <- double_storage$variable[double_storage$sample == sample & double_storage$year %in% unique(data$year)]
+  keep_double <- double_storage$variable[
+    double_storage$sample == sample & double_storage$year %in% unique(data$year)
+  ]
   data <- data[, columns]
   for (v in columns) {
     data[[v]] <- store_values(data[[v]], v %in% integer_vars, v %in% keep_double)
@@ -60,27 +68,49 @@ notes_for <- function(notes, sample) notes[notes$sample == sample, ]
 #' lists the wages-stage variables, which Stata's annual files store as float
 #' (see write_stata_dta()). A partial year's monthly files are compressed
 #' after the wage adjustments (create_extracts.ado), so there they shrink too.
-write_extract <- function(data, sample, output_dir, spec, format = c("feather", "dta"), notes = NULL,
-                          uncompressed = character(0), integer_vars = character(0)) {
+write_extract <- function(
+  data,
+  sample,
+  output_dir,
+  spec,
+  format = c("feather", "dta"),
+  notes = NULL,
+  uncompressed = character(0),
+  integer_vars = character(0)
+) {
   format <- match.arg(format)
   # no file for years without the sample (ORG before 1979)
-  if (nrow(data) == 0) return(character(0))
+  if (nrow(data) == 0) {
+    return(character(0))
+  }
   write_file <- function(d, file) {
     fs::dir_create(fs::path_dir(file))
-    if (format == "feather") arrow::write_feather(d, file) else write_stata_dta(d, file, notes, uncompressed = uncompressed, integer_vars = integer_vars)
+    if (format == "feather") {
+      arrow::write_feather(d, file)
+    } else {
+      write_stata_dta(d, file, notes, uncompressed = uncompressed, integer_vars = integer_vars)
+    }
     file
   }
   yr <- spec$year
-  if (spec$partial) uncompressed <- character(0)
+  if (spec$partial) {
+    uncompressed <- character(0)
+  }
   if (!spec$partial) {
     return(write_file(data, file.path(output_dir, sprintf("epi_cps%s_%d.%s", sample, yr, format))))
   }
-  purrr::map_chr(sort(unique(data$month)), ~ {
-    # filtering keeps the column labels; the data label is copied over
-    month_data <- data[data$month == .x, ]
-    attr(month_data, "label") <- attr(data, "label")
-    write_file(month_data, file.path(output_dir, sprintf("epi_cps%s_%d_%d.%s", sample, yr, .x, format)))
-  })
+  purrr::map_chr(
+    sort(unique(data$month)),
+    ~ {
+      # filtering keeps the column labels; the data label is copied over
+      month_data <- data[data$month == .x, ]
+      attr(month_data, "label") <- attr(data, "label")
+      write_file(
+        month_data,
+        file.path(output_dir, sprintf("epi_cps%s_%d_%d.%s", sample, yr, .x, format))
+      )
+    }
+  )
 }
 
 create_csv <- function(data, file) {

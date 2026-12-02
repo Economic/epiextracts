@@ -1,6 +1,12 @@
 test_that("a year's summary has monthly stats, yearly values and key duplicates", {
-  x <- tibble::tibble(year = 2020L, month = c(1L, 1L, 2L, 2L), hrhhid = c("a", "b", "a", "b"),
-                      pulineno = 1, wage = c(10, 20, NA, 30), s = c("x", "", "y", "y"))
+  x <- tibble::tibble(
+    year = 2020L,
+    month = c(1L, 1L, 2L, 2L),
+    hrhhid = c("a", "b", "a", "b"),
+    pulineno = 1,
+    wage = c(10, 20, NA, 30),
+    s = c("x", "", "y", "y")
+  )
   out <- summarise_year(x, "basic")
   expect_equal(nrow(out), 1)
   m <- summary_table(out, "months")
@@ -29,10 +35,20 @@ test_that("variables with many distinct values keep only their count", {
 })
 
 test_that("summaries keep value counts, fractions, area pairs and rule breaks", {
-  x <- tibble::tibble(year = 2010, month = c(1, 1, 2, 2), hours = c(40, 40.5, 20, NA), emp = c(1, 1, 0, 0),
-                      statefips = c(12, 12, 6, 6), countyfips = c(86, 86, 37, 0))
-  rules <- tibble::tibble(rule = c("hours_employed", "needs_other"), samples = c(NA, NA),
-                          expression = c("is.na(hours) | emp == 1", "is.na(other)"), description = "")
+  x <- tibble::tibble(
+    year = 2010,
+    month = c(1, 1, 2, 2),
+    hours = c(40, 40.5, 20, NA),
+    emp = c(1, 1, 0, 0),
+    statefips = c(12, 12, 6, 6),
+    countyfips = c(86, 86, 37, 0)
+  )
+  rules <- tibble::tibble(
+    rule = c("hours_employed", "needs_other"),
+    samples = c(NA, NA),
+    expression = c("is.na(hours) | emp == 1", "is.na(other)"),
+    description = ""
+  )
   s <- summarise_year(x, "basic", rules)
   months <- summary_table(s, "months")
   expect_equal(months$n_not_whole[months$variable == "hours"], c(1L, 0L))

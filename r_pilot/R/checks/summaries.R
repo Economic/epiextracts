@@ -41,8 +41,15 @@ summary_pairs <- list(c("statefips", "countyfips"))
 #'   per month, rows checked (expression not NA) and rows that break it
 summarise_year <- function(extract, sample, rules = NULL) {
   if (nrow(extract) == 0) {
-    return(tibble::tibble(sample = character(), year = integer(), months = list(), variables = list(),
-                          keys = list(), pairs = list(), rules = list()))
+    return(tibble::tibble(
+      sample = character(),
+      year = integer(),
+      months = list(),
+      variables = list(),
+      keys = list(),
+      pairs = list(),
+      rules = list()
+    ))
   }
   year <- as.integer(extract$year[1])
   # row positions of each month, computed once for every variable
@@ -50,7 +57,9 @@ summarise_year <- function(extract, sample, rules = NULL) {
   by_month <- split(seq_along(months), months)
   month_values <- as.integer(names(by_month))
   n_rows <- lengths(by_month, use.names = FALSE)
-  count_by_month <- function(flag) vapply(by_month, function(i) sum(flag[i], na.rm = TRUE), integer(1), USE.NAMES = FALSE)
+  count_by_month <- function(flag) {
+    purrr::map_int(unname(by_month), ~ sum(flag[.x], na.rm = TRUE))
+  }
 
   stats <- purrr::map(names(extract), function(v) {
     x <- extract[[v]]
@@ -59,16 +68,26 @@ summarise_year <- function(extract, sample, rules = NULL) {
     # per month: min/max/mean of the values present and how many have a fraction
     month_stats <- purrr::map(by_month, function(i) {
       present <- x[i][!missing[i]]
-      if (text || length(present) == 0) return(c(NA_real_, NA_real_, NA_real_, NA_real_))
+      if (text || length(present) == 0) {
+        return(c(NA_real_, NA_real_, NA_real_, NA_real_))
+      }
       present <- as.double(present)
-      c(min(present, na.rm = TRUE), max(present, na.rm = TRUE), mean(present, na.rm = TRUE),
-        sum(present != round(present), na.rm = TRUE))
+      c(
+        min(present, na.rm = TRUE),
+        max(present, na.rm = TRUE),
+        mean(present, na.rm = TRUE),
+        sum(present != round(present), na.rm = TRUE)
+      )
     })
     month_stats <- unname(do.call(rbind, month_stats))
     months_tbl <- tibble::tibble(
-      variable = v, month = month_values, n = n_rows,
+      variable = v,
+      month = month_values,
+      n = n_rows,
       n_missing = count_by_month(missing),
-      min = month_stats[, 1], max = month_stats[, 2], mean = month_stats[, 3],
+      min = month_stats[, 1],
+      max = month_stats[, 2],
+      mean = month_stats[, 3],
       n_not_whole = as.integer(month_stats[, 4])
     )
     # over the year: the distinct values present and their rows
@@ -76,9 +95,12 @@ summarise_year <- function(extract, sample, rules = NULL) {
     distinct <- sort(unique(present))
     kept <- length(distinct) <= max_kept_values
     variables_tbl <- tibble::tibble(
-      variable = v, n_distinct = length(distinct),
+      variable = v,
+      n_distinct = length(distinct),
       values = list(if (kept) distinct else NULL),
-      counts = list(if (kept) tabulate(match(present, distinct), nbins = length(distinct)) else NULL),
+      counts = list(
+        if (kept) tabulate(match(present, distinct), nbins = length(distinct)) else NULL
+      ),
       constant_value = if (length(distinct) == 1) as.character(distinct) else NA_character_
     )
     list(months = months_tbl, variables = variables_tbl)
@@ -92,44 +114,78 @@ summarise_year <- function(extract, sample, rules = NULL) {
 
   # rows whose identifiers repeat another row's, per month
   key_cols <- intersect(sample_join_keys(sample), names(extract))
-  duplicate <- if (length(key_cols) > 0) vctrs::vec_duplicate_detect(extract[key_cols]) else rep(NA, nrow(extract))
-  keys_tbl <- tibble::tibble(sample = sample, year = year, month = month_values, n = n_rows,
-                             n_duplicate = count_by_month(duplicate),
-                             keys = paste(key_cols, collapse = ", "))
+  duplicate <- if (length(key_cols) > 0) {
+    vctrs::vec_duplicate_detect(extract[key_cols])
+  } else {
+    rep(NA, nrow(extract))
+  }
+  keys_tbl <- tibble::tibble(
+    sample = sample,
+    year = year,
+    month = month_values,
+    n = n_rows,
+    n_duplicate = count_by_month(duplicate),
+    keys = paste(key_cols, collapse = ", ")
+  )
 
   # combinations of the area code pairs present in the extract
   pairs_tbl <- summary_pairs |>
     purrr::keep(~ all(.x %in% names(extract))) |>
     purrr::map(function(p) {
       both <- extract[!is.na(extract[[p[1]]]) & !is.na(extract[[p[2]]]), p]
-      combos <- vctrs::vec_count(tibble::tibble(value1 = as.double(both[[1]]), value2 = as.double(both[[2]])), sort = "none")
-      tibble::tibble(sample = sample, year = year, variables = paste(p, collapse = ", "),
-                     value1 = combos$key$value1, value2 = combos$key$value2, n = combos$count)
+      combos <- vctrs::vec_count(
+        tibble::tibble(value1 = as.double(both[[1]]), value2 = as.double(both[[2]])),
+        sort = "none"
+      )
+      tibble::tibble(
+        sample = sample,
+        year = year,
+        variables = paste(p, collapse = ", "),
+        value1 = combos$key$value1,
+        value2 = combos$key$value2,
+        n = combos$count
+      )
     }) |>
     dplyr::bind_rows()
 
   # rows breaking each rule that applies here, per month
   rules_tbl <- summarise_rules(extract, sample, rules, by_month, month_values, year)
 
-  tibble::tibble(sample = sample, year = year, months = list(months_tbl),
-                 variables = list(variables_tbl), keys = list(keys_tbl),
-                 pairs = list(pairs_tbl), rules = list(rules_tbl))
+  tibble::tibble(
+    sample = sample,
+    year = year,
+    months = list(months_tbl),
+    variables = list(variables_tbl),
+    keys = list(keys_tbl),
+    pairs = list(pairs_tbl),
+    rules = list(rules_tbl)
+  )
 }
 
 #' Rows checked and rows breaking each rule, per month. A rule applies when
 #' its `samples` (";"-separated, blank = every sample) include `sample` and
 #' every column its expression names is in the extract.
 summarise_rules <- function(extract, sample, rules, by_month, month_values, year) {
-  if (is.null(rules) || nrow(rules) == 0) return(tibble::tibble())
-  applies <- is.na(rules$samples) | purrr::map_lgl(strsplit(dplyr::coalesce(rules$samples, ""), ";"), ~ sample %in% .x)
+  if (is.null(rules) || nrow(rules) == 0) {
+    return(tibble::tibble())
+  }
+  applies <- is.na(rules$samples) |
+    purrr::map_lgl(strsplit(dplyr::coalesce(rules$samples, ""), ";"), ~ sample %in% .x)
   purrr::map(which(applies), function(r) {
     expression <- rlang::parse_expr(rules$expression[r])
-    if (!all(all.vars(expression) %in% names(extract))) return(NULL)
+    if (!all(all.vars(expression) %in% names(extract))) {
+      return(NULL)
+    }
     # TRUE = holds, FALSE = broken, NA = not checked (a column is missing)
     holds <- eval(expression, extract, baseenv())
-    tibble::tibble(sample = sample, year = year, month = month_values, rule = rules$rule[r],
-                   n_checked = vapply(by_month, function(i) sum(!is.na(holds[i])), integer(1), USE.NAMES = FALSE),
-                   n_broken = vapply(by_month, function(i) sum(!holds[i], na.rm = TRUE), integer(1), USE.NAMES = FALSE))
+    tibble::tibble(
+      sample = sample,
+      year = year,
+      month = month_values,
+      rule = rules$rule[r],
+      n_checked = purrr::map_int(unname(by_month), ~ sum(!is.na(holds[.x]))),
+      n_broken = purrr::map_int(unname(by_month), ~ sum(!holds[.x], na.rm = TRUE))
+    )
   }) |>
     dplyr::bind_rows()
 }

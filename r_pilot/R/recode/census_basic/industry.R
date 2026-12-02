@@ -14,12 +14,24 @@ recode_indcode <- function(peio1icd) {
 
 # --- occcode (generate_occcode.do): peio1ocd, renamed ptio1ocd from 2021m3 --
 recode_occcode <- function(year, month, peio1ocd, ptio1ocd) {
-  occcode <- dplyr::if_else(ym(year, month) <= ym(2021, 2), as.numeric(peio1ocd), as.numeric(ptio1ocd))
+  occcode <- dplyr::if_else(
+    ym(year, month) <= ym(2021, 2),
+    as.numeric(peio1ocd),
+    as.numeric(ptio1ocd)
+  )
   dplyr::if_else(occcode < 1, NA_real_, occcode)
 }
 
 # --- Census industry/occupation recodes, 2003+ (generate_dind03/mind03/docc03/mocc03.do)
-recode_dind03 <- function(prdtind1, year) nonnegative(dplyr::if_else(year >= 2003, as.numeric(prdtind1), NA_real_))
-recode_mind03 <- function(prmjind1, year) nonnegative(dplyr::if_else(year >= 2003, as.numeric(prmjind1), NA_real_))
-recode_docc03 <- function(prdtocc1, year) nonnegative(dplyr::if_else(year >= 2003, as.numeric(prdtocc1), NA_real_))
-recode_mocc03 <- function(prmjocc1, year) nonnegative(dplyr::if_else(year >= 2003, as.numeric(prmjocc1), NA_real_))
+recode_dind03 <- function(prdtind1, year) {
+  nonnegative(dplyr::if_else(year >= 2003, as.numeric(prdtind1), NA_real_))
+}
+recode_mind03 <- function(prmjind1, year) {
+  nonnegative(dplyr::if_else(year >= 2003, as.numeric(prmjind1), NA_real_))
+}
+recode_docc03 <- function(prdtocc1, year) {
+  nonnegative(dplyr::if_else(year >= 2003, as.numeric(prdtocc1), NA_real_))
+}
+recode_mocc03 <- function(prmjocc1, year) {
+  nonnegative(dplyr::if_else(year >= 2003, as.numeric(prmjocc1), NA_real_))
+}

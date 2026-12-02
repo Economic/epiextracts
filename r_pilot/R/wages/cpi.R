@@ -41,9 +41,13 @@ build_wage_bounds <- function(cpi, years = integer()) {
   # every year with wages needs a limit
   missing_years <- setdiff(years, cpi$year)
   if (length(missing_years) > 0) {
-    stop("No price index for ", paste(missing_years, collapse = ", "),
-         ": add the year's CBO CPI-U level to config/cpi_projection.yml ",
-         "(or update realtalk once the year's C-CPI-U is out)", call. = FALSE)
+    stop(
+      "No price index for ",
+      paste(missing_years, collapse = ", "),
+      ": add the year's CBO CPI-U level to config/cpi_projection.yml ",
+      "(or update realtalk once the year's C-CPI-U is out)",
+      call. = FALSE
+    )
   }
   cpibase <- cpi$price_index[cpi$year == 1989]
   dplyr::transmute(
