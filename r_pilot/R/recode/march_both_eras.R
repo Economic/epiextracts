@@ -5,7 +5,7 @@
 # Comparisons with no `~= .` guard in the scripts use as_stata() (missing is
 # larger than any number in Stata).
 
-# --- weights (generate_asecwgt/hhwgt/famwgt.do) ---------------------------------
+# --- weights ----------------------------------------------------------------
 
 # the largest value of x among a group's rows where `where` holds (missing if
 # none), for every row: Stata's bysort g: egen max(cond(where, x, .))
@@ -26,14 +26,13 @@ reference_person_weight <- function(asecwgt, family, is_reference, is_unrelated)
   dplyr::if_else(is_unrelated %in% TRUE, asecwgt, weight)
 }
 
-# --- demographics (generate_age/female/hispanic/wb*.do, citistat, citizen,
-# married, veteran) --------------------------------------------------------
+# --- demographics -------------------------------------------------------------
 
 recode_citizen_march <- function(citistat) {
   dplyr::case_when(citistat == 5 ~ 0, citistat >= 1 & citistat <= 4 ~ 1, TRUE ~ NA_real_)
 }
 
-# --- hours and earnings (generate_paidhre/hours*/earnhour/a_earnhour.do) ---------
+# --- hours and earnings -----------------------------------------------------
 # earnings questions from 1979
 
 march_hours_vary <- function(hours) {
@@ -51,7 +50,7 @@ march_allocated <- function(amount, flag) {
   dplyr::if_else(positive, dplyr::if_else(flag %in% c(1, 4), 1, 0), NA_real_)
 }
 
-# --- family (generate_i_faminc/ownchild/famrel.do) -----------------------------
+# --- family -----------------------------------------------------------------
 #' family income in 14 categories: hfminc in 1988 and 1990-1997 (none in
 #' 1989), h_faminc 1998-2004 (codes 0-10 up one, 11-12 into 12); hufaminc
 #' 2005-2009 and hefaminc 2010-2018 (12-13 into 12, above down one); from 2019
@@ -69,7 +68,7 @@ march_faminc_old <- function(x) {
   )
 }
 
-# --- industry and occupation (generate_indcode/occcode/mind16/...03.do) --------
+# --- industry and occupation ------------------------------------------------
 # Unicon ind: 1962 code 44 and 1963-1967 codes 45 and 99 are armed forces or
 # not in universe; 0 is missing from 1968
 
@@ -150,7 +149,7 @@ recode_mind16_march <- function(indcode, year) {
   )
 }
 
-# --- income (generate_earn/wagesal/faminc/famern/famiws/hhinc/hhpct.do) --------
+# --- income -----------------------------------------------------------------
 # Amounts as the files carry them, from the year each first appears
 
 march_income_universe <- function(x, age, year) {
@@ -159,7 +158,7 @@ march_income_universe <- function(x, age, year) {
   dplyr::if_else(!is.na(age) & age < youngest, NA_real_, as.numeric(x))
 }
 
-# --- annual work (generate_hoursly/wrkly/weeksly/i_weeksly/cowly/lookdurly.do)
+# --- annual work -------------------------------------------------------------
 # usual weekly hours last year from 1976; 0 is missing
 
 march_weeks <- function(weeks) dplyr::if_else(weeks >= 1 & weeks <= 52, as.numeric(weeks), NA_real_)
@@ -175,7 +174,7 @@ march_weeks_interval <- function(weeks) {
   )
 }
 
-# --- health insurance (generate_hicov*/hi*ly/hiown*.do) -------------------------
+# --- health insurance -------------------------------------------------------
 # Census and Unicon code coverage items 1 yes, 2 no (0 not in universe).
 # The hicovly* "any coverage" series are Stata logical expressions: 1 when
 # any listed item is 1, otherwise 0 (missing items count as not covered).
@@ -193,16 +192,14 @@ march_other_coverage <- function(champ, hiihsly) {
 
 march_premium <- function(x) dplyr::case_when(x %in% 1:2 ~ 1, x == 3 ~ 0, TRUE ~ NA_real_)
 
-# --- housing and family (generate_foodstamps/pubhouse/hhtenure/rentsub/
-# dhhtype/famkind/disability/parent/redesign.do) ---------------------------------
+# --- housing and family -------------------------------------------------------
 
 # detailed household type from 1976: codes 3-4 combined, higher codes down one
 march_hhtype_detail <- function(x) {
   dplyr::case_when(x < 3 ~ as.numeric(x), x %in% 3:4 ~ 3, x > 4 ~ x - 1, TRUE ~ NA_real_)
 }
 
-# --- official poverty (generate_offpovuniverse/offfaminc/offpovcut/offpov/
-# povlev/povrate.do) ----------------------------------------------------------------
+# --- official poverty ---------------------------------------------------------
 
 march_household <- function(hrhhid, hserial) paste(hrhhid, hserial)
 

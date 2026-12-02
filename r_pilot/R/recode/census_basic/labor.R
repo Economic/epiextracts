@@ -37,7 +37,7 @@ recode_pubsec <- function(peio1cow) {
   dplyr::if_else(peio1cow >= 1 & peio1cow <= 3, 1, pubsec, missing = pubsec)
 }
 
-# --- labor force detail (generate_dlfstat/emphrs/whyabsent/whyunemp.do) ----
+# --- labor force detail ----------------------------------------------------
 # raw codes kept as-is; only "not in universe" (-1) is set missing
 drop_niu <- function(x) {
   x <- as.numeric(x)
@@ -48,7 +48,7 @@ recode_emphrs <- function(premphrs) drop_niu(premphrs)
 recode_whyabsent <- function(peabsrsn) drop_niu(peabsrsn)
 recode_whyunemp <- function(pruntype) drop_niu(pruntype)
 
-# --- job changes and multiple jobs (generate_samejob/multjobs/numjobs.do) --
+# --- job changes and multiple jobs -----------------------------------------
 recode_samejob <- function(puiodp1) yes_no(puiodp1)
 # Notes:
 # - Universe = employed or unemployed
@@ -63,7 +63,7 @@ recode_numjobs <- function(emp, pemjnum) {
   stata_replace(numjobs, pemjnum %in% 2:4, pemjnum)
 }
 
-# --- class of worker (generate_cow1/cow2/selfemp/selfinc/pub*.do) -----------
+# --- class of worker --------------------------------------------------------
 # indicators are 0 for anyone with a class of worker, 1 for the matching class
 class_indicator <- function(peio1cow, class) {
   has_class <- !is.na(peio1cow) & peio1cow >= 1
@@ -95,7 +95,7 @@ recode_selfemp <- function(peio1cow) class_indicator(peio1cow, 7)
 recode_cow1 <- function(peio1cow) dplyr::if_else(peio1cow <= 0, NA_real_, as.numeric(peio1cow))
 recode_cow2 <- function(peio2cow) dplyr::if_else(peio2cow <= 0, NA_real_, as.numeric(peio2cow))
 
-# --- unemployment durations (generate_unempdur/lookdur.do) ------------------
+# --- unemployment durations -------------------------------------------------
 recode_unempdur <- function(prunedur) nonnegative(prunedur)
 # Notes:
 # - Definition/universe changes: 1973-1988, 1989-1993, 1994-present
@@ -118,7 +118,7 @@ recode_ptecon <- function(prwkstat) {
 }
 recode_ftptstat <- function(prwkstat) dplyr::if_else(prwkstat <= 0, NA_real_, as.numeric(prwkstat))
 
-# --- hours (generate_hoursu2/hoursut/hourslw1/hourslw2/hourslwt.do) ---------
+# --- hours ------------------------------------------------------------------
 recode_hoursu2 <- function(pehrusl2) nonnegative(pehrusl2)
 recode_hoursut <- function(pehruslt) nonnegative(pehruslt)
 recode_hourslw1 <- function(pehract1) nonnegative(pehract1)
@@ -129,7 +129,7 @@ recode_hourslw2 <- function(pehract2) nonnegative(pehract2)
 # - Top-code 1994-present: 198
 recode_hourslwt <- function(pehractt) nonnegative(pehractt)
 
-# --- hours vary (generate_hoursvary/hoursvary2/hoursvaryt.do) ---------------
+# --- hours vary -------------------------------------------------------------
 # -4 is Census's "hours vary" code. The unguarded `>= 0` in Stata is true for
 # missing, so missing raw hours count as "do not vary".
 hours_vary <- function(hours) {

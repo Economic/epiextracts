@@ -5,7 +5,7 @@
 # doesn't have. Each function's arguments are the columns it reads (see
 # R/core/registry.R).
 
-# --- ids and dates (generate_year/month/hrhhid/hhid/personid/pulineno.do) --
+# --- ids and dates ---------------------------------------------------------
 # year and month come from the file's date, as in Stata (1994-1997 files only
 # have a 2-digit hryear)
 # Notes:

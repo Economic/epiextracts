@@ -22,7 +22,7 @@ recode_occcode <- function(year, month, peio1ocd, ptio1ocd) {
   dplyr::if_else(occcode < 1, NA_real_, occcode)
 }
 
-# --- Census industry/occupation recodes, 2003+ (generate_dind03/mind03/docc03/mocc03.do)
+# --- Census industry/occupation recodes, 2003+ ------------------------------
 # Notes:
 # - Detailed industry recode by Census, consistent for 2003-present
 recode_dind03 <- function(prdtind1, year) {

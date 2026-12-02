@@ -100,7 +100,7 @@ recode_tc_weekpay <- function(weekpay_noadj, ptwk, year, month) {
   dplyr::if_else(ym(year, month) >= ym(2023, 4) & !is.na(weekpay_noadj), as.numeric(ptwk), tc)
 }
 
-# --- allocation and top-code flags (generate_a_weekpay/a_earnhour/tc_earnhour.do)
+# --- allocation and top-code flags ------------------------------------------
 # BLS allocation flags start 1995m9; `weekpay` is weekpay_noadj, as in tc_weekpay
 allocated <- function(amount, flag, year, month) {
   has_amount <- ym(year, month) >= ym(1995, 9) & !is.na(amount) & amount > 0
@@ -116,7 +116,7 @@ recode_tc_earnhour <- function(earnhour, pthr) {
   dplyr::if_else(is.na(earnhour), NA_real_, as.numeric(pthr))
 }
 
-# --- overtime, tips and commissions (generate_otcrec/otcamt.do), hourly workers
+# --- overtime, tips and commissions, hourly workers -------------------------
 recode_otcrec <- function(paidhre, peernuot) {
   dplyr::case_when(
     paidhre == 1 & peernuot == 2 ~ 0,

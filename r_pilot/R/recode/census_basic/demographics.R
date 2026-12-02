@@ -253,7 +253,7 @@ recode_gradeatn <- function(peeduca) {
 # --- schenrl -----------------------------------------------------------------
 recode_schenrl <- function(peschenr) yes_no(peschenr)
 
-# --- family (generate_famrel/ownchild/agechild.do) ---------------------------
+# --- family ------------------------------------------------------------------
 recode_famrel <- function(prfamrel) nonnegative(prfamrel)
 
 # own children counted for family reference people and spouses, from 1999m11

@@ -138,7 +138,7 @@ recode_mind16 <- function(indcode, year) {
   }
 }
 
-# --- era classifications (generate_ind90..ind22.do, generate_occ90..occ18.do)
+# --- era classifications ----------------------------------------------------
 # the original code, kept only in the years its Census classification was used
 recode_ind70 <- function(indcode, year, month) {
   in_window(indcode, year, month, c(1973, 1), c(1982, 12))

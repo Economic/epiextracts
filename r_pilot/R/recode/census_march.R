@@ -5,7 +5,7 @@
 # Census Basic or Unicon Basic functions. Stata runs each March file as
 # March of its year with $earnerinfo = $basicfile = 0.
 
-# --- identifiers (generate_minsamp/hrhhid/hrhhid2/pulineno/hserial.do) ------
+# --- identifiers ------------------------------------------------------------
 
 recode_minsamp_census_march <- function(m_h_mis) as.numeric(m_h_mis)
 
@@ -28,7 +28,7 @@ recode_pulineno_census_march <- function(m_a_lineno) as.numeric(m_a_lineno)
 
 recode_hserial_census_march <- function(m_h_seq) as.numeric(m_h_seq)
 
-# --- household and family structure (generate_famid/personid/hhtype/famtype.do)
+# --- household and family structure -----------------------------------------
 
 recode_famid_census_march <- function(m_a_famnum) as.numeric(m_a_famnum)
 
@@ -41,7 +41,7 @@ recode_hhtype_census_march <- function(m_hrhtype) as.numeric(m_hrhtype)
 
 recode_famtype_census_march <- function(m_a_famtyp) as.numeric(m_a_famtyp)
 
-# --- weights (generate_asecwgt/hhwgt/famwgt.do) ---------------------------------
+# --- weights ----------------------------------------------------------------
 
 # Notes:
 # - Population controls match Census's published historical income tables
@@ -131,7 +131,7 @@ recode_famwgt_census_march <- function(
   dplyr::if_else(famwgt <= 0, NA_real_, famwgt)
 }
 
-# --- geography (generate_statefips/countyfips/metstat.do) ---------------------
+# --- geography --------------------------------------------------------------
 
 # 1998-2000 the Census state code (hg_st60, which keeps its own value labels:
 # see value_label_overrides), then gestfips
@@ -159,8 +159,7 @@ recode_metstat_census_march <- function(m_hmsa_r, m_gtmetsta, year) {
   yes_no(if (unique(year) <= 2004) m_hmsa_r else m_gtmetsta)
 }
 
-# --- demographics (generate_age/female/hispanic/wb*.do, citistat, citizen,
-# married, veteran) --------------------------------------------------------
+# --- demographics -------------------------------------------------------------
 recode_raw_age_census_march <- function(m_a_age) as.numeric(m_a_age)
 recode_female_census_march <- function(m_a_sex) recode_female_unicon(m_a_sex)
 
@@ -244,7 +243,7 @@ recode_veteran_census_march <- function(m_a_vet, m_peafever, m_peafwhn1, year) {
   stata_replace(veteran, m_peafwhn1 >= 1 & m_peafwhn1 <= 9, 1)
 }
 
-# --- education (generate_gradehi/gradeatn/educ.do) -----------------------------
+# --- education --------------------------------------------------------------
 # highest grade attended: grdhi less one (1968-1987) or as is (1988-1991)
 
 recode_gradeatn_census_march <- function(m_a_hga) {
@@ -256,7 +255,7 @@ recode_educ_census_march <- function(m_a_hga) recode_educ(m_a_hga)
 
 recode_schenrl_census_march <- function(m_a_enrlw) yes_no(m_a_enrlw)
 
-# --- labor force (generate_lfstat/dlfstat/whyabsent/whyunemp.do, ...) ---------
+# --- labor force ------------------------------------------------------------
 # employment status recode: _esr through 1993 (1-2 employed, 3 unemployed,
 # 7 not in the labor force; 4-6 missing), then mlr
 
@@ -274,7 +273,7 @@ recode_whyunemp_census_march <- function(m_pruntype) {
   dplyr::if_else(m_pruntype %in% 0, NA_real_, as.numeric(m_pruntype))
 }
 
-# --- class of worker (generate_selfemp/selfinc/cow1/pub*.do) -------------------
+# --- class of worker --------------------------------------------------------
 # Unicon class codes: 1962 (0 private, 1 government, 2 self-employed),
 # 1963-1987 (1 private, 2 government, 3 self-employed, 4-5 other), 1988-1997
 # (1 private, 2-4 federal/state/local, 5 self-employed incorporated, 6
@@ -311,7 +310,7 @@ recode_cow1_census_march <- function(m_peio1cow) recode_cow1(m_peio1cow)
 recode_unmem_census_march <- function(m_a_unmem) yes_no(m_a_unmem)
 recode_uncov_census_march <- function(m_a_uncov) yes_no(m_a_uncov)
 
-# --- unemployment and work status (generate_unempdur/discwork/ftptstat.do) ------
+# --- unemployment and work status -------------------------------------------
 # weeks looking for work from 1968 (positive values)
 
 recode_unempdur_census_march <- function(m_a_wkslk) {
@@ -324,7 +323,7 @@ recode_discwork_census_march <- function(m_prdisc) recode_discwork(m_prdisc)
 # - Not in labor force is coded 1; IPUMS WKSTAT includes it in NIU
 recode_ftptstat_census_march <- function(m_prwkstat) recode_ftptstat(m_prwkstat)
 
-# --- hours and earnings (generate_paidhre/hours*/earnhour/a_earnhour.do) ---------
+# --- hours and earnings -----------------------------------------------------
 # earnings questions from 1979
 
 recode_paidhre_census_march <- function(m_a_hrlywk) yes_no(m_a_hrlywk)
@@ -364,7 +363,7 @@ recode_a_earnhour_census_march <- function(earnhour, m_aphrs, m_a1hrs, m_axhrs, 
   march_allocated(earnhour, flag)
 }
 
-# --- family (generate_i_faminc/ownchild/famrel.do) -----------------------------
+# --- family -----------------------------------------------------------------
 
 # Notes:
 # - Census imputes hefaminc to remove missing — zero or near-zero missing rates reflect Census
@@ -408,10 +407,7 @@ recode_ownchild_census_march <- function(m_fownu18) as.numeric(m_fownu18)
 
 recode_famrel_census_march <- function(m_a_famrel) nonnegative(m_a_famrel)
 
-# --- industry and occupation (generate_indcode/occcode/mind16/...03.do) --------
-# Unicon ind: 1962 code 44 and 1963-1967 codes 45 and 99 are armed forces or
-# not in universe; 0 is missing from 1968
-
+# --- industry and occupation ------------------------------------------------
 # a_ind through 2002, then peioind; 0 is missing
 recode_indcode_census_march <- function(m_a_ind, m_peioind, year) {
   indcode <- if (unique(year) <= 2002) m_a_ind else m_peioind
@@ -443,7 +439,7 @@ march_recode_2003 <- function(x, year, lowest) {
   dplyr::if_else(year >= 2003 & x >= lowest, as.numeric(x), NA_real_)
 }
 
-# --- income (generate_earn/wagesal/faminc/famern/famiws/hhinc/hhpct.do) --------
+# --- income -----------------------------------------------------------------
 # Amounts as the files carry them, from the year each first appears
 
 recode_earn_census_march <- function(m_pearnval) as.numeric(m_pearnval)
@@ -467,7 +463,7 @@ recode_wagesal_census_march <- function(m_wsal_val, age, year) {
   march_income_universe(m_wsal_val, age, year)
 }
 
-# --- annual work (generate_hoursly/wrkly/weeksly/i_weeksly/cowly/lookdurly.do)
+# --- annual work -------------------------------------------------------------
 # usual weekly hours last year from 1976; 0 is missing
 
 recode_hoursly_census_march <- function(m_hrswk) {
@@ -496,7 +492,7 @@ recode_lookdurly_census_march <- function(m_welknw, m_nwlkwk) {
   stata_replace(lookdurly, m_nwlkwk == 0 & lookdurly > 0, 0)
 }
 
-# --- health insurance (generate_hicov*/hi*ly/hiown*.do) -------------------------
+# --- health insurance -------------------------------------------------------
 # Census and Unicon code coverage items 1 yes, 2 no (0 not in universe).
 # The hicovly* "any coverage" series are Stata logical expressions: 1 when
 # any listed item is 1, otherwise 0 (missing items count as not covered).
@@ -673,8 +669,7 @@ recode_penplan_census_march <- function(m_penplan) yes_no(m_penplan)
 # - 1980-present universe: Employer-provided pension plan
 recode_penincl_census_march <- function(m_penincl) yes_no(m_penincl)
 
-# --- housing and family (generate_foodstamps/pubhouse/hhtenure/rentsub/
-# dhhtype/famkind/disability/parent/redesign.do) ---------------------------------
+# --- housing and family -------------------------------------------------------
 
 recode_foodstamps_census_march <- function(m_hfoodsp) yes_no(m_hfoodsp)
 
@@ -719,8 +714,7 @@ recode_redesign_census_march <- function(m_redesign, year) {
   dplyr::if_else(year == 2014 & m_redesign %in% 0:1, as.numeric(m_redesign), NA_real_)
 }
 
-# --- official poverty (generate_offpovuniverse/offfaminc/offpovcut/offpov/
-# povlev/povrate.do) ----------------------------------------------------------------
+# --- official poverty ---------------------------------------------------------
 
 # Notes:
 # - Universe definition from 1980-present: all persons except for unrelated individuals under age

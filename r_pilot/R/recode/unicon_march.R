@@ -5,7 +5,7 @@
 # March file as March of its year with $earnerinfo = $basicfile = 0. Rows
 # arrive in file order (Unicon record order), which some rules use.
 
-# --- identifiers (generate_minsamp/hrhhid/hrhhid2/pulineno/hserial.do) ------
+# --- identifiers ------------------------------------------------------------
 
 # month in sample: code 9 is missing in 1962 and 1967
 # Notes:
@@ -87,7 +87,7 @@ recode_hserial_unicon_march <- function(u__hhid, u_famdesc, u_recnum, u_hhseq, y
   as.numeric(vctrs::vec_rank(key, ties = "dense", incomplete = "na"))
 }
 
-# --- household and family structure (generate_famid/personid/hhtype/famtype.do)
+# --- household and family structure -----------------------------------------
 recode_famid_unicon_march <- function(u_famnum, year) {
   dplyr::if_else(year >= 1963, as.numeric(u_famnum), NA_real_)
 }
@@ -124,7 +124,7 @@ recode_famtype_unicon_march <- function(u_famtyp, u_famdesc, year) {
   as.numeric(u_famtyp)
 }
 
-# --- weights (generate_asecwgt/hhwgt/famwgt.do) ---------------------------------
+# --- weights ----------------------------------------------------------------
 
 #' ASEC person weight: Unicon wgt in hundredths (1963 and 1966 carry IPUMS
 #' scaling factors); marsupwt from 1998 (in hundredths from 2019); 2014's
@@ -252,7 +252,7 @@ recode_codes <- function(x, from, to) {
   x
 }
 
-# --- geography (generate_statefips/countyfips/metstat.do) ---------------------
+# --- geography --------------------------------------------------------------
 
 # Unicon state codes to FIPS, 1963-1967; 1968-1976 code groups of small
 # states (101-119 in state_geocodes.csv)
@@ -320,8 +320,7 @@ recode_metstat_unicon_march <- function(u_citystat, u_metstat, year) {
   yes_no(u_metstat)
 }
 
-# --- demographics (generate_age/female/hispanic/wb*.do, citistat, citizen,
-# married, veteran) --------------------------------------------------------
+# --- demographics -------------------------------------------------------------
 
 # Hispanic from 1971 (0 before): _spneth / a_reorgn 1-7, missing for 9-10
 # (through 2002); then prdthsp, as for Basic
@@ -431,7 +430,7 @@ recode_veteran_unicon_march <- function(u__vet, u_vet, u__popstat, year) {
   stata_replace(veteran, u__popstat == 2, NA_real_)
 }
 
-# --- education (generate_gradehi/gradeatn/educ.do) -----------------------------
+# --- education --------------------------------------------------------------
 # highest grade attended: grdhi less one (1968-1987) or as is (1988-1991)
 recode_gradehi_unicon_march <- function(u_grdhi, year) {
   yr <- unique(year)
@@ -486,7 +485,7 @@ recode_schenrl_unicon_march <- function(u_schenr, year) {
   dplyr::if_else(year >= 1986, yes_no(u_schenr), NA_real_)
 }
 
-# --- labor force (generate_lfstat/dlfstat/whyabsent/whyunemp.do, ...) ---------
+# --- labor force ------------------------------------------------------------
 # employment status recode: _esr through 1993 (1-2 employed, 3 unemployed,
 # 7 not in the labor force; 4-6 missing), then mlr
 recode_lfstat_unicon_march <- function(u__esr, u_mlr, year) {
@@ -532,7 +531,7 @@ recode_whyunemp_unicon_march <- function(u_runemp, u_runtype, year) {
   c(1, 2, 4, 5, 6)[match(u_runemp, 1:5)]
 }
 
-# --- class of worker (generate_selfemp/selfinc/cow1/pub*.do) -------------------
+# --- class of worker --------------------------------------------------------
 # Unicon class codes: 1962 (0 private, 1 government, 2 self-employed),
 # 1963-1987 (1 private, 2 government, 3 self-employed, 4-5 other), 1988-1997
 # (1 private, 2-4 federal/state/local, 5 self-employed incorporated, 6
@@ -607,7 +606,7 @@ recode_uncov_unicon_march <- function(u_uncov, year) {
   dplyr::if_else(year >= 1983, yes_no(u_uncov), NA_real_)
 }
 
-# --- unemployment and work status (generate_unempdur/discwork/ftptstat.do) ------
+# --- unemployment and work status -------------------------------------------
 # weeks looking for work from 1968 (positive values)
 recode_unempdur_unicon_march <- function(u_wksun, year) {
   dplyr::if_else(year >= 1968 & u_wksun > 0, as.numeric(u_wksun), NA_real_)
@@ -649,7 +648,7 @@ recode_ftptstat_unicon_march <- function(u__wkstat, u_wkstat, u_wksch, u_rwkstat
   stata_replace(ftptstat, lfstat == 3, 1)
 }
 
-# --- hours and earnings (generate_paidhre/hours*/earnhour/a_earnhour.do) ---------
+# --- hours and earnings -----------------------------------------------------
 # earnings questions from 1979
 recode_paidhre_unicon_march <- function(u_ernpdh, year) {
   dplyr::if_else(year >= 1979, yes_no(u_ernpdh), NA_real_)
@@ -718,7 +717,7 @@ recode_a_earnhour_unicon_march <- function(earnhour, u_ahours, year) {
   dplyr::if_else(year >= 1976, march_allocated(earnhour, u_ahours), NA_real_)
 }
 
-# --- family (generate_i_faminc/ownchild/famrel.do) -----------------------------
+# --- family -----------------------------------------------------------------
 
 # Notes:
 # - Census imputes hefaminc to remove missing — zero or near-zero missing rates reflect Census
@@ -754,7 +753,7 @@ recode_famrel_unicon_march <- function(u_famrel, year) {
   as.numeric(u_famrel)
 }
 
-# --- industry and occupation (generate_indcode/occcode/mind16/...03.do) --------
+# --- industry and occupation ------------------------------------------------
 # Unicon ind: 1962 code 44 and 1963-1967 codes 45 and 99 are armed forces or
 # not in universe; 0 is missing from 1968
 recode_indcode_unicon_march <- function(u_ind, year) {
@@ -773,7 +772,7 @@ recode_occcode_unicon_march <- function(u_occ) {
   dplyr::if_else(u_occ < 1, NA_real_, as.numeric(u_occ))
 }
 
-# --- income (generate_earn/wagesal/faminc/famern/famiws/hhinc/hhpct.do) --------
+# --- income -----------------------------------------------------------------
 # Amounts as the files carry them, from the year each first appears
 march_from <- function(x, year, first) dplyr::if_else(year >= first, as.numeric(x), NA_real_)
 recode_earn_unicon_march <- function(u_incern, year) march_from(u_incern, year, 1976)
@@ -798,7 +797,7 @@ recode_wagesal_unicon_march <- function(u__incwag, age, year) {
   march_income_universe(u__incwag, age, year)
 }
 
-# --- annual work (generate_hoursly/wrkly/weeksly/i_weeksly/cowly/lookdurly.do)
+# --- annual work -------------------------------------------------------------
 # usual weekly hours last year from 1976; 0 is missing
 recode_hoursly_unicon_march <- function(u_hrslyr, year) {
   hours <- march_from(u_hrslyr, year, 1976)
@@ -871,7 +870,7 @@ recode_lookdurly_unicon_march <- function(u_wklknw, age, year) {
   march_income_universe(lookdurly, age, year)
 }
 
-# --- health insurance (generate_hicov*/hi*ly/hiown*.do) -------------------------
+# --- health insurance -------------------------------------------------------
 # Census and Unicon code coverage items 1 yes, 2 no (0 not in universe).
 # The hicovly* "any coverage" series are Stata logical expressions: 1 when
 # any listed item is 1, otherwise 0 (missing items count as not covered).
@@ -1016,8 +1015,7 @@ recode_penincl_unicon_march <- function(u_pensincl, year) {
   march_window(yes_no(u_pensincl), year, 1980)
 }
 
-# --- housing and family (generate_foodstamps/pubhouse/hhtenure/rentsub/
-# dhhtype/famkind/disability/parent/redesign.do) ---------------------------------
+# --- housing and family -------------------------------------------------------
 recode_foodstamps_unicon_march <- function(u_fdstmp, year) {
   march_window(yes_no(u_fdstmp), year, 1980)
 }
@@ -1064,8 +1062,7 @@ recode_parent_unicon_march <- function(u_prntrc, year) {
   march_window(dplyr::if_else(u_prntrc == 0, NA_real_, as.numeric(u_prntrc)), year, 1976)
 }
 
-# --- official poverty (generate_offpovuniverse/offfaminc/offpovcut/offpov/
-# povlev/povrate.do) ----------------------------------------------------------------
+# --- official poverty ---------------------------------------------------------
 
 #' In the poverty universe: everyone but unrelated individuals under 14
 #' (15 from 1980): famdesc above 4 (1963-1967) or 5 (1968-1987), then

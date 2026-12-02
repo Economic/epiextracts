@@ -5,7 +5,7 @@
 # source file (read_raw_year()), as create_extracts.ado's $earnerinfo and
 # $basicfile do. May reuses most of these (R/recode/unicon_may.R).
 
-# --- ids (generate_minsamp/hrhhid/pulineno/unicon_recnum/hhid.do) -----------
+# --- ids --------------------------------------------------------------------
 recode_minsamp_unicon <- function(u_mis) as.numeric(u_mis)
 recode_hrhhid_unicon <- function(u_hhid) dplyr::coalesce(as.character(u_hhid), "")
 recode_pulineno_unicon <- function(u_lineno) as.numeric(u_lineno)
@@ -27,13 +27,13 @@ recode_hhid_unicon <- function(year, month, hrhhid) {
   hhid
 }
 
-# --- household and family, 1984+ (generate_famid/hhtype/famtype.do) ---------
+# --- household and family, 1984+ --------------------------------------------
 from_1984 <- function(x, year) dplyr::if_else(year >= 1984, as.numeric(x), NA_real_)
 recode_famid_unicon <- function(u_famnum, year) from_1984(u_famnum, year)
 recode_hhtype_unicon <- function(u_hhtype, year) from_1984(u_hhtype, year)
 recode_famtype_unicon <- function(u_famtyp, year) from_1984(u_famtyp, year)
 
-# --- weights (generate_finalwgt/orgwgt/hhwgt/famwgt.do) ----------------------
+# --- weights -----------------------------------------------------------------
 # Unicon stores weights in hundredths
 # Notes:
 # - Sum to civilian, non-institutional population in each month
@@ -81,7 +81,7 @@ recode_metstat_unicon <- function(u_metstat) {
   dplyr::case_when(u_metstat == 1 ~ 1, u_metstat == 2 ~ 0, TRUE ~ NA_real_)
 }
 
-# --- demographics (generate_age/female/hispanic/wbho/... .do) ----------------
+# --- demographics ------------------------------------------------------------
 recode_raw_age_unicon <- function(u_age) as.numeric(u_age)
 recode_female_unicon <- function(u_sex) {
   dplyr::case_when(u_sex == 1 ~ 0, u_sex == 2 ~ 1, TRUE ~ NA_real_)
@@ -162,7 +162,7 @@ recode_veteran_unicon <- function(u_vet) {
   dplyr::case_when(u_vet == 6 ~ 0, u_vet >= 1 & u_vet <= 5 ~ 1, TRUE ~ NA_real_)
 }
 
-# --- education (generate_gradecom/gradehi/gradeatn/educ.do) ------------------
+# --- education ---------------------------------------------------------------
 # grade completed/highest grade through 1991; attainment (grdatn) from 1992
 recode_gradecom_unicon <- function(u_grdcom, year) {
   dplyr::case_when(
@@ -262,7 +262,7 @@ recode_publoc_unicon <- function(u_class, u_class8, year) {
   government_level_unicon(u_class, u_class8, year, 4, 4)
 }
 
-# --- union (generate_unmem/uncov/union.do) ------------------------------------
+# --- union ------------------------------------------------------------------
 recode_unmem_unicon <- function(u_unmem, year) {
   dplyr::if_else(year >= 1983, yes_no(u_unmem), NA_real_)
 }
@@ -304,7 +304,7 @@ recode_ptecon_unicon <- function(u_wkstat, year) {
   )
 }
 
-# --- hours (generate_hourslwt/hoursuorg.do) -----------------------------------
+# --- hours ------------------------------------------------------------------
 # Notes:
 # - Universe/definition changes 1973-1988, 1989-1993, 1994-present
 # - Top-coding inconsistent across time
@@ -315,14 +315,14 @@ recode_hoursuorg_unicon <- function(u_ernush, year, earnerinfo) {
   nonnegative(dplyr::if_else(earnerinfo == 1 & year >= 1979, as.numeric(u_ernush), NA_real_))
 }
 
-# --- industry and occupation (generate_indcode/occcode.do) --------------------
+# --- industry and occupation ------------------------------------------------
 recode_indcode_unicon <- function(u_ind) as.numeric(u_ind)
 recode_occcode_unicon <- function(u_occ) {
   occcode <- dplyr::if_else(u_occ >= 0, as.numeric(u_occ), NA_real_)
   dplyr::if_else(occcode < 1, NA_real_, occcode)
 }
 
-# --- earnings (generate_paidhre/weekpay_noadj/earnhour/... .do) --------------
+# --- earnings ----------------------------------------------------------------
 # all need the file's earnings data ($earnerinfo); items start in 1979
 earnings_era <- function(year, earnerinfo) earnerinfo == 1 & year >= 1979
 

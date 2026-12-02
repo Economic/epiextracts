@@ -4,7 +4,7 @@
 # columns it reads (see R/core/registry.R). Variables every source computes
 # alike are in recode/all_sources/.
 
-# --- ids and dates (generate_year/month/hrhhid/hhid/personid/pulineno.do) --
+# --- ids and dates ---------------------------------------------------------
 # year and month come from the file's date, as in Stata (1994-1997 files only
 # have a 2-digit hryear)
 
@@ -34,8 +34,8 @@ recode_hhid <- function(qstnum, year, month, gestfips, hrhhid, huhhnum, hrsample
 recode_personid <- function(occurnum) as.numeric(occurnum)
 
 # --- raw household ids for joining back to Census files ---------------------
-# (generate_hrhhid2/hrsample/hrsersuf/huhhnum.do). Strings are "" where not
-# available, as in Stata. hrhhid2 starts 2004m5; the other three end 2004m4.
+# Strings are "" where not available, as in Stata. hrhhid2 starts 2004m5; the
+# other three end 2004m4.
 recode_hrhhid2 <- function(hrhhid2, year, month) {
   dplyr::if_else(ym(year, month) >= ym(2004, 5), dplyr::coalesce(as.character(hrhhid2), ""), "")
 }
@@ -51,7 +51,7 @@ recode_huhhnum <- function(huhhnum, year, month) in_window(huhhnum, year, month,
 # here (unicon_recnum, gradecom, gradehi, hoursumay, ind70/80, occ70/80).
 recode_unavailable <- function(year) rep(NA_real_, length(year))
 
-# --- household and family (generate_famid/proxy/hhtype/famtype.do) ---------
+# --- household and family --------------------------------------------------
 # raw -1 (blank: 2 people in 2005 for famid/famtype, 3 in 1994 for hhtype)
 # is missing; Stata published -1 (fixed 2026-11-25)
 recode_famid <- function(prfamnum) nonnegative(prfamnum)
