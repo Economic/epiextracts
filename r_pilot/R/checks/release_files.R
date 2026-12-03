@@ -44,12 +44,16 @@ release_file_problems <- function(
   columns <- export_columns(registry, sample, year)
 
   if (grepl("\\.feather$", file)) {
-    # .feather: the schema's data label and columns, and the content file's rows
-    table <- arrow::read_feather(path, as_data_frame = FALSE, mmap = TRUE)
-    rows <- arrow::read_feather(content, as_data_frame = FALSE, mmap = TRUE)$num_rows
+    # .feather: the schema's data label and columns, and the content file's
+    # rows. Opened as datasets, so only the schema and row counts are read:
+    # read_feather() decompresses the whole table (about 1.4 GB for 1982),
+    # which built up across the year files until the worker hit its cap
+    # (2026-12-03)
+    table <- arrow::open_dataset(path, format = "arrow")
+    rows <- nrow(arrow::open_dataset(content, format = "arrow"))
     return(dplyr::bind_rows(
-      compare("data label", "(file)", data_label, table$metadata$r$attributes$label %||% NA),
-      compare("rows", "(file)", rows, table$num_rows),
+      compare("data label", "(file)", data_label, table$schema$metadata$r$attributes$label %||% NA),
+      compare("rows", "(file)", rows, nrow(table)),
       compare(
         "column order",
         "(file)",
