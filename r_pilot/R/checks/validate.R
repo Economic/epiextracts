@@ -6,12 +6,16 @@
 # finishes. check_package_versions() runs before the pipeline starts.
 
 #' Required variables: every variable in `required_file`
-#' (required_variables.csv: sample, variable, from_year) must be present and
-#' never missing in every month of its sample from `from_year` on. The list
-#' was drafted (2026-11-23) from the published files: each variable complete
-#' in every year from that one on.
+#' (required_variables.csv: sample, variable, from_year, max_missing) must be
+#' present and never missing in every month of its sample from `from_year`
+#' on. `max_missing` (blank means 0) allows a few missing people per month,
+#' for a variable that is otherwise complete. The list was drafted
+#' (2026-11-23) from the published files: each variable complete in every
+#' year from that one on.
 check_required_variables <- function(month_summaries, required_file) {
-  required <- readr::read_csv(required_file, col_types = "cci")
+  required <- readr::read_csv(required_file, col_types = "ccii") |>
+    # a blank allowance means none
+    dplyr::mutate(max_missing = dplyr::coalesce(max_missing, 0L))
   stopifnot(all(required$sample %in% c("basic", "org", "may", "march")))
 
   # the months each sample has data in; year and month are never missing
@@ -41,7 +45,7 @@ check_required_variables <- function(month_summaries, required_file) {
     assertr::verify(!is.na(n_missing), description = "required variable is in the extract") |>
     # (an absent variable fails only the check above)
     assertr::verify(
-      is.na(n_missing) | n_missing == 0,
+      is.na(n_missing) | n_missing <= max_missing,
       description = "required variable is never missing"
     ) |>
     assertr::chain_end(error_fun = gate_error_fun(c("sample", "variable")))

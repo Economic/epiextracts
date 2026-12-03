@@ -5,7 +5,8 @@ required_file_fun <- function() {
     tibble::tibble(
       sample = c("basic", "basic", "march"),
       variable = c("age", "cbsafips", "age"),
-      from_year = c(2000L, 2005L, 1962L)
+      from_year = c(2000L, 2005L, 1962L),
+      max_missing = c(NA, NA, 1L)
     ),
     path
   )
@@ -43,6 +44,15 @@ test_that("a missing value in a required variable stops the build", {
   expect_error(check_required_variables(availability_fun(x), required_file_fun()), "never missing")
 })
 
+test_that("max_missing allows that many missing people per month, and no more", {
+  # March age allows 1 missing person per month
+  x <- extracts_fun()
+  x$march$age[1] <- NA
+  expect_no_error(check_required_variables(availability_fun(x), required_file_fun()))
+  x$march$age[2] <- NA
+  expect_error(check_required_variables(availability_fun(x), required_file_fun()), "never missing")
+})
+
 test_that("a required variable absent from the extract stops the build", {
   x <- extracts_fun()
   x$march$age <- NULL
@@ -53,7 +63,7 @@ test_that("a required variable absent from the extract stops the build", {
 test_that("the required list names only exported variables of its sample", {
   required <- readr::read_csv(
     file.path(pilot_dir, "checks", "required_variables.csv"),
-    col_types = "cci"
+    col_types = "ccii"
   )
   expect_false(anyDuplicated(required[c("sample", "variable")]) > 0)
   expect_true(all(required$variable %in% registry$variable[registry$export]))
