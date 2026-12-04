@@ -80,6 +80,7 @@ first run). `parity_summary` fails on any difference outside
 | `checks/value_rules.csv` | Rules across variables as R expressions, counted per month in the summaries (`validate_rules`; editing it reruns every summary) |
 | `checks/value_rules_allowed.csv` | Months where a rule may break, with the reason |
 | `checks/summary_baseline.csv` | The previous release's per-year summary fingerprints, which every year but the current one must match (`validate_regression`); after each release, replaced by `reports/summary_fingerprints.csv` |
+| `checks/expected_shifts.csv` | Year-to-year shifts already explained, so `warn_shifts` skips them (sample, variable, years, reason; blank sample or years = all); kept across releases |
 | `checks/expected_changes.csv` | Changes to earlier years the regression check allows (sample, variable, years, reason; `*` = every variable); emptied when the baseline is replaced |
 | `checks/new_month_bands.csv` | How far the latest month's statistics may move outside the previous 12 months' range before a warning (`new_month_warning`) |
 | `R/core/` | Settings (`config.R`), the registry (`registry.R`: reads it, computes variables in dependency order, per-sample function sets and registry slices for targets) and Stata semantics in R (`helpers.R`: rounding, `replace ... if`, missing as +∞) |
@@ -185,9 +186,11 @@ reason: reformatting them would re-parse every raw file. Use purrr
 - `reports/unlabelled_values.csv`: values without a value label, per sample,
   variable and year (for reviewing the allowed list).
 - `reports/distribution_shifts.csv`: for each variable, how much its spread
-  of values changed from the year before (0-1); shifts of 0.3 or more are
-  warnings, not failures (`warn_shifts`), since some are expected (new code
-  lists).
+  of values changed from the previous year with data (0-1), and whether
+  `checks/expected_shifts.csv` lists the shift (`expected`). Unlisted shifts
+  of 0.3 or more are warnings, not failures (`warn_shifts`): add a shift you
+  have explained (a new code list, a redesign, a universe change) to the
+  list with its reason.
 - `reports/summary_fingerprints.csv`: this run's per-year summary
   fingerprints. After a release, copy it to `checks/summary_baseline.csv`,
   empty `checks/expected_changes.csv` (keep the header) and commit both, so

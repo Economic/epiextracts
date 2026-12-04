@@ -1,0 +1,36 @@
+sample,variable,from_year,to_year,reason
+,indcode,1983,1983,Census industry classification changes (1980 census codes)
+,indcode,2003,2003,Census industry classification changes (2002 census codes)
+march,indcode,1963,1963,Unicon March industry codes change (1962 has its own codes)
+march,indcode,1968,1968,Unicon March industry codes change (1960 census codes)
+march,indcode,1971,1971,Census industry classification changes (1970 census codes)
+,occcode,1983,1983,Census occupation classification changes (1980 census codes)
+,occcode,2003,2003,Census occupation classification changes (2000 census codes)
+march,occcode,1963,1963,Unicon March occupation codes change (1962 has its own codes)
+march,occcode,1968,1968,Unicon March occupation codes change (1960 census codes)
+march,occcode,1971,1971,Census occupation classification changes (1970 census codes)
+march,occcode,1976,1976,Unicon March code 999 (57% of rows in 1975) no longer used from 1976
+march,occ70,1976,1976,Unicon March code 999 (57% of rows in 1975) no longer used from 1976
+march,offpovcut,,,Dollar amounts: poverty thresholds move with prices every year
+march,spmschlunch,,,Dollar amounts: school lunch values move with prices every year
+march,statecensus,1968,1968,Unicon March grouped-state codes (1xx) start in 1968
+march,statefips,1968,1968,Unicon March grouped-state codes (1xx) start in 1968
+march,statecensus,1973,1973,Unicon March grouped-state codes (1xx) change in 1973
+march,statefips,1973,1973,Unicon March grouped-state codes (1xx) change in 1973
+march,statecensus,1977,1977,Unicon March grouped-state codes (1xx) end in 1977
+march,statefips,1977,1977,Unicon March grouped-state codes (1xx) end in 1977
+march,hourslwt,1963,1963,Unicon March: 0 hours 2% of values in 1962 and 50% in 1963 (universe differs; not investigated)
+march,whyabsent,1963,1963,Unicon March 1962 has nearly all one code (99% code 5; not investigated)
+march,pubsec,1963,1963,Unicon March: public sector 45% in 1962 and 13% in 1963 (1962 coding differs; not investigated)
+march,i_weeksly,1964,1964,Unicon March allocation flag codes 6 and 7 trade places in 1964 (not investigated)
+march,povlev,1976,1976,Unicon March poverty-level codes change in 1976 (all 1 before; not investigated)
+march,famid,1988,1988,Unicon March famid mostly 0 before 1988 and numbered from 1 after
+march,cow1,1994,1994,1994 CPS redesign: class-of-worker codes
+march,ftptstat,1994,1994,1994 CPS redesign: full-time/part-time status codes
+,schenrl,2013,2013,Census widened the school enrollment universe from ages 16-24 to 16-54 (January 2013)
+,whyunemp,2020,2021,COVID-19 layoffs: job losers' share jumps in 2020 and falls back in 2021
+march,unempdur,2021,2021,COVID-19: long-term unemployment in March 2021
+may,earnhour,1981,1981,Minimum wage $2.90 (1979) to $3.35 (1981)
+march,veteran,1964,1964,To review (stage 5): 1963 codes vet 7 as veterans (all 1963 values 1); likely nonveterans
+march,hoursuorg,1987,1999,To review (stage 5): raw 0 (not in universe) kept as 0 hours; its share moves by year (90% in 1987 and 1990)
+march,hoursut,1998,2016,To review (stage 5): a_uslhrs 0 (not in universe) kept as 0 hours 1998-2015; Census codes it -1 (missing) from 2016

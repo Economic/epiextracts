@@ -66,11 +66,16 @@ checks_targets <- tar_assign({
     tar_target(error = "continue")
 
   # year-to-year shifts in each variable's values: a report, and a warning
-  # (not a failure) for the large ones (reports/distribution_shifts.csv)
+  # (not a failure) for the large ones checks/expected_shifts.csv doesn't
+  # list (reports/distribution_shifts.csv)
+  expected_shifts_file <- "checks/expected_shifts.csv" |>
+    tar_file()
+
   distribution_shifts <- distribution_shifts_report(
     variable_summaries,
     skip = registry$variable[registry$family == "ids"]
   ) |>
+    mark_expected_shifts(expected_shifts_file) |>
     tar_target()
 
   distribution_shifts_csv <- create_csv(

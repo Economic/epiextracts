@@ -240,7 +240,40 @@ test_that("year-to-year shifts are measured and the large ones warned about", {
   expect_equal(shifts$shift[shifts$year == 2012], 0.75)
   expect_warning(
     large <- warn_distribution_shifts(shifts),
-    "1 year-to-year shifts.*basic x 2011-2012: 0.75"
+    "1 unexpected year-to-year shifts.*basic x 2011-2012: 0.75"
   )
   expect_equal(nrow(large), 1)
+})
+
+test_that("a listed shift is marked expected and not warned about", {
+  years <- purrr::map(
+    2010:2012,
+    ~ tibble::tibble(year = .x, month = 1, x = if (.x < 2012) c(1, 1, 2, 2) else c(5, 5, 5, 2))
+  )
+  variables <- summary_table(
+    dplyr::bind_rows(purrr::map(years, ~ summarise_year(.x, "basic"))),
+    "variables"
+  )
+  # a blank sample covers every sample
+  expected <- check_file_fun(c("sample,variable,from_year,to_year,reason", ",x,2012,2012,new codes"))
+  shifts <- mark_expected_shifts(distribution_shifts_report(variables), expected)
+  expect_true(shifts$expected[shifts$year == 2012])
+  expect_false(shifts$expected[shifts$year == 2011])
+  expect_no_warning(large <- warn_distribution_shifts(shifts))
+  expect_equal(nrow(large), 0)
+})
+
+test_that("a year is compared only with the previous year that has data", {
+  # 2011 has too many distinct values to keep counts, so 2012 isn't compared
+  # with 2010 across it
+  years <- list(
+    tibble::tibble(year = 2010, month = 1, x = c(1, 1, 2, 2)),
+    tibble::tibble(year = 2011, month = 1, x = seq_len(1200)),
+    tibble::tibble(year = 2012, month = 1, x = c(5, 5, 5, 2))
+  )
+  variables <- summary_table(
+    dplyr::bind_rows(purrr::map(years, ~ summarise_year(.x, "basic"))),
+    "variables"
+  )
+  expect_equal(nrow(dplyr::filter(distribution_shifts_report(variables), variable == "x")), 0)
 })

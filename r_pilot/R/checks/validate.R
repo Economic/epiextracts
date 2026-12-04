@@ -412,12 +412,20 @@ shift_warning_threshold <- 0.3
 #' reports/distribution_shifts.csv. Years without data are skipped, and so
 #' are the `skip` variables (identifiers, whose values change by design).
 distribution_shifts_report <- function(variable_summaries, skip = c("year", "month")) {
+  # every year a variable has data, whether or not its value counts were kept
   kept <- variable_summaries |>
-    dplyr::filter(!variable %in% skip, n_distinct > 0, !purrr::map_lgl(counts, is.null)) |>
+    dplyr::filter(!variable %in% skip, n_distinct > 0) |>
     dplyr::arrange(sample, variable, year)
-  # consecutive rows of the same sample and variable
+  has_counts <- !purrr::map_lgl(kept$counts, is.null)
+  # consecutive rows of the same sample and variable, both with value counts:
+  # a year without counts (too many distinct values) isn't skipped over, so a
+  # year is compared only with the previous year that has data (weekpay in
+  # 2025 was compared with 1988 before, the last year with few values)
   same <- which(
-    kept$sample[-1] == kept$sample[-nrow(kept)] & kept$variable[-1] == kept$variable[-nrow(kept)]
+    kept$sample[-1] == kept$sample[-nrow(kept)] &
+      kept$variable[-1] == kept$variable[-nrow(kept)] &
+      has_counts[-1] &
+      has_counts[-nrow(kept)]
   )
   shift <- purrr::map_dbl(same, function(i) {
     a <- kept[i, ]
@@ -440,17 +448,45 @@ distribution_shifts_report <- function(variable_summaries, skip = c("year", "mon
     dplyr::arrange(dplyr::desc(shift))
 }
 
-#' Warn (not fail) about year-to-year shifts of at least `threshold`, naming
-#' the largest; returns them. Some are expected (new code lists, redesigns).
+#' Marks the shifts `expected_file` lists (checks/expected_shifts.csv:
+#' sample, variable, from_year, to_year, reason; blank sample = every sample,
+#' blank years = every year): new code lists, redesigns, universe changes,
+#' dollar amounts that move with prices. Adds `expected` (TRUE/FALSE).
+mark_expected_shifts <- function(shifts, expected_file) {
+  expected <- readr::read_csv(expected_file, col_types = "cciic", na = "") |>
+    for_each_sample()
+  # a shift is expected when a listed row covers its sample, variable and year
+  shifts$expected <- purrr::pmap_lgl(
+    list(shifts$sample, shifts$variable, shifts$year),
+    function(s, v, y) {
+      any(
+        expected$sample == s &
+          expected$variable == v &
+          (is.na(expected$from_year) | y >= expected$from_year) &
+          (is.na(expected$to_year) | y <= expected$to_year)
+      )
+    }
+  )
+  shifts
+}
+
+#' Warn (not fail) about year-to-year shifts of at least `threshold` that
+#' aren't marked expected (mark_expected_shifts()), naming the largest;
+#' returns them.
 warn_distribution_shifts <- function(shifts, threshold = shift_warning_threshold) {
-  large <- dplyr::filter(shifts, shift >= threshold)
+  # shifts not yet marked count as unexpected
+  if (!"expected" %in% names(shifts)) {
+    shifts$expected <- FALSE
+  }
+  large <- dplyr::filter(shifts, shift >= threshold, !expected)
   if (nrow(large) > 0) {
     top <- utils::head(large, 10)
     warning(
       nrow(large),
-      " year-to-year shifts of at least ",
+      " unexpected year-to-year shifts of at least ",
       threshold,
-      " (reports/distribution_shifts.csv); largest:\n",
+      " (reports/distribution_shifts.csv; list expected ones in",
+      " checks/expected_shifts.csv); largest:\n",
       paste0(
         "  ",
         top$sample,

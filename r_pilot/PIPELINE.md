@@ -238,7 +238,7 @@ the README's Outputs section for each gate's details.
 | `validate_area_codes` | an unknown metro area or county | `checks/area_codes*.csv` |
 | `validate_rules` | a row breaks a rule across variables | `checks/value_rules*.csv` |
 | `validate_regression` | an earlier year changed since the last release | `checks/summary_baseline.csv`, `checks/expected_changes.csv` |
-| `warn_shifts` (warning) | a variable's values shifted sharply from the year before | |
+| `warn_shifts` (warning) | a variable's values shifted sharply from the year before, and the shift isn't listed as explained | `checks/expected_shifts.csv` |
 | `new_month_warning` (warning) | the latest month is far outside the previous 12 | `checks/new_month_bands.csv` |
 
 Reports go to `reports/`: `unlabelled_values.csv`, `distribution_shifts.csv`,
@@ -333,7 +333,8 @@ Run `tar_outdated()` before `tar_make()` to see the actual list.
 4. Read the results:
    - `tar_make()` ends by listing any failed gates (section 9);
    - `reports/new_month.csv` for the new month's statistics;
-   - `reports/distribution_shifts.csv` for warnings.
+   - `reports/distribution_shifts.csv` for warnings: explain each new large
+     shift, then list it in `checks/expected_shifts.csv`.
 5. Until the cutover from Stata, run the parity check (`make parity`).
 6. Replace the regression baseline: copy `reports/summary_fingerprints.csv` to
    `checks/summary_baseline.csv`, empty `checks/expected_changes.csv` (keep the
