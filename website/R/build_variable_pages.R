@@ -56,11 +56,23 @@ if (length(no_description) > 0) stop("no short description in code/docs/descript
 read_desc_fun <- function(var, type) {
   path <- desc_path_fun(var, type)
   if (!file.exists(path)) return(NULL)
-  readLines(path, warn = FALSE) |>
+  text <- readLines(path, warn = FALSE) |>
     admonitions_to_callouts_fun() |>
-    paste(collapse = "\n") |>
-    # MkDocs links point at .md pages; Quarto pages are .qmd (sources stay MkDocs-compatible)
-    gsub(pattern = "(\\]\\([^)#]*?)\\.md(#[^)]*)?\\)", replacement = "\\1.qmd\\2)", perl = TRUE)
+    paste(collapse = "\n")
+
+  # links to a variable's page (`[x](x.md)`, `[x](../income/x.md)`) go to its
+  # current category, which can differ from the MkDocs site's: the description
+  # files stay MkDocs-compatible until the cutover
+  links <- gregexpr("\\]\\(([^)#]*/)?[a-z0-9_]+\\.md(#[^)]*)?\\)", text, perl = TRUE)
+  regmatches(text, links) <- list(vapply(regmatches(text, links)[[1]], function(link) {
+    target <- sub("^\\]\\(([^)#]*/)?([a-z0-9_]+)\\.md(#[^)]*)?\\)$", "\\2", link, perl = TRUE)
+    anchor <- sub("^[^#]*(#[^)]*)?\\)$", "\\1", link, perl = TRUE)
+    group <- variables$group[variables$variable == target]
+    if (length(group) == 1) paste0("](../", group, "/", target, ".qmd", anchor, ")") else link
+  }, character(1)))
+
+  # other MkDocs links point at .md pages; Quarto pages are .qmd
+  gsub(pattern = "(\\]\\([^)#]*?)\\.md(#[^)]*)?\\)", replacement = "\\1.qmd\\2)", text, perl = TRUE)
 }
 
 # write a generated file only when its content changed, so quarto preview's
@@ -263,9 +275,10 @@ variable_page_fun <- function(var) {
     if (file.exists(figure_note)) gsub("{end_year}", figure_end_year, paste(readLines(figure_note, warn = FALSE), collapse = "\n"), fixed = TRUE)
   )
 
-  # figure chunk runs the plotting script; readers can unfold its code
+  # figure chunk runs the plotting script; its code isn't shown (showing it
+  # as a runnable example is tabled until after the cutover)
   figure <- if (file.exists(figure_script)) {
-    paste0("```{r}\n#| code-fold: true\n#| code-summary: \"Figure creation\"\n#| file: ", figure_script, "\n```")
+    paste0("```{r}\n#| echo: false\n#| file: ", figure_script, "\n```")
   }
 
   # titles are YAML strings: escape the label's quotes and backslashes

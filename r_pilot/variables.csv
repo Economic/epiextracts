@@ -13,8 +13,8 @@ hhid,ids,id,basic,column,,TRUE,basic;org;may,0,,Household identifier (unique wit
 famid,household,id,basic,column,,TRUE,basic;org;may;march,0,integer,Family identifier (unique within household)
 personid,ids,id,basic,column,,TRUE,basic;org;may;march,0,,Person identifier (unique within household-month)
 proxy,household,id,basic,column,,TRUE,basic;org;may,0,integer,Self or proxy response
-hhtype,household,id,basic,column,,TRUE,basic;org;may;march,0,,Household type
-famtype,household,id,basic,column,,TRUE,basic;org;may;march,0,,Family type (person level)
+hhtype,household,household,basic,column,,TRUE,basic;org;may;march,0,,Household type
+famtype,household,household,basic,column,,TRUE,basic;org;may;march,0,,Family type (person level)
 finalwgt,weights,weights,basic,column,,TRUE,basic;org;may;march,0.01,,Final basic monthly weight
 cmpwgt,weights,weights,basic,column,,TRUE,basic;org;may,0.01,,Composited final monthly weight
 basicwgt,weights,weights,basic,column,,TRUE,basic;org;may,0.01,,Basic monthly weight
@@ -123,9 +123,9 @@ wageotc_noadj,earnings,income,basic,column,,TRUE,basic;org;may,0.01,,Hourly wage
 tc_earnhour,earnings,income,basic,column,,TRUE,basic;org;may;march,0,integer,Wages top-coded by BLS
 i_faminc,income,income,basic,column,,TRUE,basic;org;may;march,0,integer,Intervalled family income
 i_faminc_det,income,income,basic,column,,TRUE,basic;org;may;march,0,,"Intervalled family income, detailed"
-ownchild,household,demographics,basic,column,,TRUE,basic;org;may;march,0,integer,Number of own children in primary family
-famrel,household,demographics,basic,column,,TRUE,basic;org;may;march,0,integer,Family relationship recode
-agechild,household,demographics,basic,column,,TRUE,basic;org;may,0,integer,"Presence of own children, by age group"
+ownchild,household,household,basic,column,,TRUE,basic;org;may;march,0,integer,Number of own children in primary family
+famrel,household,household,basic,column,,TRUE,basic;org;may;march,0,integer,Family relationship recode
+agechild,household,household,basic,column,,TRUE,basic;org;may,0,integer,"Presence of own children, by age group"
 telework,hours,employment,basic,column,,TRUE,basic;org;may,0,integer,Teleworked last week
 hourslwtw,hours,hours,basic,column,,TRUE,basic;org;may,0,integer,Hours teleworked last week
 diffdress,disability,demographics,basic,column,,TRUE,basic;org;may;march,0,integer,Difficulty dressing
@@ -156,49 +156,49 @@ hoursly,annual work,hours,basic,column,,TRUE,march,0,integer,Hours worked last y
 wrkly,annual work,employment,basic,column,,TRUE,march,0,integer,Worked any time last year
 weeksly,annual work,employment,basic,column,,TRUE,march,0,integer,Weeks worked last year
 i_weeksly,annual work,employment,basic,column,,TRUE,march,0,integer,Weeks worked last year: intervalled
-hicov,health insurance,income,basic,column,,TRUE,march,0,integer,Health insurance coverage now
-hicovly1,health insurance,income,basic,column,,TRUE,march,0,integer,"Health insurance coverage last year, original series"
-hicovly2,health insurance,income,basic,column,,TRUE,march,0,integer,"Health insurance coverage last year, HIA series"
-hicovly3,health insurance,income,basic,column,,TRUE,march,0,integer,"Health insurance coverage last year, HIB series"
-hicovly4,health insurance,income,basic,column,,TRUE,march,0,integer,"Health insurance coverage last year, redesigned questions, legacy processing"
-hicovly5,health insurance,income,basic,column,,TRUE,march,0,integer,"Health insurance coverage last year, updated processing"
-penplan,programs and housing,income,basic,column,,TRUE,march,0,integer,Employer-provided pension plan
-penincl,programs and housing,income,basic,column,,TRUE,march,0,integer,Included in employer-provided pension plan
-foodstamps,programs and housing,income,basic,column,,TRUE,march,0,integer,Received food stamps last year
-hiihsly,health insurance,income,basic,column,,TRUE,march,0,integer,Indian health services last year
-himcaidly,health insurance,income,basic,column,,TRUE,march,0,integer,Medicaid coverage last year
-himcarely,health insurance,income,basic,column,,TRUE,march,0,integer,Medicare coverage last year
-hiprivly,health insurance,income,basic,column,,TRUE,march,0,integer,Private health insurance coverage last year
-higotherly,health insurance,income,basic,column,,TRUE,march,0,integer,Other government health insurance coverage last year
-pubhouse,programs and housing,income,basic,column,,TRUE,march,0,integer,Living in public housing
-hhtenure,programs and housing,id,basic,column,,TRUE,march,0,integer,Tenure of household
-rentsub,programs and housing,income,basic,column,,TRUE,march,0,integer,Receives government-subsidized rent
-offpovuniverse,poverty,income,basic,column,,TRUE,march,0,integer,Official poverty universe
-offfaminc,income,income,basic,column,,TRUE,march,0,integer,Official family income
-offpovcut,poverty,income,basic,column,,TRUE,march,0,integer,Official poverty threshold value
-offpov,poverty,income,basic,column,,TRUE,march,0,integer,Below official poverty threshold
-povlev,poverty,income,basic,column,,TRUE,march,0,integer,Poverty level
-povrate,poverty,income,basic,column,,TRUE,march,0,integer,Poverty indicator
-spmpov,poverty,income,basic,column,,TRUE,march,0,integer,Below SPM poverty threshold
-spmpovcut,poverty,income,basic,column,,TRUE,march,0.01,integer,SPM's poverty threshold
-spmresources,spm resources,income,basic,column,,TRUE,march,0.01,integer,SPM's resources
-spmeitc,spm resources,income,basic,column,,TRUE,march,0,integer,SPM unit's earned income tax credit
-spmfedtax,spm resources,income,basic,column,,TRUE,march,0.01,integer,SPM federal tax
-spmstatetax,spm resources,income,basic,column,,TRUE,march,0,integer,SPM's state tax
-spmschlunch,spm resources,income,basic,column,,TRUE,march,0,integer,SPM's school lunch subsidy
-spmsnap,spm resources,income,basic,column,,TRUE,march,0,integer,SPM's SNAP subsidy
-spmwic,spm resources,income,basic,column,,TRUE,march,0.01,integer,SPM's WIC subsidy
-spmmortgage,spm resources,income,basic,column,,TRUE,march,0,integer,SPM's mortgage status
-spmfamtype,poverty,income,basic,column,,TRUE,march,0,,SPM's family type (person level)
+hicov,health insurance,health,basic,column,,TRUE,march,0,integer,Health insurance coverage now
+hicovly1,health insurance,health,basic,column,,TRUE,march,0,integer,"Health insurance coverage last year, original series"
+hicovly2,health insurance,health,basic,column,,TRUE,march,0,integer,"Health insurance coverage last year, HIA series"
+hicovly3,health insurance,health,basic,column,,TRUE,march,0,integer,"Health insurance coverage last year, HIB series"
+hicovly4,health insurance,health,basic,column,,TRUE,march,0,integer,"Health insurance coverage last year, redesigned questions, legacy processing"
+hicovly5,health insurance,health,basic,column,,TRUE,march,0,integer,"Health insurance coverage last year, updated processing"
+penplan,programs and housing,employment,basic,column,,TRUE,march,0,integer,Employer-provided pension plan
+penincl,programs and housing,employment,basic,column,,TRUE,march,0,integer,Included in employer-provided pension plan
+foodstamps,programs and housing,benefits,basic,column,,TRUE,march,0,integer,Received food stamps last year
+hiihsly,health insurance,health,basic,column,,TRUE,march,0,integer,Indian health services last year
+himcaidly,health insurance,health,basic,column,,TRUE,march,0,integer,Medicaid coverage last year
+himcarely,health insurance,health,basic,column,,TRUE,march,0,integer,Medicare coverage last year
+hiprivly,health insurance,health,basic,column,,TRUE,march,0,integer,Private health insurance coverage last year
+higotherly,health insurance,health,basic,column,,TRUE,march,0,integer,Other government health insurance coverage last year
+pubhouse,programs and housing,benefits,basic,column,,TRUE,march,0,integer,Living in public housing
+hhtenure,programs and housing,household,basic,column,,TRUE,march,0,integer,Tenure of household
+rentsub,programs and housing,benefits,basic,column,,TRUE,march,0,integer,Receives government-subsidized rent
+offpovuniverse,poverty,poverty,basic,column,,TRUE,march,0,integer,Official poverty universe
+offfaminc,income,poverty,basic,column,,TRUE,march,0,integer,Official family income
+offpovcut,poverty,poverty,basic,column,,TRUE,march,0,integer,Official poverty threshold value
+offpov,poverty,poverty,basic,column,,TRUE,march,0,integer,Below official poverty threshold
+povlev,poverty,poverty,basic,column,,TRUE,march,0,integer,Poverty level
+povrate,poverty,poverty,basic,column,,TRUE,march,0,integer,Poverty indicator
+spmpov,poverty,poverty,basic,column,,TRUE,march,0,integer,Below SPM poverty threshold
+spmpovcut,poverty,poverty,basic,column,,TRUE,march,0.01,integer,SPM's poverty threshold
+spmresources,spm resources,poverty,basic,column,,TRUE,march,0.01,integer,SPM's resources
+spmeitc,spm resources,poverty,basic,column,,TRUE,march,0,integer,SPM unit's earned income tax credit
+spmfedtax,spm resources,poverty,basic,column,,TRUE,march,0.01,integer,SPM federal tax
+spmstatetax,spm resources,poverty,basic,column,,TRUE,march,0,integer,SPM's state tax
+spmschlunch,spm resources,benefits,basic,column,,TRUE,march,0,integer,SPM's school lunch subsidy
+spmsnap,spm resources,benefits,basic,column,,TRUE,march,0,integer,SPM's SNAP subsidy
+spmwic,spm resources,benefits,basic,column,,TRUE,march,0.01,integer,SPM's WIC subsidy
+spmmortgage,spm resources,poverty,basic,column,,TRUE,march,0,integer,SPM's mortgage status
+spmfamtype,poverty,poverty,basic,column,,TRUE,march,0,,SPM's family type (person level)
 cowly,annual work,employment,basic,column,,TRUE,march,0,integer,"Class of Worker, longest job last year"
-dhhtype,household,id,basic,column,,TRUE,march,0,integer,Detailed household type
-famkind,household,id,basic,column,,TRUE,march,0,integer,Kind of family
-disability,household,employment,basic,column,,TRUE,march,0,integer,Disability/health problem
-parent,household,demographics,basic,column,,TRUE,march,0,integer,Parent present
+dhhtype,household,household,basic,column,,TRUE,march,0,integer,Detailed household type
+famkind,household,household,basic,column,,TRUE,march,0,integer,Kind of family
+disability,household,demographics,basic,column,,TRUE,march,0,integer,Disability/health problem
+parent,household,household,basic,column,,TRUE,march,0,integer,Parent present
 lookdurly,annual work,employment,basic,column,,TRUE,march,0,integer,Job seeking duration last year (weeks)
-spmwgt,weights,income,basic,column,,TRUE,march,0.01,integer,SPM's weight
-hiownemp,health insurance,income,basic,column,,TRUE,march,0,integer,Policyholder of employer-provided health insurance
-hiownemply,health insurance,income,basic,column,,TRUE,march,0,integer,Policyholder of employer-provided health insurance last year
-hiownpaid,health insurance,income,basic,column,,TRUE,march,0,integer,Employer contribution to own employer-provided health insurance premium
-hiownpaidly,health insurance,income,basic,column,,TRUE,march,0,integer,Employer contribution to own employer health insurance premium last year
+spmwgt,weights,weights,basic,column,,TRUE,march,0.01,integer,SPM's weight
+hiownemp,health insurance,employment,basic,column,,TRUE,march,0,integer,Policyholder of employer-provided health insurance
+hiownemply,health insurance,employment,basic,column,,TRUE,march,0,integer,Policyholder of employer-provided health insurance last year
+hiownpaid,health insurance,employment,basic,column,,TRUE,march,0,integer,Employer contribution to own employer-provided health insurance premium
+hiownpaidly,health insurance,employment,basic,column,,TRUE,march,0,integer,Employer contribution to own employer health insurance premium last year
 redesign,ids,id,basic,column,,TRUE,march,0,integer,Included in 2014 ASEC redesign

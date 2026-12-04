@@ -6,7 +6,9 @@
 # Columns:
 #   variable   output column name
 #   family     grouping for porting order (R files)
-#   group      docs site category (demographics, employment, ..., weights)
+#   group      docs site category: demographics, education, employment,
+#              geography, health, hours, household, id, income, indocc,
+#              poverty, benefits, weights (website/_quarto.yml sidebar)
 #   stage      "basic" (every basic row) or "wages" (the wage adjustments, run on
 #                the whole Basic and ORG tables after every basic variable)
 #   kind       "column": fn's arguments are column names (or context objects) and it

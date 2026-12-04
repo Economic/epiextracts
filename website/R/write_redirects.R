@@ -27,3 +27,21 @@ for (page in pages) {
   dir.create(stub_dir, recursive = TRUE, showWarnings = FALSE)
   writeLines(redirect_html_fun(paste0("../", basename(page))), file.path(stub_dir, "index.html"), sep = "")
 }
+
+# variables now in another category than on the MkDocs site (e.g. hicov moved
+# from income to health): also redirect the old category's address,
+# variables/income/hicov/index.html -> ../../health/hicov.html
+mkdocs_groups <- read.csv("../code/docs/variables_groups.csv")
+variable_pages <- pages[startsWith(pages, "variables/")]
+current <- data.frame(
+  varname = sub("\\.html$", "", basename(variable_pages)),
+  group = basename(dirname(variable_pages))
+)
+moved <- merge(mkdocs_groups[c("varname", "group")], current, by = "varname", suffixes = c("_old", "_new"))
+moved <- moved[moved$group_old != moved$group_new, ]
+for (i in seq_len(nrow(moved))) {
+  stub_dir <- file.path(site_dir, "variables", moved$group_old[i], moved$varname[i])
+  dir.create(stub_dir, recursive = TRUE, showWarnings = FALSE)
+  target <- paste0("../../", moved$group_new[i], "/", moved$varname[i], ".html")
+  writeLines(redirect_html_fun(target), file.path(stub_dir, "index.html"), sep = "")
+}

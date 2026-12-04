@@ -14,6 +14,10 @@ scaffold_census_basic_files <- c(
   income = "earnings.R",
   indocc = "industry.R",
   geography = "geography.R",
+  health = "earnings.R",
+  household = "demographics.R",
+  poverty = "earnings.R",
+  benefits = "earnings.R",
   id = "ids_weights.R",
   weights = "ids_weights.R"
 )
@@ -27,6 +31,10 @@ scaffold_default_family <- c(
   income = "income",
   indocc = "industry",
   geography = "geography",
+  health = "health insurance",
+  household = "household",
+  poverty = "poverty",
+  benefits = "programs and housing",
   id = "ids",
   weights = "weights"
 )
