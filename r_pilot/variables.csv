@@ -147,7 +147,7 @@ hserial,ids,id,basic,column,,TRUE,march,0,,ASEC: Household serial number
 asecwgt,weights,weights,basic,column,,TRUE,march,0.01,integer,March/ASEC weight
 faminc,income,income,basic,column,,TRUE,march,0,integer,Family income: continuous
 famern,income,income,basic,column,,TRUE,march,0,integer,Total family earnings
-famiws,income,income,basic,column,,TRUE,march,0,integer,Family income: wages & salaries (continuous)
+famiws,income,income,basic,column,,TRUE,march,0,integer,Family income: wages and salaries (continuous)
 hhinc,income,income,basic,column,,TRUE,march,0,integer,Household income: continuous
 hhpct,income,income,basic,column,,TRUE,march,0,integer,Household income percentiles
 earn,income,income,basic,column,,TRUE,march,0,,Total personal earnings
@@ -175,11 +175,11 @@ hhtenure,programs and housing,id,basic,column,,TRUE,march,0,integer,Tenure of ho
 rentsub,programs and housing,income,basic,column,,TRUE,march,0,integer,Receives government-subsidized rent
 offpovuniverse,poverty,income,basic,column,,TRUE,march,0,integer,Official poverty universe
 offfaminc,income,income,basic,column,,TRUE,march,0,integer,Official family income
-offpovcut,poverty,income,basic,column,,TRUE,march,0,integer,Offical poverty threshold value 
-offpov,poverty,income,basic,column,,TRUE,march,0,integer,Offical poverty threshold
+offpovcut,poverty,income,basic,column,,TRUE,march,0,integer,Official poverty threshold value
+offpov,poverty,income,basic,column,,TRUE,march,0,integer,Below official poverty threshold
 povlev,poverty,income,basic,column,,TRUE,march,0,integer,Poverty level
 povrate,poverty,income,basic,column,,TRUE,march,0,integer,Poverty indicator
-spmpov,poverty,income,basic,column,,TRUE,march,0,integer,SPM's poverty rate
+spmpov,poverty,income,basic,column,,TRUE,march,0,integer,Below SPM poverty threshold
 spmpovcut,poverty,income,basic,column,,TRUE,march,0.01,integer,SPM's poverty threshold
 spmresources,spm resources,income,basic,column,,TRUE,march,0.01,integer,SPM's resources
 spmeitc,spm resources,income,basic,column,,TRUE,march,0,integer,SPM unit's earned income tax credit
@@ -200,5 +200,5 @@ spmwgt,weights,income,basic,column,,TRUE,march,0.01,integer,SPM's weight
 hiownemp,health insurance,income,basic,column,,TRUE,march,0,integer,Policyholder of employer-provided health insurance
 hiownemply,health insurance,income,basic,column,,TRUE,march,0,integer,Policyholder of employer-provided health insurance last year
 hiownpaid,health insurance,income,basic,column,,TRUE,march,0,integer,Employer contribution to own employer-provided health insurance premium
-hiownpaidly,health insurance,income,basic,column,,TRUE,march,0,integer,Employer contribution to own employer-provided health insurance premium last yea
+hiownpaidly,health insurance,income,basic,column,,TRUE,march,0,integer,Employer contribution to own employer health insurance premium last year
 redesign,ids,id,basic,column,,TRUE,march,0,integer,Included in 2014 ASEC redesign

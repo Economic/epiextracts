@@ -11,7 +11,7 @@ if $marchcps == 1 {
     }
 }
 
-lab var offpov "Offical poverty threshold"
+lab var offpov "Below official poverty threshold"
 label def offpov 0 "Above poverty threshold" 1 "Below poverty threshold"
 label value offpov offpov
 notes offpov: Universe definition from 1980-present: all persons except for unrelated individuals under age 15

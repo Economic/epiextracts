@@ -13,7 +13,7 @@ if $marchcps == 1 {
     }
 }
 
-lab var spmpov "SPM's poverty rate"
+lab var spmpov "Below SPM poverty threshold"
 label def spmpov 0 "Not in poverty" 1 "In poverty"
 label value spmpov spmpov
 notes spmpov: 2010-2018 SPM: spmu_poor

@@ -25,7 +25,7 @@ if $marchcps == 1 {
 	}
 }
 
-lab var hiownpaidly "Employer contribution to own employer-provided health insurance premium last year"
+lab var hiownpaidly "Employer contribution to own employer health insurance premium last year"
 lab def hiownpaidly 1 "Paid all or some of premium" 0 "Paid none of premium"
 lab val hiownpaidly hiownpaidly
 notes hiownpaidly: Available 1980-present

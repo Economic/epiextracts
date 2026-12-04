@@ -8,3 +8,8 @@ may,indcode,new column,"Exported in every sample from 2026-12 (Stata's files hav
 ,hhid,variable label,"""identifer"" typo in the label (fixed in R and Stata 2026-12-04, after the published files)"
 ,famid,variable label,"""identifer"" typo in the label (fixed in R and Stata 2026-12-04, after the published files)"
 ,personid,variable label,"""identifer"" typo in the label (fixed in R and Stata 2026-12-04, after the published files)"
+march,famiws,variable label,"""&"" replaced by ""and"" in the label (R and Stata 2026-12-04, after the published files): Quarto shows a sidebar title with ""&"" as raw markdown"
+march,offpovcut,variable label,"""Offical"" typo and a trailing space in the label (fixed in R and Stata 2026-12-04, after the published files)"
+march,offpov,variable label,"Label ""Offical poverty threshold"" named the threshold, not the 0/1 flag; now ""Below official poverty threshold"" (R and Stata 2026-12-04, after the published files)"
+march,spmpov,variable label,"Label ""SPM's poverty rate"" for a 0/1 flag; now ""Below SPM poverty threshold"" (R and Stata 2026-12-04, after the published files)"
+march,hiownpaidly,variable label,"Label was 81 characters, cut to ""...last yea"" by Stata's 80-character limit; shortened (R and Stata 2026-12-04, after the published files)"

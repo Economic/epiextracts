@@ -13,6 +13,6 @@ if $marchcps == 1 {
     }
 }
 
-label var famiws "Family income: wages & salaries (continuous)"
+label var famiws "Family income: wages and salaries (continuous)"
 notes famiws: 1976-1997 Unicon: fmiwag
 notes famiws: 1998-present CPS: fwsval

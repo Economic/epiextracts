@@ -1,1 +1,1 @@
-`spmpov` is the SPM unit's poverty rate. See also [`offpov`](offpov.md) and [`povrate`](povrate.md).
+`spmpov` indicates whether the person's SPM unit is below the Supplemental Poverty Measure (SPM) poverty threshold. See also [`offpov`](offpov.md) and [`povrate`](povrate.md).

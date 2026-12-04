@@ -34,6 +34,6 @@ if $marchcps == 1 {
     }
 }
 
-lab var offpovcut "Offical poverty threshold value "
+lab var offpovcut "Official poverty threshold value"
 notes offpovcut: 1968-1997 Unicon: povcut
 notes offpovcut: 1998-present CPS: fpovcut
