@@ -275,7 +275,8 @@ Take `age`:
 1. **`variables.csv`** has its row: stage `basic`, exported in every sample,
    label "Age", Stata type `integer`.
 2. **`variable_functions.csv`** names its function for each source. All five
-   use `recode_age`.
+   use `recode_age`. (A source with no row for a variable has no data for it:
+   missing values.)
 3. **The function** is in `R/recode/all_sources/common.R`:
 
    ```r

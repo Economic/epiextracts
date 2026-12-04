@@ -30,9 +30,9 @@
 #   unicon_march  Unicon March (ASEC) files, 1962-1997 (R/recode/unicon_march.R)
 #   census_march  Census March (ASEC) files from 1998, parsed from the raw files (R/read/census_march.R, R/recode/census_march.R)
 # Each table comes wholly from one source and runs that source's functions;
-# the same function under two sources means one rule for both. Every
-# variable needs a function for every source (unicon_missing when there is
-# no data).
+# the same function under two sources means one rule for both. A source
+# without a row in variable_functions.csv has no data for the variable
+# (unicon_missing: missing values).
 
 # objects recode functions can take besides columns
 context_names <- c(
@@ -64,9 +64,15 @@ source_fns <- function(registry, source) registry[[paste0("fn_", source)]]
 #' The data sources the registry has functions for.
 registry_sources <- function(registry) sub("^fn_", "", grep("^fn_", names(registry), value = TRUE))
 
+# the data sources every variable has a function for (fn_<source> columns)
+# (this order is the fn_ columns' order, which targets hash in the registry slices)
+data_sources <- c("census_basic", "census_march", "unicon_basic", "unicon_march", "unicon_may")
+
 #' Read variables.csv and attach each source's functions from
-#' variable_functions.csv (as fn_<source> columns). Stops if a variable lacks
-#' a function for some source, or a function row names an unknown variable.
+#' variable_functions.csv (as fn_<source> columns). A source without a row
+#' for a variable has no data for it: its function is `unicon_missing`
+#' (missing values; string variables list `unicon_blank` explicitly). Stops
+#' if a row names an unknown variable or source.
 #' Samples whose published column order differs from the registry's (March)
 #' have their order in sample_columns.csv (kept as an attribute).
 read_registry <- function(
@@ -91,14 +97,24 @@ read_registry <- function(
   if (length(unknown) > 0) {
     stop("variable_functions.csv names unknown variables: ", paste(unknown, collapse = ", "))
   }
-  # one fn_<source> column per source
-  for (src in unique(functions$source)) {
-    rows <- functions[functions$source == src, ]
-    registry[[paste0("fn_", src)]] <- rows$fn[match(registry$variable, rows$variable)]
+  unknown_sources <- setdiff(functions$source, data_sources)
+  if (length(unknown_sources) > 0) {
+    stop("variable_functions.csv names unknown sources: ", paste(unknown_sources, collapse = ", "))
   }
-  incomplete <- registry$variable[!stats::complete.cases(registry[, grep("^fn_", names(registry))])]
-  if (length(incomplete) > 0) {
-    stop("variables without a function for every source: ", paste(incomplete, collapse = ", "))
+  duplicated_rows <- functions[duplicated(functions[c("variable", "source")]), ]
+  if (nrow(duplicated_rows) > 0) {
+    stop(
+      "variable_functions.csv has two rows for: ",
+      paste(duplicated_rows$variable, duplicated_rows$source, collapse = ", ")
+    )
+  }
+  # one fn_<source> column per source; no row means no data from that source
+  for (src in data_sources) {
+    rows <- functions[functions$source == src, ]
+    registry[[paste0("fn_", src)]] <- dplyr::coalesce(
+      rows$fn[match(registry$variable, rows$variable)],
+      "unicon_missing"
+    )
   }
   if (file.exists(columns_file)) {
     attr(registry, "sample_columns") <- readr::read_csv(columns_file, col_types = "cc")

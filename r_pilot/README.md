@@ -80,7 +80,7 @@ first run). `parity_summary` fails on any difference outside
 | `targets/` | The main pipeline's targets, one file per part: `inputs.R` (release, price index, wage limits, lookups), `basic.R` (Basic and ORG), `may.R`, `march.R`, `summaries.R`, `checks.R` (validation gates), `release.R` (notes, stamped files), `docs.R`. Each file's header lists the targets it reads from other files |
 | `parity/_targets.R` | The parity check's pipeline (comparison with Stata's published files) |
 | `variables.csv` | The variable registry: one row per variable (see below) |
-| `variable_functions.csv` | Each variable's recode function per data source (`census_basic`, `unicon_basic`, `unicon_may`, `unicon_march`, `census_march`) |
+| `variable_functions.csv` | Each variable's recode function per data source (`census_basic`, `unicon_basic`, `unicon_may`, `unicon_march`, `census_march`); a source without a row has no data for the variable |
 | `sample_columns.csv` | Column order for samples whose published order differs from the registry's (March) |
 | `value_labels.csv` | Value labels for exported variables |
 | `variable_caveats.csv` | Hand-written variable notes the pipeline can't generate (top codes, universes, definition breaks); a blank `samples` means every sample. Source and availability notes are generated (R/write/notes.R) |
@@ -115,14 +115,16 @@ first run). `parity_summary` fails on any difference outside
 1. Write a recode function for each data source, in that source's file
    under `R/recode/` (`R/recode/all_sources/` when every source computes it
    alike). Its arguments are the columns it reads: raw columns, or other registry variables. Unicon columns
-   are prefixed `u_`; use `unicon_missing` where a source has no data. Context objects
+   are prefixed `u_`. Context objects
    (`reweight_years`, `state_geocodes`, `wage_bounds`, `mocc10_crosswalk`)
    can also be arguments.
 2. Add a row to `variables.csv` with its docs group, stage, whether it's
    exported, its samples and its parity tolerance (0 for codes, 0.01 for Stata
    float columns). The row's position sets the output column order, so put it
-   where the published extracts have it. Add one row per source to
-   `variable_functions.csv`; the pipeline stops if a source is missing.
+   where the published extracts have it. Add a row to
+   `variable_functions.csv` for each source that has data for it; a source
+   without a row gives missing values (`unicon_missing`; list `unicon_blank`
+   for a string variable).
 3. Run `Rscript scripts/seed_labels.R` to copy its variable and value labels
    from the published extract.
 4. Run `Rscript scripts/check_registry.R`, then `tar_make()`. Raw columns it needs are read from the cache

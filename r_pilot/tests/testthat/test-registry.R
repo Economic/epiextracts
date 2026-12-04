@@ -72,16 +72,15 @@ test_that("Unicon-era raw columns are all u_-prefixed Unicon columns", {
   )))
 })
 
-test_that("every variable has a function for every source", {
+test_that("a source without a row gets the missing-values placeholder", {
   expect_setequal(
     registry_sources(registry),
     c("census_basic", "unicon_basic", "unicon_may", "census_march", "unicon_march")
   )
   fn_columns <- registry[, paste0("fn_", registry_sources(registry))]
   expect_false(anyNA(fn_columns))
-  # an incomplete functions file is refused
-  dir <- tempfile()
-  dir.create(dir)
+  # a two-variable registry with month's Unicon rows left out
+  dir <- withr::local_tempdir()
   readr::write_csv(
     registry[
       1:2,
@@ -101,18 +100,26 @@ test_that("every variable has a function for every source", {
     ],
     file.path(dir, "variables.csv")
   )
+  functions <- tibble::tibble(
+    variable = c("year", "year", "month"),
+    source = c("census_basic", "unicon_basic", "census_basic"),
+    fn = c("recode_survey_year", "recode_survey_year", "recode_survey_month")
+  )
+  readr::write_csv(functions, file.path(dir, "variable_functions.csv"))
+  small <- read_registry(file.path(dir, "variables.csv"))
+  expect_equal(small$fn_unicon_basic[small$variable == "month"], "unicon_missing")
+  expect_equal(small$fn_census_basic[small$variable == "month"], "recode_survey_month")
+  # a misspelt source, or a duplicated row, is refused
   readr::write_csv(
-    tibble::tibble(
-      variable = c("year", "year", "month"),
-      source = c("census_basic", "unicon_basic", "census_basic"),
-      fn = "recode_survey_year"
-    ),
+    dplyr::bind_rows(functions, tibble::tibble(variable = "year", source = "censusbasic", fn = "x")),
     file.path(dir, "variable_functions.csv")
   )
-  expect_error(
-    read_registry(file.path(dir, "variables.csv")),
-    "without a function for every source: month"
+  expect_error(read_registry(file.path(dir, "variables.csv")), "unknown sources: censusbasic")
+  readr::write_csv(
+    dplyr::bind_rows(functions, functions[1, ]),
+    file.path(dir, "variable_functions.csv")
   )
+  expect_error(read_registry(file.path(dir, "variables.csv")), "two rows for: year census_basic")
 })
 
 test_that("March has its own column order, join keys and notes", {
