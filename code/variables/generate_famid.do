@@ -30,7 +30,7 @@ forvalues i = 2/39 {
 	lab def famid `i' "Subfamily no. `i' member", add
 }
 lab val famid famid
-lab var famid "Family identifer (unique within household)"
+lab var famid "Family identifier (unique within household)"
 notes famid: Family ID unique within year X month X household (Basic: hhid; March: hserial)
 notes famid: 1984-1993 Basic: famnum
 notes famid: 1994-present Basic: prfamnum

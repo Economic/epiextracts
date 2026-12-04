@@ -5822,7 +5822,7 @@ diffphysical,0,Doesn't experience difficulty
 diffphysical,1,Experiences difficulty
 diffvision,0,Doesn't experience difficulty
 diffvision,1,Experiences difficulty
-difficulty,0,Doesn't not experience any diffulty
+difficulty,0,Does not experience any difficulty
 difficulty,1,Experiences one or more difficulty
 schenrl,0,Not enrolled
 schenrl,1,Enrolled

@@ -4,3 +4,7 @@ sample,variable,check,reason
 basic,indcode,new column,"Exported in every sample from 2026-12 (Stata's files have it in March only), so users can read the original industry code across classifications"
 org,indcode,new column,"Exported in every sample from 2026-12 (Stata's files have it in March only), so users can read the original industry code across classifications"
 may,indcode,new column,"Exported in every sample from 2026-12 (Stata's files have it in March only), so users can read the original industry code across classifications"
+,difficulty,value labels,"Label for 0 read ""Doesn't not experience any diffulty""; now ""Does not experience any difficulty"" (typo fixed in R and Stata 2026-12-04, after the published files)"
+,hhid,variable label,"""identifer"" typo in the label (fixed in R and Stata 2026-12-04, after the published files)"
+,famid,variable label,"""identifer"" typo in the label (fixed in R and Stata 2026-12-04, after the published files)"
+,personid,variable label,"""identifer"" typo in the label (fixed in R and Stata 2026-12-04, after the published files)"

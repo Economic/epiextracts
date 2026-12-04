@@ -13,7 +13,7 @@ if $monthlycps == 1 {
 label var difficulty "Difficulty indicator"
 #delimit ;
 lab def difficulty 
-0 "Doesn't not experience any diffulty"
+0 "Does not experience any difficulty"
 1 "Experiences one or more difficulty"
 ;
 #delimit cr

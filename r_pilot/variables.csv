@@ -9,9 +9,9 @@ hrsersuf,ids,id,basic,column,,TRUE,basic;org;may,0,,May/Basic: Household serial 
 huhhnum,ids,id,basic,column,,TRUE,basic;org;may,0,integer,CPS: Household number
 pulineno,ids,id,basic,column,,TRUE,basic;org;may;march,0,integer,CPS: Person line number within household
 unicon_recnum,ids,id,basic,column,,TRUE,basic;org;may;march,0,integer,"Unicon unique person record, 1973-1993"
-hhid,ids,id,basic,column,,TRUE,basic;org;may,0,,Household identifer (unique within month)
-famid,household,id,basic,column,,TRUE,basic;org;may;march,0,integer,Family identifer (unique within household)
-personid,ids,id,basic,column,,TRUE,basic;org;may;march,0,,Person identifer (unique within household-month)
+hhid,ids,id,basic,column,,TRUE,basic;org;may,0,,Household identifier (unique within month)
+famid,household,id,basic,column,,TRUE,basic;org;may;march,0,integer,Family identifier (unique within household)
+personid,ids,id,basic,column,,TRUE,basic;org;may;march,0,,Person identifier (unique within household-month)
 proxy,household,id,basic,column,,TRUE,basic;org;may,0,integer,Self or proxy response
 hhtype,household,id,basic,column,,TRUE,basic;org;may;march,0,,Household type
 famtype,household,id,basic,column,,TRUE,basic;org;may;march,0,,Family type (person level)
