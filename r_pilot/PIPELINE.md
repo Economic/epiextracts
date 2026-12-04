@@ -19,7 +19,7 @@ The README covers how to run it; this guide explains what happens when you do.
 5. [A run, step by step](#5-a-run-step-by-step)
 6. [Following one variable](#6-following-one-variable)
 7. [What reruns when you change something](#7-what-reruns-when-you-change-something)
-8. [The monthly release](#8-the-monthly-release)
+8. [The monthly release](#8-the-monthly-release) (and [when Census changes industry or occupation codes](#when-census-changes-industry-or-occupation-codes))
 9. [When something fails](#9-when-something-fails)
 10. [Where things are](#10-where-things-are)
 
@@ -345,6 +345,53 @@ Run `tar_outdated()` before `tar_make()` to see the actual list.
 7. Render the website and check its links (`make docs`). Until the cutover
    the published site is still the MkDocs one, so don't deploy the Quarto site
    (`make deployquartodocs`) yet.
+
+### When Census changes industry or occupation codes
+
+About every five years Census switches to a new industry or occupation
+code list (most recently industry 2022 codes, from 2025). The raw columns
+(`indcode`, `occcode`) carry whatever list is current; the pipeline keeps
+each list in its own variable (`ind70` ... `ind22`, `occ70` ... `occ18`)
+for the months it was used, and maps every list into the consistent groups
+`mind16` (major industry; `manuf` follows it) and `mocc10` (major
+occupation). For a hypothetical industry list `ind27` used from 2027m1:
+
+1. **The new variable.** A row in `variables.csv` after the last `ind*`
+   (label "2027 Census Industry Classification", family `industry`, group
+   `indocc`, blank Stata type as for the other lists), and a
+   row in `variable_functions.csv` for every source naming the same
+   function. In `R/recode/all_sources/industry_occupation.R`:
+   `recode_ind27 <- function(indcode, year, month) in_window(indcode, year, month, from = c(2027, 1))`,
+   and close the previous window: `recode_ind22`'s `in_window(...)` gets
+   `to = c(2026, 12)`. Add `ind27` to March's order in `sample_columns.csv`,
+   and (until the cutover) a "new column" row per sample in
+   `parity_metadata_exceptions.csv`, as `scripts/new_variable.R` would.
+2. **Value labels.** Census's code list goes into `value_labels.csv` as
+   `ind27` rows (code and title).
+3. **The major groups.** Map every new code: `recode_mind16()` (the 2003+
+   branch, by 4-digit ranges; add a year branch if a code moves between
+   groups) and `crosswalks/mocc10.csv` (rows for the new era from its first
+   month, and close the previous era's `to`). Then add the list to
+   `tests/testthat/test-classifications.R` (`industry_eras` or
+   `occupation_eras`), which fails for any new code without a group.
+4. **The raw layout.** Check whether the change came with a new record
+   layout or renamed raw columns (as `ptio1ocd` did in 2021m3): if so, add
+   the dictionary and its `select_dictionary()` row, or the new column to
+   the recode function. The 2025 switch needed neither.
+5. **Census's own recodes.** `dind03`/`mind03`/`docc03`/`mocc03` come from
+   Census's detailed and major recode columns; check Census's notes for
+   changed categories.
+6. **Document it.** A `# Notes:` line on the new function, the
+   availability, and a changelog entry.
+7. **Check and build.** `Rscript scripts/check_registry.R`, `Rscript tests/testthat.R`,
+   and `Rscript scripts/preview_variable.R ind27 basic 2027`, then
+   `tar_make()`. Closing the old window edits a recode function, so every
+   year is recoded (hours); years before the switch come out unchanged,
+   which `validate_regression` confirms.
+
+On the run, `validate_labelled` flags codes without a label,
+`new_month_warning` a jump in `mind16`/`mocc10`'s missing share, and
+`warn_shifts` the switch itself (add it to `checks/expected_shifts.csv`).
 
 ---
 
