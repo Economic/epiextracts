@@ -339,7 +339,9 @@ Run `tar_outdated()` before `tar_make()` to see the actual list.
 6. Replace the regression baseline: copy `reports/summary_fingerprints.csv` to
    `checks/summary_baseline.csv`, empty `checks/expected_changes.csv` (keep the
    header) and commit.
-7. Render and deploy the website (`make docs`, `make deployquartodocs`).
+7. Render the website and check its links (`make docs`). Until the cutover
+   the published site is still the MkDocs one, so don't deploy the Quarto site
+   (`make deployquartodocs`) yet.
 
 ---
 

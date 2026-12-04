@@ -263,6 +263,36 @@ Also requires: Python `tabulate` module, EPI CPI Stata package (`github.com/Econ
 
 ---
 
+## R pipeline (`r_pilot/`, branch `targets`)
+
+An R/targets rebuild of the whole pipeline (Basic, ORG, May, March), meant to replace the Stata code at the cutover (Phase 8 of the migration plan). **Until the cutover, Stata's extracts and the MkDocs site are the published ones**; each release the R pipeline is run too and compared with them.
+
+- **Docs:** [r_pilot/PIPELINE.md](r_pilot/PIPELINE.md) walks through a run step by step (start here); [r_pilot/README.md](r_pilot/README.md) is the reference (every file, check and report); [r_pilot/DEVIATIONS.md](r_pilot/DEVIATIONS.md) lists deliberate differences from Stata.
+- **Settings:** `config/release.yml` (version, latest month, latest March; shared with Stata), `config/pipeline.yml` (years, paths, `workers: 1`, memory cap), `config/cpi_projection.yml`.
+- **Variables:** `r_pilot/variables.csv` (registry), `variable_functions.csv` (recode function per source), `value_labels.csv`, `variable_caveats.csv`; recode functions in `r_pilot/R/recode/`. The website (Quarto, `website/`) reads the metadata the pipeline writes.
+
+### Running it
+
+- **Start R in `r_pilot/`.** `r_pilot/.Rprofile` activates renv only when R starts there; a session started at the repo root and then `setwd()` uses the personal library, and `_targets.R`'s package check stops it (e.g. "assertr: version 3.0.1, renv.lock has 3.1.0"). Don't `renv::restore()`/`snapshot()` for that: restart R in `r_pilot/`.
+- **Full build, in the background:** `cd r_pilot && nohup Rscript -e 'targets::tar_make()' > reports/tar_make.log 2>&1 &`. A run with nothing new takes minutes; a change to a recode function reruns every year that uses it (hours). Watch with `tail -f reports/tar_make.log`; `+ x declared [N branches]` is printed for every per-year target each run and isn't a rebuild, only `dispatched`/`completed` lines are.
+- **What will run:** `targets::tar_outdated()` overstates it: `cpi` reruns every time (package data targets can't watch), so everything downstream is listed even though it skips when the values are unchanged.
+- **Part of the pipeline:** `targets::tar_make(names = ...)` builds the named targets and what they need, e.g. one sample's files: `tar_make(names = c(basic_dta, basic_feather))`.
+- **Tests:** `Rscript tests/testthat.R` from `r_pilot/` (unit tests on small inputs, a few minutes).
+- **Parity with Stata (until cutover):** `make parity` from the repo root (its own targets project, `r_pilot/parity/`).
+
+### Monthly runbook (R side, until cutover)
+
+1. **Settings:** update `config/release.yml` (`version`, `latestdata`, `latestmarch` when a new March is out). The new raw month goes in `/data/cps/basic/census/raw/`, as for Stata.
+2. **Build:** from `r_pilot/`, check nothing else heavy is running (`ps -eo etime,cmd | grep tar_make`, `free -g`), then run `tar_make()` in the background (above).
+3. **Checks (fail the build, but every check still runs):** the log ends with any errored targets; read the messages with `targets::tar_meta(fields = error)` (filter to non-missing). Each names the sample, variable and years. Fix the code, or, for an intended change, add a row with the reason to the check's list in `r_pilot/checks/`. See PIPELINE.md section 9.
+   - `validate_regression` (an earlier year changed since the last release): if intended, list it in `checks/expected_changes.csv` and rerun; if not, it's a bug: don't release, find the commit.
+4. **Warnings (review, don't block):** `reports/new_month.csv` (the new month's participation, employment, unemployment, median wage, union rate and each variable's missing share against the previous 12 months) and `reports/distribution_shifts.csv` (year-to-year shifts; once a new large shift is explained, list it in `checks/expected_shifts.csv`).
+5. **Parity:** `make parity`; it fails on any difference from Stata's files outside `r_pilot/parity_exceptions.csv` / `parity_metadata_exceptions.csv`.
+6. **Accept the release:** copy `r_pilot/reports/summary_fingerprints.csv` to `r_pilot/checks/summary_baseline.csv`, empty `checks/expected_changes.csv` (keep the header) and commit both. Do both or neither: the list describes changes relative to the old baseline.
+7. **Website:** `make docs` renders the Quarto site and checks its links (deploying it waits for the cutover; the published site is still MkDocs).
+
+---
+
 ## Server memory: parallel jobs
 
 The R pipeline in `r_pilot/` crashed the shared server (Oct 2026) by running 8 crew workers at once. Each worker holds a year of CPS data, so a worker can need about 10 GB. Precautions for any parallel run (targets/crew, future, mclapply):
@@ -270,7 +300,7 @@ The R pipeline in `r_pilot/` crashed the shared server (Oct 2026) by running 8 c
 - **Use fewer workers.** Use about 4 (`workers` in `config/pipeline.yml`, `future::plan(multisession, workers = 4)`, or `mc.cores = 4`). At roughly 10 GB per worker, 4 workers is already about 40 GB.
 - **Load less into each worker.** Read only the columns and rows it needs, e.g. `arrow::open_dataset() |> select() |> filter() |> collect()` (`read_raw_year()` already selects columns). Don't send large objects from the main session to every worker.
 - **Set a safety limit.** Call `unix::rlimit_as(12e9)` inside each worker. A worker that goes over about 12 GB then errors out instead of taking down the server.
-- **Measured (Oct 2026, year 1996, the heaviest step is parity):** one worker peaks at about 9.2 GB resident and 14.2 GB virtual. The server then had 27 GB of RAM, so `config/pipeline.yml` uses 2 workers. `rlimit_as` caps *virtual* memory, which arrow pushes to about 1.5x resident, so the cap there is 16 GB (`worker_memory_gb`, set as each crew worker starts via `r_arguments`). A 12 GB cap stops the parity step at about 8 GB resident.
+- **Measured (Oct 2026, year 1996, the heaviest step is parity):** one worker peaks at about 9.2 GB resident and 14.2 GB virtual. The server is a VM with dynamic memory (22-30 GB seen), so `config/pipeline.yml` uses 1 worker. `rlimit_as` caps *virtual* memory, which arrow pushes to about 1.5x resident, so the cap there is 16 GB (`worker_memory_gb`, set as each crew worker starts via `r_arguments`). A 12 GB cap stops the parity step at about 8 GB resident.
 - **Check before scaling up.** Run one worker first (e.g. one year's target) and watch its memory in `top`/`htop`. Multiply that by the number of workers before launching the full `tar_make()`.
 - **Don't build the extracts yourself (Claude).** Never run `tar_make()` or any full extract build, in the background or otherwise. The same goes for a full run of the parity check (`r_pilot/parity/`, `make parity`), which compares every year with Stata's published files. Finish all the work for a phase (code, registry, tests, docs), then ask the user to run `tar_make()` from `r_pilot/`. Small checks on one month or one year are fine.
 

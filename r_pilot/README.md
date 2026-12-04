@@ -1,13 +1,15 @@
 # EPI CPS extracts in R (targets pipeline)
 
-Builds the EPI CPS Basic and ORG extracts from raw Census files without
-Stata; a separate check compares every output column with the published
-Stata extracts (see "Parity check" below).
-Covers Basic from 1976 and ORG from 1979 through the latest month in
-`config/release.yml`, all 140 published variables (`variables.csv`): Unicon
-.dta files for 1976-1993 (with separate ORG files for 1979-1983) and raw
-Census files from 1994. The latest year, if incomplete, is written as
-monthly files, as Stata does.
+Builds the EPI CPS extracts from raw Census and Unicon files without Stata:
+Basic Monthly from 1976, ORG from 1979, May 1973-1981 and March (ASEC) from
+1962, through the latest month and March in `config/release.yml`. Basic, ORG
+and May have 141 columns each and March 166 (200 variables in all,
+`variables.csv`). Unicon .dta files cover Basic and ORG 1976-1993 (with
+separate ORG files for 1979-1983), May, and March to 1997; raw Census files
+cover Basic and ORG from 1994 and March from 1998. The latest year, if
+incomplete, is written as monthly files, as Stata does. A separate check
+compares every output column with the published Stata extracts until the
+cutover (see "Parity check" below).
 The migration plan and phases are tracked outside the repo; deliberate
 differences from Stata are in [DEVIATIONS.md](DEVIATIONS.md).
 
@@ -28,7 +30,10 @@ The first run parses every raw month (about 18 seconds each) into
 Rscript tests/testthat.R
 ```
 
-`renv` pins package versions (`renv.lock`); run `renv::restore()` on a new machine.
+`renv` pins package versions (`renv.lock`); run `renv::restore()` on a new
+machine. renv is activated by `r_pilot/.Rprofile` when R starts in `r_pilot/`;
+a session started elsewhere and then `setwd()` here uses another library,
+and `_targets.R`'s package check stops the run: restart R in `r_pilot/`.
 
 ### Parity check (until cutover)
 
