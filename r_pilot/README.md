@@ -101,42 +101,77 @@ first run). `parity_summary` fails on any difference outside
 | `checks/expected_shifts.csv` | Year-to-year shifts already explained, so `warn_shifts` skips them (sample, variable, years, reason; blank sample or years = all); kept across releases |
 | `checks/expected_changes.csv` | Changes to earlier years the regression check allows (sample, variable, years, reason; `*` = every variable); emptied when the baseline is replaced |
 | `checks/new_month_bands.csv` | How far the latest month's statistics may move outside the previous 12 months' range before a warning (`new_month_warning`) |
-| `R/core/` | Settings (`config.R`), the registry (`registry.R`: reads it, computes variables in dependency order, per-sample function sets and registry slices for targets), the registry pre-check (`precheck.R`, run by `scripts/check_registry.R`) and Stata semantics in R (`helpers.R`: rounding, `replace ... if`, missing as +∞) |
+| `R/core/` | Settings (`config.R`), the registry (`registry.R`: reads it, computes variables in dependency order, per-sample function sets and registry slices for targets), the registry pre-check (`precheck.R`, run by `scripts/check_registry.R`), the new-variable scaffold (`scaffold.R`, run by `scripts/new_variable.R`) and Stata semantics in R (`helpers.R`: rounding, `replace ... if`, missing as +∞) |
 | `R/read/` | Reading each source's raw files into the parquet cache: `census_basic.R` (Census ASCII with the NBER dictionaries, telework supplement), `census_march.R` (Census ASEC files from 1998), `unicon.R` (Unicon Basic, ORG, May and March .dta files), `cache.R` (March inputs for either era; `read_raw_year()` reads cached months back) |
 | `R/recode/` | Recode functions by data source, as in `variable_functions.csv`: `census_basic/` (by topic: `ids_weights.R`, `demographics.R`, `labor.R`, `earnings.R`, `industry.R`, `geography.R`), `unicon_basic.R`, `unicon_may.R`, `census_march.R`, `unicon_march.R`, `march_both_eras.R` (what both March eras call), and `all_sources/` (recodes every source uses alike, and the industry and occupation classifications) |
 | `R/build/years.R` | Universe filters; builds each sample's extract for a year |
 | `R/wages/` | The `wages` stage, run on Basic and ORG: hours imputation (`hours_imputation.R`), top-coding, wage and wageotc; the price index (chained CPI-U from realtalk, CBO projection for the current year) and wage limits (`cpi.R`) |
 | `R/write/` | Labelled extract writing (`output.R`; `dta.R`, Stata 13 format), variable notes (`notes.R`), and copying the unstamped files to `output/` with the release version (`stamp.R`) |
-| `R/checks/` | Per-year summaries of each extract (`summaries.R`: missing counts, min/max/mean, distinct values, duplicated identifiers, weighted monthly labor market statistics), the validation gates on them and the startup package check (`validate.R`), the regression check (`regression.R`), the new-month check (`new_month.R`), the stamped-file check (`release_files.R`), the parity check (`parity.R`) and the release comparison with Stata's files (`release_compare.R`) |
+| `R/checks/` | Per-year summaries of each extract (`summaries.R`: missing counts, min/max/mean, distinct values, duplicated identifiers, weighted monthly labor market statistics), the validation gates on them and the startup package check (`validate.R`), the regression check (`regression.R`), the new-month check (`new_month.R`), the stamped-file check (`release_files.R`), the one-year variable preview (`preview.R`, run by `scripts/preview_variable.R`), the parity check (`parity.R`) and the release comparison with Stata's files (`release_compare.R`) |
 | `R/docs/` | Docs metadata (`docs.R`) and figure data (`figures.R`) for the Quarto site |
 
 ## Adding a variable
 
-1. Write a recode function for each data source, in that source's file
-   under `R/recode/` (`R/recode/all_sources/` when every source computes it
-   alike). Its arguments are the columns it reads: raw columns, or other registry variables. Unicon columns
-   are prefixed `u_`. Context objects
-   (`reweight_years`, `state_geocodes`, `wage_bounds`, `mocc10_crosswalk`)
-   can also be arguments.
-2. Add a row to `variables.csv` with its docs group, stage, whether it's
-   exported, its samples and its parity tolerance (0 for codes, 0.01 for Stata
-   float columns). The row's position sets the output column order, so put it
-   where the published extracts have it. Add a row to
-   `variable_functions.csv` for each source that has data for it; a source
-   without a row gives missing values (`unicon_missing`; list `unicon_blank`
-   for a string variable).
-3. Run `Rscript scripts/seed_labels.R` to copy its variable and value labels
-   from the published extract.
-4. Run `Rscript scripts/check_registry.R`, then `tar_make()`. Raw columns it needs are read from the cache
-   automatically. Then run the parity check, which fails if anything differs
-   from the published files.
-5. The docs site picks it up from the docs metadata `tar_make()` writes;
-   its page shows the functions named in `variable_functions.csv`, and the
-   functions of any intermediate (not exported) variables they read.
-6. Document it: a `# Notes:` block above each recode function for what a
-   user needs to know about that source's version (add the notes to
-   `recode_notes.csv` too), and a row in `variable_caveats.csv` for a note
-   that belongs in the `.dta` files.
+Four steps: scaffold, write the function, preview, build.
+
+1. **Scaffold** (from `r_pilot/`):
+
+   ```sh
+   Rscript scripts/new_variable.R schenrl --label "Enrolled in high school or college last week" \
+     --group education --samples "basic;org;may;march" --after gradeatn \
+     --raw peschenr --labels "0=Not enrolled;1=Enrolled"
+   ```
+
+   It adds the variable's row to `variables.csv` after `--after` (the row's
+   position sets the column order), a `variable_functions.csv` row for each
+   source with data (`--sources`; by default the Census source of each
+   sample: `census_basic`, plus `census_march` when in March), its place in
+   March's column order (`sample_columns.csv`), the value labels, "new
+   column" parity exceptions (Stata's files don't have it), a stub recode
+   function in each source's file under `R/recode/`, a skipped test in
+   `tests/testthat/test-recodes.R` and the website's short description
+   (`code/docs/descriptions/shortdesc/`). `--dry-run` lists the files without
+   changing them; the script's header lists every option.
+2. **Write the function** in each stub. Its arguments are the columns it
+   reads: raw columns (Unicon ones prefixed `u_`, Census March `m_`) or
+   other registry variables; context objects (`reweight_years`,
+   `state_geocodes`, `wage_bounds`, `mocc10_crosswalk`) can also be
+   arguments. A source without a `variable_functions.csv` row gives missing
+   values; to add an era later, add its row and function. Write the short
+   description and the test, and document it: a `# Notes:` block above each
+   function for what a user needs to know about that source's version, and
+   a row in `variable_caveats.csv` for a note that belongs in the `.dta`
+   files.
+3. **Check and preview** (seconds each):
+
+   ```sh
+   Rscript scripts/check_registry.R                 # stubs left, typos, missing rows
+   Rscript scripts/preview_variable.R schenrl basic 2013
+   Rscript scripts/preview_variable.R schenrl march 2013
+   ```
+
+   The preview computes the variable on one cached year (or months: `1-3`)
+   and shows the missing share by month, the values with their labels, a
+   crosstab with the raw columns it reads, and the year before.
+   In the console (R started in `r_pilot/`), the same three steps are
+   functions, after `targets::tar_load_globals()` loads the pipeline:
+
+   ```r
+   targets::tar_load_globals()
+   new_variable("schenrl", label = "Enrolled in high school or college last week",
+     group = "education", samples = "basic;org;may;march", after = "gradeatn",
+     raw = "peschenr", labels = c("0" = "Not enrolled", "1" = "Enrolled"))
+   # ...write the functions, then reload so the session sees them:
+   targets::tar_load_globals()
+   check_registry()
+   preview_variable("schenrl", "basic", 2013, months = 1:3)
+   ```
+
+4. **Build:** `tar_make()`. Raw columns it needs are read from the cache
+   automatically. The website picks the variable up from the docs metadata
+   `tar_make()` writes; its page shows the functions named in
+   `variable_functions.csv`. Until the cutover, also run the parity check
+   (`make parity`).
 
 ## Code style
 

@@ -278,6 +278,7 @@ An R/targets rebuild of the whole pipeline (Basic, ORG, May, March), meant to re
 - **What will run:** `targets::tar_outdated()` overstates it: `cpi` reruns every time (package data targets can't watch), so everything downstream is listed even though it skips when the values are unchanged.
 - **Part of the pipeline:** `targets::tar_make(names = ...)` builds the named targets and what they need, e.g. one sample's files: `tar_make(names = c(basic_dta, basic_feather))`.
 - **Tests:** `Rscript tests/testthat.R` from `r_pilot/` (unit tests on small inputs, a few minutes).
+- **Variables:** `Rscript scripts/new_variable.R` scaffolds a new one, `scripts/check_registry.R` checks the registry files (seconds), `scripts/preview_variable.R <var> <sample> <year>` runs one variable on one cached year (replaces `test_variable.do`). See the README's "Adding a variable".
 - **Parity with Stata (until cutover):** `make parity` from the repo root (its own targets project, `r_pilot/parity/`).
 
 ### Monthly runbook (R side, until cutover)

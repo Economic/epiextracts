@@ -90,7 +90,7 @@ ORG extract is then cut from that table.
 | `saveold ..., version(13)` | a .dta writer that matches Stata's storage types | `R/write/dta.R` |
 | `extracts_to_feather.R` | .feather written next to the .dta | `R/write/output.R` |
 | `createdocs.do`, MkDocs | docs targets write data; the Quarto site in `../website/` renders it | `targets/docs.R`, `make docs` |
-| manual spot checks, `test_variable.do` | validation gates on every run; unit tests in `tests/` | `R/checks/`, `checks/` |
+| manual spot checks, `test_variable.do` | validation gates on every run; unit tests in `tests/`; `scripts/preview_variable.R` for one variable on one year | `R/checks/`, `checks/` |
 
 The biggest difference: Stata rebuilds whatever range you ask for, while
 targets remembers what it built and reruns only what changed (section 3).
@@ -302,7 +302,9 @@ Recode files are organized by source: `R/recode/census_basic/` (split by topic),
 `unicon_basic.R`, `unicon_may.R`, `census_march.R`, `unicon_march.R`,
 `march_both_eras.R`, and `all_sources/` for functions every source shares.
 
-To add a variable, see "Adding a variable" in the README.
+To add a variable, see "Adding a variable" in the README: `scripts/new_variable.R`
+writes every file entry above, then you write the function, check it with
+`scripts/check_registry.R` and `scripts/preview_variable.R`, and build.
 
 ---
 

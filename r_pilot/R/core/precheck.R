@@ -29,7 +29,9 @@ cached_source_columns <- function(cache_dir) {
 #'   - every variable has a real function (not a placeholder) for at least
 #'     one source;
 #'   - sample_columns.csv lists exactly the variables exported in March;
-#'   - every exported variable has a short description for the website.
+#'   - every exported variable has a short description for the website;
+#'   - no scaffold stub is left unwritten (a function that stops, a TODO
+#'     description).
 registry_precheck <- function(registry, source_columns = NULL, shortdesc_dir) {
   problem <- function(check, variable, source, detail) {
     tibble::tibble(check = check, variable = variable, source = source, detail = detail)
@@ -121,6 +123,27 @@ registry_precheck <- function(registry, source_columns = NULL, shortdesc_dir) {
     )
   )
 
+  # scaffold stubs (R/core/scaffold.R) not yet filled in: a recode function
+  # that still stops, a short description still marked TODO
+  # (only defined functions: undefined ones are reported above)
+  defined <- dplyr::filter(fn_rows, purrr::map_lgl(fn, exists, mode = "function"))
+  stubs <- dplyr::filter(
+    defined,
+    purrr::map_lgl(fn, ~ any(grepl("is not written yet", deparse(get(.x, mode = "function")), fixed = TRUE)))
+  )
+  problems <- c(
+    problems,
+    list(problem("function not written", stubs$variable, stubs$source, stubs$fn))
+  )
+  desc_files <- file.path(shortdesc_dir, paste0(registry$variable[registry$export], "_shortdesc.md"))
+  todo <- registry$variable[registry$export][
+    file.exists(desc_files) & purrr::map_lgl(desc_files, ~ file.exists(.x) && any(grepl("TODO", readLines(.x, warn = FALSE))))
+  ]
+  problems <- c(
+    problems,
+    list(problem("short description not written", todo, NA_character_, paste0(todo, "_shortdesc.md")))
+  )
+
   # the website stops without a short description for every exported variable
   exported <- registry$variable[registry$export]
   no_desc <- exported[!file.exists(file.path(shortdesc_dir, paste0(exported, "_shortdesc.md")))]
@@ -135,4 +158,43 @@ registry_precheck <- function(registry, source_columns = NULL, shortdesc_dir) {
   )
 
   dplyr::bind_rows(problems)
+}
+
+#' The registry pre-check from the console or scripts/check_registry.R:
+#' reads the registry files and the raw cache's schemas, prints each problem
+#' by check, and returns the problems invisibly (none: an empty table). Run
+#' from r_pilot/, e.g. after editing variables.csv: check_registry().
+check_registry <- function(
+  registry_file = "variables.csv",
+  config_file = "../config/pipeline.yml",
+  shortdesc_dir = "../code/docs/descriptions/shortdesc"
+) {
+  # read_registry() itself stops on an unknown variable, source or duplicate row
+  registry <- read_registry(registry_file)
+
+  # raw columns from the cache, if a build has made one
+  cache_dir <- read_pipeline_config(config_file)$paths$cache
+  source_columns <- cached_source_columns(cache_dir)
+  if (is.null(source_columns)) {
+    message("No raw cache yet (", cache_dir, "/raw): raw columns not checked")
+  }
+  problems <- registry_precheck(registry, source_columns, shortdesc_dir)
+
+  # one line per problem, grouped by check
+  if (nrow(problems) == 0) {
+    message("Registry pre-check: no problems")
+  } else {
+    purrr::iwalk(split(problems, problems$check), function(rows, check) {
+      message(check, ":")
+      message(paste0(
+        "  ",
+        rows$variable,
+        dplyr::if_else(is.na(rows$source), "", paste0(" (", rows$source, ")")),
+        ": ",
+        rows$detail,
+        collapse = "\n"
+      ))
+    })
+  }
+  invisible(problems)
 }
