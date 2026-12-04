@@ -30,6 +30,19 @@ The first run parses every raw month (about 18 seconds each) into
 Rscript tests/testthat.R
 ```
 
+After editing `variables.csv`, `variable_functions.csv`,
+`sample_columns.csv` or a recode function, check the registry first (about
+15 seconds; lists each problem and exits with status 1):
+
+```sh
+Rscript scripts/check_registry.R
+```
+
+It checks that every named function exists, that every raw column a function
+reads is in the cached files of a source that runs it, that
+`sample_columns.csv` lists exactly the March variables, and that every
+exported variable has a website short description. The tests run it too.
+
 `renv` pins package versions (`renv.lock`); run `renv::restore()` on a new
 machine. renv is activated by `r_pilot/.Rprofile` when R starts in `r_pilot/`;
 a session started elsewhere and then `setwd()` here uses another library,
@@ -88,7 +101,7 @@ first run). `parity_summary` fails on any difference outside
 | `checks/expected_shifts.csv` | Year-to-year shifts already explained, so `warn_shifts` skips them (sample, variable, years, reason; blank sample or years = all); kept across releases |
 | `checks/expected_changes.csv` | Changes to earlier years the regression check allows (sample, variable, years, reason; `*` = every variable); emptied when the baseline is replaced |
 | `checks/new_month_bands.csv` | How far the latest month's statistics may move outside the previous 12 months' range before a warning (`new_month_warning`) |
-| `R/core/` | Settings (`config.R`), the registry (`registry.R`: reads it, computes variables in dependency order, per-sample function sets and registry slices for targets) and Stata semantics in R (`helpers.R`: rounding, `replace ... if`, missing as +∞) |
+| `R/core/` | Settings (`config.R`), the registry (`registry.R`: reads it, computes variables in dependency order, per-sample function sets and registry slices for targets), the registry pre-check (`precheck.R`, run by `scripts/check_registry.R`) and Stata semantics in R (`helpers.R`: rounding, `replace ... if`, missing as +∞) |
 | `R/read/` | Reading each source's raw files into the parquet cache: `census_basic.R` (Census ASCII with the NBER dictionaries, telework supplement), `census_march.R` (Census ASEC files from 1998), `unicon.R` (Unicon Basic, ORG, May and March .dta files), `cache.R` (March inputs for either era; `read_raw_year()` reads cached months back) |
 | `R/recode/` | Recode functions by data source, as in `variable_functions.csv`: `census_basic/` (by topic: `ids_weights.R`, `demographics.R`, `labor.R`, `earnings.R`, `industry.R`, `geography.R`), `unicon_basic.R`, `unicon_may.R`, `census_march.R`, `unicon_march.R`, `march_both_eras.R` (what both March eras call), and `all_sources/` (recodes every source uses alike, and the industry and occupation classifications) |
 | `R/build/years.R` | Universe filters; builds each sample's extract for a year |
@@ -112,7 +125,7 @@ first run). `parity_summary` fails on any difference outside
    `variable_functions.csv`; the pipeline stops if a source is missing.
 3. Run `Rscript scripts/seed_labels.R` to copy its variable and value labels
    from the published extract.
-4. Run `tar_make()`. Raw columns it needs are read from the cache
+4. Run `Rscript scripts/check_registry.R`, then `tar_make()`. Raw columns it needs are read from the cache
    automatically. Then run the parity check, which fails if anything differs
    from the published files.
 5. The docs site picks it up from the docs metadata `tar_make()` writes;

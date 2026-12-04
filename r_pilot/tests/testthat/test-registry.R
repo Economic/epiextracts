@@ -203,3 +203,44 @@ test_that("every pipeline.yml setting is either one sample's or deliberately sha
   paths <- names(raw$paths)
   expect_setequal(paths, c(unlist(purrr::map(sample_settings, "paths")), shared_settings$paths))
 })
+
+test_that("the registry pre-check finds no problems in the registry files", {
+  # raw columns are checked against the cache when a build has made one
+  source_columns <- cached_source_columns(config$paths$cache)
+  problems <- registry_precheck(
+    registry,
+    source_columns,
+    file.path(repo_dir, "code/docs/descriptions/shortdesc")
+  )
+  expect_equal(nrow(problems), 0, info = paste(problems$check, problems$variable, problems$detail))
+})
+
+test_that("the registry pre-check catches common mistakes", {
+  # a column only one source has: lfstat's Census function reads pemlr
+  source_columns <- tibble::tibble(
+    source = registry_sources(registry),
+    column = "placeholder"
+  ) |>
+    dplyr::bind_rows(tibble::tibble(source = "census_basic", column = "pemlr"))
+  shortdesc_dir <- file.path(repo_dir, "code/docs/descriptions/shortdesc")
+
+  # an undefined function, named in variable_functions.csv
+  r <- registry
+  r$fn_census_basic[r$variable == "age"] <- "recode_age_typo"
+  p <- registry_precheck(r, NULL, shortdesc_dir)
+  expect_equal(p$detail[p$check == "function not defined"], "recode_age_typo")
+
+  # a misspelt raw column, read by no source that runs the function
+  recode_lfstat_typo <<- function(pemlrr) pemlrr
+  withr::defer(rm(recode_lfstat_typo, envir = globalenv()))
+  r <- registry
+  r$fn_census_basic[r$variable == "lfstat"] <- "recode_lfstat_typo"
+  p <- registry_precheck(r, source_columns, shortdesc_dir)
+  expect_true("pemlrr" %in% p$detail[p$check == "raw column in no source"])
+
+  # a March variable without a place in March's column order
+  r <- registry
+  attr(r, "sample_columns") <- dplyr::filter(attr(r, "sample_columns"), variable != "asecwgt")
+  p <- registry_precheck(r, NULL, shortdesc_dir)
+  expect_equal(p$variable[p$check == "missing from sample_columns.csv"], "asecwgt")
+})
