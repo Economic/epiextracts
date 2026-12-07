@@ -238,6 +238,10 @@ accept_release <- function(
     )
   }
 
+  # 0. the checksums first: the slow step (reads every output file), so
+  # stopping it with Ctrl-C leaves every file below as it was
+  manifest <- release_manifest(output_files, version, commit, accepted)
+
   # 1. the changes the regression check was told to expect, kept for good
   expected <- readr::read_csv(expected_file, col_types = "cciic", na = "")
   append_change_history(history_file, expected, version, "expected change", accepted)
@@ -249,7 +253,7 @@ accept_release <- function(
   readr::write_csv(expected[0, ], expected_file, na = "")
 
   # 4. a checksum per output file, which the deploy gate checks
-  readr::write_csv(release_manifest(output_files, version, commit, accepted), manifest_file, na = "")
+  readr::write_csv(manifest, manifest_file, na = "")
 
   list(
     files = c(baseline_file, expected_file, history_file, manifest_file),

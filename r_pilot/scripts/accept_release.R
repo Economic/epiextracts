@@ -75,6 +75,11 @@ if (!identical(tolower(trimws(answer)), "yes")) {
 
 output_dir <- read_output_dir("../config/pipeline.yml")
 output_files <- list.files(output_dir, pattern = "^epi_cps.*\\.(dta|feather)$", full.names = TRUE)
+message(
+  "\nComputing a checksum of each of the ",
+  length(output_files),
+  " output files (several minutes; stopping now changes nothing)..."
+)
 result <- accept_release(problems, config_version, git_commit(), output_files)
 
 # the commit to make (not made here: a person decides what goes into git)
