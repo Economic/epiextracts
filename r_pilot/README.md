@@ -97,9 +97,11 @@ first run). `parity_summary` fails on any difference outside
 | `checks/area_codes_extra.csv` | Codes the CPS used from older definitions, by hand, with the reason |
 | `checks/value_rules.csv` | Rules across variables as R expressions, counted per month in the summaries (`validate_rules`; editing it reruns every summary) |
 | `checks/value_rules_allowed.csv` | Months where a rule may break, with the reason |
-| `checks/summary_baseline.csv` | The previous release's per-year summary fingerprints, which every year but the current one must match (`validate_regression`); after each release, replaced by `reports/summary_fingerprints.csv` |
+| `checks/summary_baseline.csv` | The previous release's per-year summary fingerprints, which every year but the current one must match (`validate_regression`); replaced by `reports/summary_fingerprints.csv` when a release is accepted (`scripts/accept_release.R`) |
 | `checks/expected_shifts.csv` | Year-to-year shifts already explained, so `warn_shifts` skips them (sample, variable, years, reason; blank sample or years = all); kept across releases |
 | `checks/expected_changes.csv` | Changes to earlier years the regression check allows (sample, variable, years, reason; `*` = every variable); emptied when the baseline is replaced |
+| `checks/change_history.csv` | Every accepted change (each release's `expected_changes.csv` rows, with version and date) and every deploy override with its reason; written by `scripts/accept_release.R` and `scripts/check_release.R`, never emptied; the source for changelog lines |
+| `checks/release_manifest.csv` | The accepted release: version, commit, date and a checksum of every output file; the deploy gate (`make checkrelease`) checks files against it |
 | `checks/new_month_bands.csv` | How far the latest month's statistics may move outside the previous 12 months' range before a warning (`new_month_warning`) |
 | `R/core/` | Settings (`config.R`), the registry (`registry.R`: reads it, computes variables in dependency order, per-sample function sets and registry slices for targets), the registry pre-check (`precheck.R`, run by `scripts/check_registry.R`), the new-variable scaffold (`scaffold.R`, run by `scripts/new_variable.R`) and Stata semantics in R (`helpers.R`: rounding, `replace ... if`, missing as +∞) |
 | `R/read/` | Reading each source's raw files into the parquet cache: `census_basic.R` (Census ASCII with the NBER dictionaries, telework supplement), `census_march.R` (Census ASEC files from 1998), `unicon.R` (Unicon Basic, ORG, May and March .dta files), `cache.R` (March inputs for either era; `read_raw_year()` reads cached months back) |
@@ -108,6 +110,7 @@ first run). `parity_summary` fails on any difference outside
 | `R/wages/` | The `wages` stage, run on Basic and ORG: hours imputation (`hours_imputation.R`), top-coding, wage and wageotc; the price index (chained CPI-U from realtalk, CBO projection for the current year) and wage limits (`cpi.R`) |
 | `R/write/` | Labelled extract writing (`output.R`; `dta.R`, Stata 13 format), variable notes (`notes.R`), and copying the unstamped files to `output/` with the release version (`stamp.R`) |
 | `R/checks/` | Per-year summaries of each extract (`summaries.R`: missing counts, min/max/mean, distinct values, duplicated identifiers, weighted monthly labor market statistics), the validation gates on them and the startup package check (`validate.R`), the regression check (`regression.R`), the new-month check (`new_month.R`), the stamped-file check (`release_files.R`), the one-year variable preview (`preview.R`, run by `scripts/preview_variable.R`), the parity check (`parity.R`) and the release comparison with Stata's files (`release_compare.R`) |
+| `R/release/` | Accepting a release and the deploy gate (`accept.R`): the build's status, the change history and changelog lines, the manifest of output files and the checks against it; run by `scripts/accept_release.R` and `scripts/check_release.R` |
 | `R/docs/` | Docs metadata (`docs.R`) and figure data (`figures.R`) for the Quarto site |
 
 ## Adding a variable
@@ -247,9 +250,9 @@ reason: reformatting them would re-parse every raw file. Use purrr
   have explained (a new code list, a redesign, a universe change) to the
   list with its reason.
 - `reports/summary_fingerprints.csv`: this run's per-year summary
-  fingerprints. After a release, copy it to `checks/summary_baseline.csv`,
-  empty `checks/expected_changes.csv` (keep the header) and commit both, so
-  the next release is checked against this one.
+  fingerprints. `scripts/accept_release.R` makes it the baseline
+  (`checks/summary_baseline.csv`) when the release is accepted, so the next
+  release is checked against this one.
 - `reports/new_month.csv`: the latest month's weighted participation rate,
   employment-population ratio and unemployment rate (Basic, 16+,
   `basicwgt`), median wage and union rate (ORG, `orgwgt`), and every

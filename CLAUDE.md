@@ -275,7 +275,7 @@ An R/targets rebuild of the whole pipeline (Basic, ORG, May, March), meant to re
 
 - **Start R in `r_pilot/`.** `r_pilot/.Rprofile` activates renv only when R starts there; a session started at the repo root and then `setwd()` uses the personal library, and `_targets.R`'s package check stops it (e.g. "assertr: version 3.0.1, renv.lock has 3.1.0"). Don't `renv::restore()`/`snapshot()` for that: restart R in `r_pilot/`.
 - **Full build, in the background:** `cd r_pilot && nohup Rscript -e 'targets::tar_make()' > reports/tar_make.log 2>&1 &`. A run with nothing new takes minutes; a change to a recode function reruns every year that uses it (hours). Watch with `tail -f reports/tar_make.log`; `+ x declared [N branches]` is printed for every per-year target each run and isn't a rebuild, only `dispatched`/`completed` lines are.
-- **What will run:** `targets::tar_outdated()` overstates it: `cpi` reruns every time (package data targets can't watch), so everything downstream is listed even though it skips when the values are unchanged.
+- **What will run:** `targets::tar_outdated()` overstates it: `cpi` reruns every time (package data targets can't watch), so everything downstream is listed even though it skips when the values are unchanged. `Sys.setenv(EPI_CPI_CUE = "thorough")` first gives the real list.
 - **Part of the pipeline:** `targets::tar_make(names = ...)` builds the named targets and what they need, e.g. one sample's files: `tar_make(names = c(basic_dta, basic_feather))`.
 - **Tests:** `Rscript tests/testthat.R` from `r_pilot/` (unit tests on small inputs, a few minutes).
 - **Variables:** `Rscript scripts/new_variable.R` scaffolds a new one, `scripts/check_registry.R` checks the registry files (seconds), `scripts/preview_variable.R <var> <sample> <year>` runs one variable on one cached year (replaces `test_variable.do`). See the README's "Adding a variable".
@@ -289,8 +289,9 @@ An R/targets rebuild of the whole pipeline (Basic, ORG, May, March), meant to re
    - `validate_regression` (an earlier year changed since the last release): if intended, list it in `checks/expected_changes.csv` and rerun; if not, it's a bug: don't release, find the commit.
 4. **Warnings (review, don't block):** `reports/new_month.csv` (the new month's participation, employment, unemployment, median wage, union rate and each variable's missing share against the previous 12 months) and `reports/distribution_shifts.csv` (year-to-year shifts; once a new large shift is explained, list it in `checks/expected_shifts.csv`).
 5. **Parity:** `make parity`; it fails on any difference from Stata's files outside `r_pilot/parity_exceptions.csv` / `parity_metadata_exceptions.csv`.
-6. **Accept the release:** copy `r_pilot/reports/summary_fingerprints.csv` to `r_pilot/checks/summary_baseline.csv`, empty `checks/expected_changes.csv` (keep the header) and commit both. Do both or neither: the list describes changes relative to the old baseline.
-7. **Website:** `make docs` renders the Quarto site and checks its links (deploying it waits for the cutover; the published site is still MkDocs).
+6. **Accept the release:** `Rscript scripts/accept_release.R` from `r_pilot/`. It refuses unless the last build finished with no errors, nothing is out of date, the version matches and the pipeline's code is committed; lists the unexpected warnings and asks you to type yes; then records `checks/expected_changes.csv` in `checks/change_history.csv` (permanent; it prints draft changelog lines), makes this build's fingerprints the baseline, empties the list and writes `checks/release_manifest.csv` (a checksum per output file). It prints the commit to make; make it.
+7. **Deploy:** deploy targets run `make checkrelease` first, which passes only for the files of the accepted, committed release, unchanged since (until the cutover: `stagerextracts`, the R files). To deploy anyway: `make <target> FORCE="reason"`, recorded in `checks/change_history.csv`.
+8. **Website:** `make docs` renders the Quarto site and checks its links (deploying it waits for the cutover; the published site is still MkDocs).
 
 ---
 

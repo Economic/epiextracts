@@ -339,10 +339,19 @@ Run `tar_outdated()` before `tar_make()` to see the actual list.
    - `reports/distribution_shifts.csv` for warnings: explain each new large
      shift, then list it in `checks/expected_shifts.csv`.
 5. Until the cutover from Stata, run the parity check (`make parity`).
-6. Replace the regression baseline: copy `reports/summary_fingerprints.csv` to
-   `checks/summary_baseline.csv`, empty `checks/expected_changes.csv` (keep the
-   header) and commit.
-7. Render the website and check its links (`make docs`). Until the cutover
+6. Accept the release: `Rscript scripts/accept_release.R`. It checks that the
+   last build finished with no errors and nothing out of date, for this
+   version, with the code committed; shows the unexpected warnings and asks
+   you to type yes; records `checks/expected_changes.csv` in
+   `checks/change_history.csv` (with draft changelog lines), replaces the
+   regression baseline, empties the list and writes
+   `checks/release_manifest.csv`. Then make the commit it prints.
+7. Deploy. The deploy targets first run `make checkrelease`
+   (`scripts/check_release.R`), which stops unless the files are those of the
+   accepted, committed release, unchanged since. Until the cutover that's
+   `stagerextracts` (the R files). To deploy anyway, give a reason:
+   `make stagerextracts FORCE="reason"`; it's recorded in the change history.
+8. Render the website and check its links (`make docs`). Until the cutover
    the published site is still the MkDocs one, so don't deploy the Quarto site
    (`make deployquartodocs`) yet.
 

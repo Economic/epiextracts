@@ -17,9 +17,12 @@ inputs_targets <- tar_assign({
   # chained CPI-U (extended) from the realtalk package, plus the CBO
   # projection for the current year (R/wages/cpi.R). Package data isn't a file
   # targets can watch, so this always reruns (instantly); the wage stage
-  # reruns only when the values change, e.g. after renv::update("realtalk")
+  # reruns only when the values change, e.g. after renv::update("realtalk").
+  # With EPI_CPI_CUE=thorough set, tar_outdated() leaves it (and everything
+  # after it) out, so it lists only what would really rebuild
+  # (scripts/accept_release.R does this)
   cpi <- cpi_annual_fun(cpi_projection_file) |>
-    tar_target(cue = tar_cue(mode = "always"))
+    tar_target(cue = tar_cue(mode = Sys.getenv("EPI_CPI_CUE", "always")))
 
   # stops the build if a year with wages (Basic/ORG, May) has no price index
   wage_bounds <- build_wage_bounds(cpi, c(years, may_years)) |>

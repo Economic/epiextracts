@@ -3,7 +3,7 @@ all: createdocs deploywebdocs createfeather deploydata deploywebcode deploywebda
 # last year of data (e.g. 2026 from latestdata: 2026m9), for the zip file names
 DATA_END_YEAR := $(shell sed -n 's/^latestdata: *\([0-9]\{4\}\).*/\1/p' config/release.yml)
 
-.PHONY: all deploydata createdocs deploywebdocs docs checkdocs deployquartodocs deploywebcode deploywebdata deploywindata deployado createextracts parity stagerextracts
+.PHONY: all checkrelease deploydata createdocs deploywebdocs docs checkdocs deployquartodocs deploywebcode deploywebdata deploywindata deployado createextracts parity stagerextracts
 
 createfeather:
 	Rscript extracts_to_feather.R
@@ -20,10 +20,22 @@ createextracts:
 parity:
 	cd r_pilot && Rscript -e 'Sys.setenv(TAR_PROJECT = "parity"); targets::tar_make()'
 
+# Deploy gate (r_pilot/scripts/check_release.R): passes only for files of the
+# release accepted with r_pilot/scripts/accept_release.R and committed, each
+# unchanged since. RELEASE_FILES (relative to r_pilot/) are the files about to
+# be deployed. To deploy anyway: make <target> FORCE="reason"; the reason is
+# recorded in r_pilot/checks/change_history.csv. Until the cutover it guards
+# the R files (stagerextracts); at the cutover the deploy targets use it too.
+RELEASE_FILES ?= output/epi_cps*
+checkrelease:
+	cd r_pilot && Rscript scripts/check_release.R $(if $(FORCE),--force "$(FORCE)") $(RELEASE_FILES)
+
 # Replace Stata's Basic/ORG 1994-present files in extracts/ with the R ones,
 # so deploydata and deploywebdata publish them. Run after createfeather (which
-# would otherwise rebuild these .feather files from the .dta).
-stagerextracts:
+# would otherwise rebuild these .feather files from the .dta). Gated: only
+# files of an accepted release (checkrelease).
+stagerextracts: RELEASE_FILES = output/epi_cpsbasic_* output/epi_cpsorg_*
+stagerextracts: checkrelease
 	rsync -avh r_pilot/output/epi_cpsbasic_* r_pilot/output/epi_cpsorg_* extracts/
 
 deploydata:
