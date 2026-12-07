@@ -8,7 +8,7 @@
 #   checks.R     validation gates on the summaries
 #   release.R    variable notes, files stamped with the release version
 #   docs.R       docs metadata and figure data for the Quarto site
-# The comparison with Stata's published files is its own project (parity/).
+# The comparison with Stata's published files is a script: scripts/check_parity.R.
 # tar_manifest() lists every target; tar_visnetwork() shows how they connect.
 source("./packages.R")
 purrr::walk(list.files("./R", pattern = "\\.R$", full.names = TRUE, recursive = TRUE), source)

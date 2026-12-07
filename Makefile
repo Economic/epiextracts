@@ -14,11 +14,13 @@ createfeather:
 createextracts:
 	cd r_pilot && Rscript -e 'targets::tar_make()'
 
-# Compare the R extracts with Stata's published files (r_pilot/parity/), after
-# createextracts; fails on any difference outside the parity exception lists.
-# Its own targets project, so createextracts never runs it. Until the cutover.
+# Compare what this release adds with Stata's published files, after
+# createextracts (r_pilot/scripts/check_parity.R): Basic/ORG's latest year,
+# the latest March year and the years checks/expected_changes.csv lists. Fails
+# on any difference outside the parity exception lists; warns if Stata's code
+# changed since the last accepted release. A few minutes. Until the cutover.
 parity:
-	cd r_pilot && Rscript -e 'Sys.setenv(TAR_PROJECT = "parity"); targets::tar_make()'
+	cd r_pilot && Rscript scripts/check_parity.R
 
 # Deploy gate (r_pilot/scripts/check_release.R): passes only for files of the
 # release accepted with r_pilot/scripts/accept_release.R and committed, each

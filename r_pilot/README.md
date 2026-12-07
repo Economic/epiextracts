@@ -50,23 +50,32 @@ and `_targets.R`'s package check stops the run: restart R in `r_pilot/`.
 
 ### Parity check (until cutover)
 
-The comparison with Stata's published files is its own targets project
-(`parity/_targets.R`, store `parity/_targets/`; both projects are named in
-`_targets.yaml`), so `tar_make()` doesn't run it. Run it after the main
-pipeline, at least once per release until cutover:
+The comparison with Stata's published files is a plain script, run after
+the main pipeline once per release until cutover:
 
-```r
-# from r_pilot/
-Sys.setenv(TAR_PROJECT = "parity")
-targets::tar_make()
+```sh
+# from r_pilot/ (or `make parity` from the repo root)
+Rscript scripts/check_parity.R
+# also compare other sample-years, e.g. after a Stata change
+Rscript scripts/check_parity.R basic 1994:1995 march 2010
 ```
 
-or `make parity` from the repo root. It reads the unstamped files in
-`cache/files/` and the published `.dta` files, caches the published values
-in `cache/reference/`, and compares only the years whose files changed. Its
-first run reads every published file (a few hours, like the main pipeline's
-first run). `parity_summary` fails on any difference outside
-`parity_exceptions.csv` / `parity_metadata_exceptions.csv`.
+It compares only what a release adds: Basic and ORG's latest year, the
+latest March year, and every sample-year `checks/expected_changes.csv` lists
+(an intended change to an earlier year is checked against Stata too).
+Earlier years were verified in full, and nothing changes them between
+releases. For each file it compares the values column by column (with the
+registry's tolerances, `parity_exceptions.csv`, and the wage limits both
+pipelines share) and the labels, column order and data label (with
+`parity_metadata_exceptions.csv`), reading the unstamped R files in
+`cache/files/` and the published `.dta` files. It writes
+`reports/parity_values.csv` and `reports/parity_metadata.csv` and exits with
+status 1 on any difference. A few minutes, about 2 GB of memory.
+
+If Stata's code (`code/variables/`, `code/ado/`, in this checkout or on
+`master`) changed since the last accepted release
+(`checks/release_manifest.csv`), it warns: a Stata change could reach the
+earlier years it doesn't compare, so check those with the year arguments.
 
 ## How it fits together
 
@@ -75,10 +84,10 @@ first run). `parity_summary` fails on any difference outside
 | `../config/pipeline.yml` | Years, skipped months, reweight years, paths, worker count |
 | `../config/release.yml` | Release version (written into each extract's data label) |
 | `../config/cpi_projection.yml` | CBO levels used to project the price index past the last actual year |
-| `_targets.yaml` | The two targets projects: `main` (`_targets.R`) and `parity` (`parity/_targets.R`) |
+| `_targets.yaml` | The targets project (`main`: `_targets.R`) |
 | `_targets.R` | Setup for the main pipeline (packages, settings, registry slices, workers); combines the files in `targets/` |
 | `targets/` | The main pipeline's targets, one file per part: `inputs.R` (release, price index, wage limits, lookups), `basic.R` (Basic and ORG), `may.R`, `march.R`, `summaries.R`, `checks.R` (validation gates), `release.R` (notes, stamped files), `docs.R`. Each file's header lists the targets it reads from other files |
-| `parity/_targets.R` | The parity check's pipeline (comparison with Stata's published files) |
+| `scripts/check_parity.R` | The parity check: this release's files against Stata's published ones (until cutover) |
 | `variables.csv` | The variable registry: one row per variable (see below) |
 | `variable_functions.csv` | Each variable's recode function per data source (`census_basic`, `unicon_basic`, `unicon_may`, `unicon_march`, `census_march`); a source without a row has no data for the variable |
 | `sample_columns.csv` | Column order for samples whose published order differs from the registry's (March) |

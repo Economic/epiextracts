@@ -338,7 +338,9 @@ Run `tar_outdated()` before `tar_make()` to see the actual list.
    - `reports/new_month.csv` for the new month's statistics;
    - `reports/distribution_shifts.csv` for warnings: explain each new large
      shift, then list it in `checks/expected_shifts.csv`.
-5. Until the cutover from Stata, run the parity check (`make parity`).
+5. Until the cutover from Stata, run the parity check (`make parity`, a few
+   minutes): it compares the latest Basic/ORG year, the latest March year and
+   any years `checks/expected_changes.csv` lists with Stata's published files.
 6. Accept the release: `Rscript scripts/accept_release.R`. It checks that the
    last build finished with no errors and nothing out of date, for this
    version, with the code committed; shows the unexpected warnings and asks
@@ -445,7 +447,6 @@ r_pilot/
   checks/               settings for the gates
   reports/              what each run reports
   tests/                unit tests (Rscript tests/testthat.R)
-  parity/               comparison with Stata's files (until cutover)
   cache/                raw parquet cache and unstamped files (not in git)
   output/               release files (not in git; `output_dir` in pipeline.yml)
   DEVIATIONS.md         deliberate differences from Stata

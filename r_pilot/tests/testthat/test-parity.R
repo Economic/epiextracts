@@ -109,3 +109,71 @@ test_that("file names follow write_extract(): annual, monthly for a partial year
   # the parity check stops when the main pipeline hasn't written a file yet
   expect_error(content_file_paths(full, "basic", withr::local_tempdir()), "not built yet")
 })
+
+# --- what a release's parity check compares (scripts/check_parity.R) --------
+
+parity_sample_years <- list(basic = 1976:2026, org = 1979:2026, may = 1973:1981, march = 1962:2026)
+parity_release <- list(latest_year = 2026L, latest_month = 10L)
+expected_rows <- function(...) {
+  tibble::tibble(...) |>
+    dplyr::mutate(reason = "test") |>
+    for_each_sample()
+}
+no_expected <- expected_rows(sample = character(), variable = character(), from_year = integer(), to_year = integer())
+
+test_that("a release's check compares the latest Basic, ORG and March years", {
+  files <- parity_check_files(parity_release, 2026L, no_expected, parity_sample_years)
+  expect_equal(files$sample, c("basic", "org", "march"))
+  expect_equal(files$year, c(2026L, 2026L, 2026L))
+  expect_true(all(files$why == "latest"))
+})
+
+test_that("years with an intended change, and years asked for, are compared too", {
+  expected <- expected_rows(
+    sample = c("basic", "march"),
+    variable = c("wage", "veteran"),
+    from_year = c(1990L, 1963L),
+    to_year = c(1991L, 1963L)
+  )
+  files <- parity_check_files(
+    parity_release,
+    2026L,
+    expected,
+    parity_sample_years,
+    extra = tibble::tibble(sample = "may", year = 1975L)
+  )
+  expect_equal(paste(files$sample, files$year), c("basic 1990", "basic 1991", "basic 2026", "org 2026", "may 1975", "march 1963", "march 2026"))
+  expect_equal(files$why[files$sample == "may"], "asked")
+
+  # blank sample: every sample, in its own years; blank end year: through the latest
+  expected <- expected_rows(sample = NA_character_, variable = "x", from_year = 2025L, to_year = NA_integer_)
+  files <- parity_check_files(parity_release, 2026L, expected, parity_sample_years)
+  expect_equal(paste(files$sample, files$year), c("basic 2025", "basic 2026", "org 2025", "org 2026", "march 2025", "march 2026"))
+  # a year that's both latest and listed is compared once, with both reasons
+  expect_equal(files$why[files$sample == "basic" & files$year == 2026L], "latest, expected change")
+  # ORG has no years before 1979
+  expected <- expected_rows(sample = "org", variable = "x", from_year = 1976L, to_year = 1979L)
+  files <- parity_check_files(parity_release, 2026L, expected, parity_sample_years)
+  expect_equal(files$year[files$sample == "org"], c(1979L, 2026L))
+})
+
+test_that("Stata code changes come from the checkout, new files and master", {
+  calls <- list()
+  fake_git <- function(args) {
+    calls[[length(calls) + 1]] <<- args
+    switch(
+      args[1],
+      diff = "code/variables/generate_age.do",
+      `ls-files` = "code/variables/generate_new.do",
+      log = c("master: 1a2b3c fix wage", "master: 1a2b3c fix wage")
+    )
+  }
+  expect_equal(
+    stata_code_changes("abc1234", run_git = fake_git),
+    c("code/variables/generate_age.do", "code/variables/generate_new.do", "master: 1a2b3c fix wage")
+  )
+  # master's commits since the release, only in the Stata folders
+  expect_true(any(purrr::map_lgl(calls, ~ "abc1234..master" %in% .x && "code/ado" %in% .x)))
+  # nothing changed
+  expect_length(stata_code_changes("abc1234", run_git = function(args) character(0)), 0)
+})

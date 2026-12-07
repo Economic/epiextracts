@@ -227,7 +227,7 @@ new_variable <- function(
   stata_type = "integer",
   tolerance = 0,
   stage = "basic",
-  parity = dir.exists("parity"),
+  parity = file.exists("scripts/check_parity.R"),
   dry_run = FALSE,
   pilot_dir = ".",
   docs_dir = "../code/docs/descriptions"

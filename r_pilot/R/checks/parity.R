@@ -1,7 +1,9 @@
 # Parity check: compare the R extracts against the published Stata extracts.
-# Runs as its own targets project (parity/_targets.R), on demand, against the
+# Run on demand with scripts/check_parity.R (make parity), against the
 # unstamped files the main pipeline writes to cache/files/; it isn't part of
-# tar_make() for the main pipeline. Values are checked per variable with
+# tar_make(). It compares only what a release adds (parity_check_files()):
+# earlier years were verified in full before, and nothing changes them
+# between releases. Values are checked per variable with
 # registry tolerances; labels, column order and the dataset label against
 # the published metadata. parity_gate() fails if anything doesn't match,
 # except documented exceptions (parity_exceptions.csv), which are reported
@@ -395,4 +397,101 @@ parity_gate <- function(value_report, metadata_report, metadata_exceptions = NUL
     excepted_mismatches = sum(n_excepted_mismatch),
     .by = c(sample, variable)
   )
+}
+
+# --- the files a release check compares (2026-12-07) -------------------------
+
+#' The sample-years to compare: Basic and ORG's latest year (the current
+#' year's files), the latest March year, every sample-year
+#' `expected` (checks/expected_changes.csv, blank sample expanded; blank
+#' years = every year of the sample) lists, and any `extra` (sample, year)
+#' asked for. `sample_years` gives each sample's years (named list), so
+#' listed years outside a sample's range are left out. One row per
+#' sample-year, with why it's compared.
+parity_check_files <- function(release, latest_march, expected, sample_years, extra = NULL) {
+  # what the release adds
+  latest <- tibble::tibble(
+    sample = c("basic", "org", "march"),
+    year = as.integer(c(release$latest_year, release$latest_year, latest_march)),
+    why = "latest"
+  )
+  # intended changes to earlier years, checked against Stata too
+  listed <- purrr::pmap(expected, function(sample, from_year, to_year, ...) {
+    years <- sample_years[[sample]]
+    if (is.null(years)) {
+      return(NULL)
+    }
+    from <- dplyr::coalesce(from_year, min(years))
+    to <- dplyr::coalesce(to_year, max(years))
+    tibble::tibble(sample = sample, year = as.integer(years[years >= from & years <= to]), why = "expected change")
+  }) |>
+    dplyr::bind_rows()
+  asked <- if (!is.null(extra) && nrow(extra) > 0) dplyr::mutate(extra, year = as.integer(year), why = "asked")
+  dplyr::bind_rows(latest, listed, asked) |>
+    # each sample-year once, with every reason it's compared
+    dplyr::filter(purrr::map2_lgl(sample, year, ~ .y %in% sample_years[[.x]])) |>
+    dplyr::summarise(why = paste(unique(why), collapse = ", "), .by = c(sample, year)) |>
+    dplyr::arrange(match(sample, c("basic", "org", "may", "march")), year)
+}
+
+#' Stata code (code/variables/, code/ado/) changed since `commit` (the last
+#' accepted release, checks/release_manifest.csv): this checkout's files
+#' (uncommitted edits too), new files, and commits on master the release
+#' didn't have. A warning, not a failure: the parity check compares only
+#' recent years, and a Stata change could reach earlier ones. `run_git`
+#' runs git and returns its output (replaced in tests).
+stata_code_changes <- function(commit, repo_dir = "..", run_git = NULL) {
+  run_git <- run_git %||%
+    function(args) {
+      suppressWarnings(system2("git", c("-C", repo_dir, args), stdout = TRUE, stderr = FALSE))
+    }
+  dirs <- c("code/variables", "code/ado")
+  c(
+    run_git(c("diff", "--name-only", commit, "--", dirs)),
+    run_git(c("ls-files", "--others", "--exclude-standard", "--", dirs)),
+    run_git(c("log", "--format=master: %h %s", paste0(commit, "..master"), "--", dirs))
+  ) |>
+    unique()
+}
+
+#' Compare one sample-year with the published file: values (column by
+#' column, with the exceptions and wage limits in `ctx`) and metadata
+#' (labels, column order, data label). The published year is read once into
+#' a temporary parquet file under `ctx$tmp_dir`. Returns list(values,
+#' metadata).
+parity_compare_year <- function(sample, year, ctx) {
+  # the year's files: monthly ones for a partial Basic/ORG year
+  config <- ctx$configs[[sample]]
+  spec <- switch(
+    sample,
+    basic = ,
+    org = build_year_spec(year, config, ctx$release),
+    may = annual_spec(year),
+    march = annual_spec(year, 3)
+  )
+  r_files <- content_file_paths(spec, sample, ctx$content_dir)
+  dta_files <- reference_dta_path(spec, sample, config)
+
+  # values, from a temporary copy of the published year
+  reference_parquet <- cache_reference_year(dta_files, ctx$tmp_dir)
+  values <- compare_values_year(
+    r_files,
+    reference_parquet,
+    ctx$parity_registry,
+    sample,
+    dplyr::filter(ctx$exceptions, sample == !!sample),
+    wage_bounds = if (sample != "march") ctx$wage_bounds
+  )
+  unlink(reference_parquet)
+
+  # metadata, from the published header
+  metadata <- compare_metadata_year(
+    reference_metadata(dta_files),
+    ctx$files_registry,
+    ctx$value_labels,
+    sample,
+    year,
+    data_label(sample, ctx$version)
+  )
+  list(values = values, metadata = metadata)
 }

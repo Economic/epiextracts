@@ -1,10 +1,6 @@
-# targets projects in r_pilot/ (run from this directory):
-# - main: the extracts pipeline, tar_make()
-# - parity: comparison with Stata's published files, until cutover:
-#   Sys.setenv(TAR_PROJECT = "parity"); tar_make()  (or `make parity`)
+# targets project in r_pilot/ (run from this directory): the extracts
+# pipeline, tar_make(). The comparison with Stata's published files, until
+# cutover, is a plain script: scripts/check_parity.R (make parity).
 main:
   script: _targets.R
   store: _targets
-parity:
-  script: parity/_targets.R
-  store: parity/_targets

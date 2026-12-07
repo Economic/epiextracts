@@ -75,6 +75,6 @@ new_variable(
   stata_type = if (identical(opts$type, "none")) NA else (opts$type %||% "integer"),
   tolerance = opts$tolerance %||% 0,
   stage = opts$stage %||% "basic",
-  parity = !isTRUE(opts[["no-parity"]]) && dir.exists("parity"),
+  parity = !isTRUE(opts[["no-parity"]]) && file.exists("scripts/check_parity.R"),
   dry_run = isTRUE(opts[["dry-run"]])
 )
