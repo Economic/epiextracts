@@ -413,17 +413,24 @@ recode_married_unicon_march <- function(u__marstat) {
   )
 }
 
-#' veteran from 1963: _vet 1-8 veterans; 1963-1967 vet 5-6 not, missing for
-#' vet 9; from 1968 _vet 6 not; missing in the armed forces (_popstat 2)
+#' veteran from 1964: _vet 1-8 veterans; 1964-1967 vet 6 not, missing for
+#' vet 9 (women and others out of universe, which Unicon puts in _vet 5);
+#' from 1968 _vet 6 not; missing in the armed forces (_popstat 2). 1964-1967
+#' vet 5 is peacetime service before June 1950 (_vet 8), a veteran (Stata set
+#' it to 0 too; fixed 2026-12-08).
+#' Missing in 1962 (vet all 0) and 1963: the 1963 vet holds only codes 2, 7
+#' and 9 and isn't veteran status (code 2 for 22% of men 14-19, against 1% of
+#' them veterans in 1964), so every man came out a veteran (fixed 2026-12-08)
 recode_veteran_unicon_march <- function(u__vet, u_vet, u__popstat, year) {
   yr <- unique(year)
   veteran <- rep(NA_real_, length(year))
-  if (yr == 1962) {
+  # no usable veteran item before 1964
+  if (yr <= 1963) {
     return(veteran)
   }
   veteran <- stata_replace(veteran, u__vet >= 1 & u__vet <= 8, 1)
   if (yr <= 1967) {
-    veteran <- stata_replace(veteran, u_vet %in% c(5, 6), 0)
+    veteran <- stata_replace(veteran, u_vet == 6, 0)
     return(stata_replace(veteran, u__popstat == 2 | u_vet == 9, NA_real_))
   }
   veteran <- stata_replace(veteran, u__vet == 6, 0)

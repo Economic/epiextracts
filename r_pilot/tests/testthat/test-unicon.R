@@ -287,3 +287,17 @@ test_that("March health insurance, housing and poverty rules", {
   expect_equal(recode_spmwgt_census_march(NA, 12345, 2020), 123.45)
   expect_equal(march_hhtype_detail(c(2, 3, 4, 5)), c(2, 3, 3, 4))
 })
+
+test_that("March veteran is missing in 1962 and 1963 and coded from 1964", {
+  # 1963's vet (codes 2, 7, 9) isn't veteran status: missing, as in 1962
+  expect_equal(recode_veteran_unicon_march(c(3, 5), c(2, 7), c(1, 1), c(1963, 1963)), c(NA_real_, NA_real_))
+  expect_equal(recode_veteran_unicon_march(0, 0, 1, 1962), NA_real_)
+  # 1964-1967: _vet 1-8 veteran (vet 5, peacetime before June 1950, included),
+  # vet 6 not, vet 9 missing
+  expect_equal(
+    recode_veteran_unicon_march(c(3, 6, 8, 5), c(2, 6, 5, 9), c(1, 1, 1, 1), rep(1964, 4)),
+    c(1, 0, 1, NA)
+  )
+  # from 1968: _vet 6 not; armed forces missing
+  expect_equal(recode_veteran_unicon_march(c(2, 6, 3), c(1, 6, 2), c(1, 1, 2), rep(1970, 3)), c(1, 0, NA))
+})

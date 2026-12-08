@@ -1,1 +1,3 @@
 sample,variable,from_year,to_year,reason
+march,veteran,1963,1963,"The 1963 raw vet item isn't veteran status (only codes 2, 7, 9; every man came out a veteran): set missing, as in 1962"
+march,veteran,1964,1967,"Raw vet 5 (peacetime service before June 1950, Unicon _vet 8) counted as veterans; they were set to nonveteran"

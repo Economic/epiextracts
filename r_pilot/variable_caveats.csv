@@ -80,6 +80,7 @@ march,married,1983-1988 March: Not married includes age < 15
 ,veteran,universe restricted to men before 1989
 ,veteran,Significant question change in 2005m8
 march,veteran,"2011 March: differs from IPUMS VETSTAT for 403 16-17 year olds at the age-17 universe boundary (edited cases, pxafever); EPI follows the Census file"
+march,veteran,"1962-1963 March: missing; the 1963 vet item isn't veteran status (codes 2, 7, 9 only)"
 ,emp,Derived from lfstat = 1
 ,emp,Universe: lfstat!=.
 ,unemp,Derived from lfstat = 2

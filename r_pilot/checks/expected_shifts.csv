@@ -31,6 +31,5 @@ march,ftptstat,1994,1994,1994 CPS redesign: full-time/part-time status codes
 ,whyunemp,2020,2021,COVID-19 layoffs: job losers' share jumps in 2020 and falls back in 2021
 march,unempdur,2021,2021,COVID-19: long-term unemployment in March 2021
 may,earnhour,1981,1981,Minimum wage $2.90 (1979) to $3.35 (1981)
-march,veteran,1964,1964,To review (stage 5): 1963 codes vet 7 as veterans (all 1963 values 1); likely nonveterans
 march,hoursuorg,1987,1999,To review (stage 5): raw 0 (not in universe) kept as 0 hours; its share moves by year (90% in 1987 and 1990)
 march,hoursut,1998,2016,To review (stage 5): a_uslhrs 0 (not in universe) kept as 0 hours 1998-2015; Census codes it -1 (missing) from 2016
