@@ -18,6 +18,5 @@ wageotc,basic,,earnings: documented for May and ORG
 wageotc_noadj,basic,,earnings: documented for May and ORG
 weekpay,basic,,earnings: documented for May and ORG
 weekpay_noadj,basic,,earnings: documented for May and ORG
-hispanic,march,1971 - present,"before 1971 the Unicon March files have no Hispanic origin item, so every record is 0"
 offpovuniverse,march,1968 - present,"1963-1967 every record is 1 (in universe), before official poverty begins in 1968"
 hoursvary,march,"1998 - 2001, 2016 - present","1994-1997 and 2002-2015 the usual-hours item (ernush, a_uslhrs) has no ""hours vary"" (-4) code: those answers are stored as 0 with the people not asked, so hoursvary is missing (0 for everyone before 2026-12-08)"

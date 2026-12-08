@@ -311,3 +311,10 @@ test_that("March veteran is missing in 1962 and 1963 and coded from 1964", {
   # from 1968: _vet 6 not; armed forces missing
   expect_equal(recode_veteran_unicon_march(c(2, 6, 3), c(1, 6, 2), c(1, 1, 2), rep(1970, 3)), c(1, 0, NA))
 })
+
+test_that("March hispanic is missing before 1971 and race variables don't change", {
+  expect_equal(recode_hispanic_unicon_march(c(0, 0), c(1965, 1965)), c(NA_real_, NA_real_))
+  expect_equal(recode_hispanic_unicon_march(c(1, 8, 9), rep(1975, 3)), c(1, 0, NA))
+  # a missing hispanic leaves wbho as race alone
+  expect_equal(recode_wbho_unicon_march(c(1, 2, 3), rep(1965, 3), rep(NA_real_, 3)), c(1, 2, 4))
+})

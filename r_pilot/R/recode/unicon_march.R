@@ -322,18 +322,21 @@ recode_metstat_unicon_march <- function(u_citystat, u_metstat, year) {
 
 # --- demographics -------------------------------------------------------------
 
-# Hispanic from 1971 (0 before): _spneth / a_reorgn 1-7, missing for 9-10
-# (through 2002); then prdthsp, as for Basic
+# Hispanic from 1971: _spneth / a_reorgn 1-7, missing for 9-10 (through
+# 2002); then prdthsp, as for Basic. Missing before 1971: the files have no
+# Hispanic item (it was 0 for everyone; fixed 2026-12-08). wbho and the other
+# race variables are unchanged, since a missing hispanic doesn't override.
 # Notes:
 # - not Hispanic includes nonresponse, missing, etc., in order to be consistent with other race
 #   variables like wbho
 # - 1971-2002 March: "don't know" and "NA" responses (_spneth, a_reorgn 9-10) are missing; wbho
 #   and other race variables still count them as not Hispanic
 recode_hispanic_unicon_march <- function(u__spneth, year) {
-  hispanic <- rep(0, length(year))
+  # no Hispanic item before 1971
   if (unique(year) < 1971) {
-    return(hispanic)
+    return(rep(NA_real_, length(year)))
   }
+  hispanic <- rep(0, length(year))
   hispanic <- stata_replace(hispanic, u__spneth >= 1 & u__spneth <= 7, 1)
   stata_replace(hispanic, u__spneth >= 9 & u__spneth <= 10, NA_real_)
 }

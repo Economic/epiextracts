@@ -4,3 +4,4 @@ march,veteran,1964,1967,"Raw vet 5 (peacetime service before June 1950, Unicon _
 march,hoursuorg,1979,2015,"Usual hours of 0 (not in universe, or hours vary) set missing before 2016; 1979-1994 that is everyone outside the earnings sample"
 march,hoursut,1998,2015,"Usual hours of 0 (not in universe, or hours vary) set missing before 2016, as 1979-1997 already were"
 march,hoursvary,1994,2015,"Missing where the item has no hours-vary code (1994-1997, 2002-2015; was 0 for everyone); 1998-2001 missing for those not asked"
+march,hispanic,1962,1970,"No Hispanic item before 1971: missing (was 0 for everyone)"
