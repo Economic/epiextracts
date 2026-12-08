@@ -90,7 +90,10 @@ check_regression <- function(fingerprints, baseline_file, expected_file, current
       variable = "c",
       .default = "c"
     ),
-    na = ""
+    # empty or "NA": hashes not kept (too many distinct values) are written
+    # either way (accept_release() copies reports/summary_fingerprints.csv,
+    # which readr writes with "NA")
+    na = c("", "NA")
   )
   if (nrow(baseline) == 0) {
     message("No baseline yet (checks/summary_baseline.csv is empty): nothing compared")

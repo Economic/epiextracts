@@ -186,6 +186,21 @@ test_that("unchanged years pass the regression check; a change fails unless list
   expect_no_error(check_regression(changed, baseline, expected_file(), c(basic = 2024L)))
 })
 
+test_that("hashes not kept pass the regression check whether the baseline writes them empty or NA", {
+  f <- regression_fixture()
+  fp <- summary_fingerprints(f$months, f$variables, "2026.11.12")
+  # a variable with too many distinct values has no hashes
+  fp$values_hash <- NA_character_
+  fp$counts_hash <- NA_character_
+  current <- c(basic = 2026L)
+  for (na in c("", "NA")) {
+    # accept_release() copies reports/summary_fingerprints.csv, written with "NA"
+    path <- withr::local_tempfile(fileext = ".csv")
+    readr::write_csv(fp, path, na = na)
+    expect_equal(check_regression(fp, path, expected_file(), current)$expected_changes, 0L)
+  }
+})
+
 test_that("a variable gone fails the regression check; a new one passes", {
   f <- regression_fixture()
   baseline <- write_baseline(summary_fingerprints(f$months, f$variables, "2026.11.12"))
