@@ -293,3 +293,5 @@ march,hiownemply,Universe 1998-2018: those who worked last year
 march,hiownemply,Universe 2019-present: all persons with employment-based coverage
 march,hiownpaid,Universe: policyholders of employer/union-provided health insurance in their own name (hiownemp == 1)
 march,hiownpaidly,Universe: policyholders of employer/union-provided health insurance in their own name last year (hiownemply == 1)
+march,hoursut,"Before 2016 March: usual hours of 0 are missing; the item stores people not asked and those whose hours vary as 0"
+march,hoursuorg,"Before 2016 March: usual hours of 0 are missing; the item stores people not asked and those whose hours vary as 0"

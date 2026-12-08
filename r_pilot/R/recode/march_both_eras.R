@@ -35,9 +35,26 @@ recode_citizen_march <- function(citistat) {
 # --- hours and earnings -----------------------------------------------------
 # earnings questions from 1979
 
-march_hours_vary <- function(hours) {
-  vary <- dplyr::if_else(as_stata(hours) >= 0, 0, NA_real_)
-  stata_replace(vary, hours == -4, 1)
+# Usual hours (ernush, then a_uslhrs). Before 2016 the item stores "not in
+# universe" and, in most years, "hours vary" as 0, so 0 is missing there
+# (decided 2026-12-08); from 2016 Census codes them -1 and -4, and a 0 is an
+# answer, as in Basic.
+march_usual_hours <- function(hours, year) {
+  hours <- nonnegative(hours)
+  # a 0 before 2016 can't be told apart from not asked or hours vary
+  dplyr::if_else(year < 2016 & hours %in% 0, NA_real_, hours)
+}
+
+# Hours vary: 1 for -4, 0 for a number of hours, missing otherwise. Only the
+# years with a -4 code (1998-2001, 2016 on) can tell: the others are missing
+# (they were 0 for everyone, decided 2026-12-08).
+march_hours_vary_years <- function(year) year %in% 1998:2001 | year >= 2016
+
+march_hours_vary <- function(hours, year) {
+  vary <- dplyr::if_else(!is.na(march_usual_hours(hours, year)), 0, NA_real_)
+  vary <- stata_replace(vary, hours == -4, 1)
+  # years whose item has no hours-vary code
+  dplyr::if_else(march_hours_vary_years(year), vary, NA_real_)
 }
 
 # hourly rate allocated, for positive rates: ahours (from 1976), then aphrs

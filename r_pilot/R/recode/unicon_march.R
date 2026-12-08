@@ -661,12 +661,11 @@ recode_paidhre_unicon_march <- function(u_ernpdh, year) {
   dplyr::if_else(year >= 1979, yes_no(u_ernpdh), NA_real_)
 }
 
-# usual weekly hours from 1979 (0 is missing for Unicon)
+# usual weekly hours from 1979 (0 is not in universe or hours vary: missing)
 # Notes:
 # - 1979-1993 March: 'Hours vary' coded as 0
 recode_hoursut_unicon_march <- function(u_ernush, year) {
-  hours <- dplyr::if_else(year >= 1979 & u_ernush != 0, as.numeric(u_ernush), NA_real_)
-  nonnegative(hours)
+  dplyr::if_else(year >= 1979, march_usual_hours(u_ernush, year), NA_real_)
 }
 
 # hours worked last week (1962-1967: 99 is none)
@@ -697,7 +696,9 @@ recode_hoursuorg_unicon_march <- function(u_ernush, u_ernel, year) {
   if (yr < 1979) {
     return(rep(NA_real_, length(year)))
   }
-  hours <- nonnegative(u_ernush)
+  # 0 is not in universe (everyone outside the earnings sample before 1995)
+  # or hours vary: missing (decided 2026-12-08)
+  hours <- march_usual_hours(u_ernush, year)
   # 1979-1994: everyone's ernush; from 1995: the earnings sample only
   if (yr >= 1995) {
     hours[!u_ernel %in% 1] <- NA_real_
@@ -705,10 +706,9 @@ recode_hoursuorg_unicon_march <- function(u_ernush, u_ernel, year) {
   hours
 }
 
-# hours vary (-4) from 1994; any other value, missing included, is 0
-recode_hoursvary_unicon_march <- function(u_ernush, year) {
-  dplyr::if_else(year >= 1994, march_hours_vary(u_ernush), NA_real_)
-}
+# hours vary: the 1979-1997 item has no hours-vary code, so missing throughout
+# (1994-1997 were 0 for everyone before 2026-12-08)
+recode_hoursvary_unicon_march <- function(u_ernush, year) march_hours_vary(u_ernush, year)
 
 # hourly rate from 1979
 # Notes:

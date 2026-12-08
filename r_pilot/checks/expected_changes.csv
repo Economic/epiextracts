@@ -1,3 +1,6 @@
 sample,variable,from_year,to_year,reason
 march,veteran,1963,1963,"The 1963 raw vet item isn't veteran status (only codes 2, 7, 9; every man came out a veteran): set missing, as in 1962"
 march,veteran,1964,1967,"Raw vet 5 (peacetime service before June 1950, Unicon _vet 8) counted as veterans; they were set to nonveteran"
+march,hoursuorg,1979,2015,"Usual hours of 0 (not in universe, or hours vary) set missing before 2016; 1979-1994 that is everyone outside the earnings sample"
+march,hoursut,1998,2015,"Usual hours of 0 (not in universe, or hours vary) set missing before 2016, as 1979-1997 already were"
+march,hoursvary,1994,2015,"Missing where the item has no hours-vary code (1994-1997, 2002-2015; was 0 for everyone); 1998-2001 missing for those not asked"

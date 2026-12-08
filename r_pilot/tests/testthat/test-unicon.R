@@ -146,15 +146,25 @@ test_that("March rules for the shared variables", {
   expect_equal(recode_wbhom_census_march(c(1, 1), c(2011, 2012), c(3, 3), c(0, 0)), c(1, NA))
   # unguarded comparisons treat missing as larger than any number
   expect_equal(recode_wbo_only_census_march(c(1, 4, NA), NA, rep(2000, 3)), c(1, 3, 3))
-  expect_equal(march_hours_vary(c(-4, 40, NA, -1)), c(1, 0, 0, NA))
+  # hours vary only where the item has a -4 code (1998-2001, 2016 on); a 0 before 2016 is missing
+  expect_equal(march_hours_vary(c(-4, 40, 0, -1), rep(2016, 4)), c(1, 0, 0, NA))
+  expect_equal(march_hours_vary(c(-4, 40, 0, -1), rep(1999, 4)), c(1, 0, NA, NA))
+  expect_equal(march_hours_vary(c(40, 0), c(2010, 1995)), c(NA_real_, NA_real_))
+  # usual hours: 0 is missing before 2016 (not in universe or hours vary), an answer from 2016
+  expect_equal(march_usual_hours(c(0, 40, -1, 0), c(1987, 1987, 2016, 2016)), c(NA, 40, NA, 0))
+  expect_equal(recode_hoursut_census_march(c(0, 35), c(2005, 2005)), c(NA, 35))
+  expect_equal(recode_hoursut_unicon_march(c(0, 35, 40), c(1990, 1990, 1978)), c(NA, 35, NA))
   # hoursuorg: everyone's hours to 1994, from 1995 the earnings sample row by row
   expect_equal(recode_hoursuorg_unicon_march(c(40, 40), c(0, NA), c(1994, 1994)), c(40, 40))
+  # ...but a 0 (outside the earnings sample before 1995, or hours vary) is missing
+  expect_equal(recode_hoursuorg_unicon_march(c(0, 40), c(0, 1), c(1987, 1987)), c(NA, 40))
   expect_equal(
     recode_hoursuorg_unicon_march(c(40, 35, 30), c(1, 0, NA), rep(1995, 3)),
     c(40, NA, NA)
   )
   expect_equal(recode_hoursuorg_unicon_march(40, 1, 1978), NA_real_)
-  expect_equal(recode_hoursuorg_census_march(c(40, -4, 35, 30), c(1, 1, 0, NA)), c(40, NA, NA, NA))
+  expect_equal(recode_hoursuorg_census_march(c(40, -4, 35, 30), c(1, 1, 0, NA), rep(2005, 4)), c(40, NA, NA, NA))
+  expect_equal(recode_hoursuorg_census_march(c(0, 0), c(1, 1), c(2005, 2016)), c(NA, 0))
   # educ: 1962 grdcom 6 = completed, 7 = not; 1968-1987 grdhi 1-12 first
   expect_equal(
     recode_educ_unicon_march(

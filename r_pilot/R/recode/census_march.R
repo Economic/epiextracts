@@ -328,7 +328,7 @@ recode_ftptstat_census_march <- function(m_prwkstat) recode_ftptstat(m_prwkstat)
 
 recode_paidhre_census_march <- function(m_a_hrlywk) yes_no(m_a_hrlywk)
 
-recode_hoursut_census_march <- function(m_a_uslhrs) nonnegative(m_a_uslhrs)
+recode_hoursut_census_march <- function(m_a_uslhrs, year) march_usual_hours(m_a_uslhrs, year)
 
 # Notes:
 # - Universe/definition changes 1973-1988, 1989-1993, 1994-present
@@ -336,12 +336,12 @@ recode_hoursut_census_march <- function(m_a_uslhrs) nonnegative(m_a_uslhrs)
 # - Top-code 1994-present: 198
 recode_hourslwt_census_march <- function(m_a_hrs1) nonnegative(m_a_hrs1)
 
-recode_hoursuorg_census_march <- function(m_a_uslhrs, m_prerelg) {
+recode_hoursuorg_census_march <- function(m_a_uslhrs, m_prerelg, year) {
   # the earnings sample only (prerelg == 1), row by row
-  dplyr::if_else(m_prerelg %in% 1, nonnegative(m_a_uslhrs), NA_real_)
+  dplyr::if_else(m_prerelg %in% 1, march_usual_hours(m_a_uslhrs, year), NA_real_)
 }
 
-recode_hoursvary_census_march <- function(m_a_uslhrs) march_hours_vary(m_a_uslhrs)
+recode_hoursvary_census_march <- function(m_a_uslhrs, year) march_hours_vary(m_a_uslhrs, year)
 
 # Notes:
 # - For hourly workers only; excludes overtime, tips, commissions
