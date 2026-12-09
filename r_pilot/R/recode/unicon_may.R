@@ -53,15 +53,26 @@ recode_union_may <- function(unmem, uncov, year) {
   dplyr::if_else(year <= 1976, NA_real_, recode_union(unmem, uncov))
 }
 
-# paid by the hour: hourpd (0 = yes, 1 = no) through 1978, _ernpdh after
-recode_paidhre_may <- function(u_hourpd, u__ernpdh, year) {
-  dplyr::case_when(
+# May earnings only for the employed, as in Basic/ORG. The May questions
+# also reached people without a job: in 1973-1975 and 1977 anyone who held a
+# job in the last 3 months (last-job earnings), and in 1979 rotation groups 3
+# and 7 carry earnings matched from June. 1-4% of earners in those years
+# (fixed 2026-12-09, the user's decision; published as surveyed)
+may_employed_only <- function(x, emp) {
+  dplyr::if_else(emp %in% 1, x, NA_real_)
+}
+
+# paid by the hour: hourpd (0 = yes, 1 = no) through 1978, _ernpdh after;
+# employed only
+recode_paidhre_may <- function(u_hourpd, u__ernpdh, emp, year) {
+  paidhre <- dplyr::case_when(
     year <= 1978 & u_hourpd == 0 ~ 1,
     year <= 1978 & u_hourpd == 1 ~ 0,
     year > 1978 & u__ernpdh == 2 ~ 0,
     year > 1978 & u__ernpdh == 1 ~ 1,
     TRUE ~ NA_real_
   )
+  may_employed_only(paidhre, emp)
 }
 
 # usual weekly hours (May supplement question)
@@ -70,28 +81,32 @@ recode_hoursumay <- function(u_wkhrswk) nonnegative(u_wkhrswk)
 # usual hours at the earnings job, 1979+. Missing in 1980, like the other
 # May 1980 earnings variables: that file's ernush holds only the last digit
 # of the hours (0 for 40 hours, 5-9 for 35-39), for twice as many people as
-# the earnings questions reach (fixed 2026-11-25; published 0-9)
-recode_hoursuorg_may <- function(u_ernush, year) {
-  nonnegative(dplyr::if_else(year >= 1979 & year != 1980, as.numeric(u_ernush), NA_real_))
+# the earnings questions reach (fixed 2026-11-25; published 0-9). Employed only
+recode_hoursuorg_may <- function(u_ernush, emp, year) {
+  hours <- nonnegative(dplyr::if_else(year >= 1979 & year != 1980, as.numeric(u_ernush), NA_real_))
+  may_employed_only(hours, emp)
 }
 
 # weekly earnings: wkusern through 1978, ernwkc after; the 1980 May earnings
-# are set missing (a known problem with that file)
-recode_weekpay_noadj_may <- function(u_wkusern, u_ernwkc, year) {
+# are set missing (a known problem with that file). Employed only, so
+# weekpay, wage, wage_noadj, tc_weekpay and a_weekpay follow
+recode_weekpay_noadj_may <- function(u_wkusern, u_ernwkc, emp, year) {
   weekpay <- dplyr::case_when(
     year <= 1978 ~ as.numeric(u_wkusern),
     year == 1980 ~ NA_real_,
     TRUE ~ as.numeric(u_ernwkc)
   )
-  nonnegative(weekpay)
+  may_employed_only(nonnegative(weekpay), emp)
 }
 
 # hourly rate in cents: hourern through 1978, ernhr after
 # Notes:
 # - For hourly workers only; excludes overtime, tips, commissions
 # - Top-code 1973-84: 99.99
-recode_earnhour_may <- function(u_hourern, u_ernhr, year) {
-  nonnegative(dplyr::if_else(year <= 1978, u_hourern / 100, u_ernhr / 100))
+# - Employed only (so a_earnhour follows)
+recode_earnhour_may <- function(u_hourern, u_ernhr, emp, year) {
+  earnhour <- nonnegative(dplyr::if_else(year <= 1978, u_hourern / 100, u_ernhr / 100))
+  may_employed_only(earnhour, emp)
 }
 
 # hours behind a nonhourly worker's weekly pay: the May question through

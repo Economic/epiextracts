@@ -1,3 +1,2 @@
 rule,sample,from,to,reason
 telework_hours,basic,2024m1,2024m1,"53 people report more telework hours than hours worked (supplement ptcovr2 vs pehrusl/hourslwt), only in January 2024: under review"
-wage_employed,may,1973m5,1979m5,"May 1973-1979 (not 1976 or 1978): 1-3% of people with a wage aren't employed, mostly unemployed (1975: 1,435 of 1,496); the May earnings questions seem to reach people without a job: under review"

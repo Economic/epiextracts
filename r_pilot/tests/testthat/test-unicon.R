@@ -102,9 +102,13 @@ test_that("May rules", {
   expect_equal(recode_uncov_may(c(0, 0), c(1976, 1977)), c(NA, 1))
   expect_equal(recode_union_may(c(1, 1), c(NA, NA), c(1976, 1977)), c(NA, 1))
   # paid hourly: hourpd (0 = yes) through 1978, _ernpdh after
-  expect_equal(recode_paidhre_may(c(0, NA), c(NA, 1), c(1978, 1979)), c(1, 1))
+  expect_equal(recode_paidhre_may(c(0, NA), c(NA, 1), c(1, 1), c(1978, 1979)), c(1, 1))
+  # May earnings only for the employed (last-job and June-matched answers dropped)
+  expect_equal(recode_paidhre_may(c(0, 0, 0), NA, c(1, 0, NA), rep(1975, 3)), c(1, NA, NA))
+  expect_equal(recode_earnhour_may(c(350, 350), NA, c(1, 0), c(1975, 1975)), c(3.5, NA))
+  expect_equal(recode_weekpay_noadj_may(NA, c(500, 500), c(1, 0), c(1979, 1979)), c(500, NA))
   # 1980 May earnings are missing; earlier nonhourly wages use the May hours question
-  expect_equal(recode_weekpay_noadj_may(c(NA, NA), c(500, 500), c(1980, 1981)), c(NA, 500))
+  expect_equal(recode_weekpay_noadj_may(c(NA, NA), c(500, 500), c(1, 1), c(1980, 1981)), c(NA, 500))
   expect_equal(
     recode_wage_noadj_may(
       paidhre = c(0, 0, 1),

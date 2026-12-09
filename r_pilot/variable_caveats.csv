@@ -301,3 +301,7 @@ march,hiownpaidly,Universe: policyholders of employer/union-provided health insu
 march,hoursut,"Before 2016 March: usual hours of 0 are missing; the item stores people not asked and those whose hours vary as 0"
 march,hoursuorg,"Before 2016 March: usual hours of 0 are missing; the item stores people not asked and those whose hours vary as 0"
 march,povlev,"1968-1975 March: only below (0) or above (1) poverty; from 1976 above poverty is split into 100-124% (2), 125-149% (3) and 150% and above (4)"
+may,wage,"May 1973-1979: only for the employed. The May earnings questions also reached some people without a job (last-job earnings in 1973-1975 and 1977, earnings matched from June for rotation groups 3 and 7 in 1979); those answers are set missing"
+may,weekpay,"May 1973-1979: only for the employed. The May earnings questions also reached some people without a job (last-job earnings in 1973-1975 and 1977, earnings matched from June for rotation groups 3 and 7 in 1979); those answers are set missing"
+may,earnhour,"May 1973-1979: only for the employed. The May earnings questions also reached some people without a job (last-job earnings in 1973-1975 and 1977, earnings matched from June for rotation groups 3 and 7 in 1979); those answers are set missing"
+may,paidhre,"May 1973-1979: only for the employed. The May earnings questions also reached some people without a job (last-job earnings in 1973-1975 and 1977, earnings matched from June for rotation groups 3 and 7 in 1979); those answers are set missing"

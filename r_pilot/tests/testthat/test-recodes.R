@@ -251,7 +251,8 @@ test_that("codes fixed to missing on 2026-11-25 are missing", {
 
 test_that("May 1980 usual hours and telework hours over 99 are fixed (2026-11-25)", {
   # May 1980's ernush holds only the last digit of the hours: missing
-  expect_equal(recode_hoursuorg_may(c(40, 0, 5), c(1979, 1980, 1981)), c(40, NA, 5))
+  expect_equal(recode_hoursuorg_may(c(40, 0, 5), c(1, 1, 1), c(1979, 1980, 1981)), c(40, NA, 5))
+  expect_equal(recode_hoursuorg_may(c(40, 40), c(1, 0), c(1979, 1979)), c(40, NA))
   # telework hours are top-coded at 99, as the label says
   expect_equal(recode_hourslwtw(rep(2023, 3), rep(2, 3), c(100, 99, -1), NA, 5), c(99, 99, NA))
   # January 2024 rotation month 5 can't be matched to the supplement: missing
