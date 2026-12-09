@@ -75,6 +75,7 @@ march,hispanic,"1971-2002 March: ""don't know"" and ""NA"" responses (_spneth, a
 ,wbho_only,Racial and ethnic categories are mutually exclusive
 ,wbho_only,"Coding changes in 1989, 1996, 2003, 2012m5"
 ,wbho_only,Hispanic definition from variable hispanic
+march,married,1968-1975 March: Missing for age < 14 (not in universe)
 march,married,1976-1982 March: Not married includes age < 14
 march,married,1983-1988 March: Not married includes age < 15
 ,veteran,universe restricted to men before 1989
