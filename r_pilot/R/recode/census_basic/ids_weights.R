@@ -119,14 +119,19 @@ recode_minsamp <- function(hrmis) as.numeric(hrmis)
 
 # --- orgwgt, Census era Basic Monthly 1994+ --------------------------------
 # Same reweight-era pattern as cmpwgt: nworwgt supersedes pworwgt for 2000-2002.
+# Missing for Armed Forces members (prpertyp 3): Census gave them an earnings
+# weight in 1994-1997 (none from 1998), though they have no basic weight and
+# no earnings, so they entered the ORG files (Stata kept them; fixed 2026-12-09).
 # Notes:
 # - Sum to civilian, non-institutional population in each month
 # - To obtain approximate US population with full year of data, divide orgwgt by 12
-recode_orgwgt <- function(pworwgt, nworwgt, year, reweight_years) {
+recode_orgwgt <- function(pworwgt, nworwgt, prpertyp, year, reweight_years) {
   orgwgt <- dplyr::if_else(
     year %in% reweight_years,
     as.numeric(nworwgt),
     as.numeric(pworwgt)
   )
+  # only the civilian population: Armed Forces members get no weight
+  orgwgt <- dplyr::if_else(prpertyp %in% 3, NA_real_, orgwgt)
   dplyr::if_else(orgwgt <= 0 | is.na(orgwgt), NA_real_, orgwgt)
 }

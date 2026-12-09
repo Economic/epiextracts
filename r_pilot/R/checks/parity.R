@@ -118,7 +118,8 @@ reference_metadata <- function(dta_paths) {
 
 #' Known differences from the published extracts (parity_exceptions.csv):
 #' variable, sample, months (from/to, e.g. 2022m10) and why. Rows in those
-#' months are reported separately and don't fail the gate.
+#' months are reported separately and don't fail the gate. Variable "(rows)":
+#' rows in only one of the two files in those months (a universe change).
 read_parity_exceptions <- function(exceptions_file) {
   to_ym <- function(x) {
     purrr::map_dbl(
@@ -217,8 +218,22 @@ compare_values <- function(
   r_keys <- dplyr::mutate(read_r(keys), .r = dplyr::row_number())
   s_keys <- dplyr::mutate(read_reference(keys), .s = dplyr::row_number())
   matched <- dplyr::inner_join(r_keys, s_keys, by = keys)
-  n_only_r <- sum(!r_keys$.r %in% matched$.r)
-  n_only_stata <- sum(!s_keys$.s %in% matched$.s)
+  # rows in only one file: those in a "(rows)" exception window (a universe
+  # change, e.g. ORG 1994-1997 Armed Forces members) are counted apart
+  row_windows <- exceptions[exceptions$variable == "(rows)" & exceptions$sample == sample, ]
+  in_row_window <- function(d) {
+    date <- ym(d$year, d$month)
+    purrr::reduce(
+      purrr::map2(row_windows$from, row_windows$to, ~ date >= .x & date <= .y),
+      `|`,
+      .init = rep(FALSE, nrow(d))
+    )
+  }
+  only_r <- !r_keys$.r %in% matched$.r
+  only_stata <- !s_keys$.s %in% matched$.s
+  n_only_r <- sum(only_r & !in_row_window(r_keys))
+  n_only_stata <- sum(only_stata & !in_row_window(s_keys))
+  n_only_excepted <- sum(only_r) + sum(only_stata) - n_only_r - n_only_stata
   n_r_rows <- nrow(r_keys)
   n_stata_rows <- nrow(s_keys)
   date <- ym(matched$year, matched$month)
@@ -285,6 +300,7 @@ compare_values <- function(
     n_stata_rows = n_stata_rows,
     n_only_r = n_only_r,
     n_only_stata = n_only_stata,
+    n_only_excepted = n_only_excepted,
     .before = 1
   )
 }

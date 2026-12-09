@@ -31,6 +31,29 @@ test_that("wages outside the limits both pipelines share are excepted, others st
   expect_equal(report$n_missingness_mismatch, 0)
 })
 
+test_that("rows in only one file are excepted only inside a (rows) window", {
+  registry <- tibble::tibble(variable = c("year", "month", "id", "x"), tolerance = 0)
+  # Stata has two rows R lacks: id 2 in January (excepted), id 4 in February
+  r <- tibble::tibble(year = 1995L, month = c(1L, 2L), id = c(1L, 3L), x = 1)
+  s <- tibble::tibble(year = 1995L, month = c(1L, 1L, 2L, 2L), id = 1:4, x = 1)
+  read_side <- function(d) function(cols) d[cols]
+  cv <- compare_values
+  environment(cv) <- list2env(
+    list(
+      export_columns = function(...) c("year", "month", "id", "x"),
+      sample_join_keys = function(...) c("year", "month", "id")
+    ),
+    parent = environment(compare_values)
+  )
+  exceptions <- tibble::tibble(variable = "(rows)", sample = "org", from = ym(1995, 1), to = ym(1995, 1))
+  report <- cv(read_side(r), read_side(s), names(s), registry, "org", exceptions)
+  expect_equal(report$n_only_stata, 1)
+  expect_equal(report$n_only_excepted, 1)
+  # another sample's window excepts nothing
+  report <- cv(read_side(r), read_side(s), names(s), registry, "basic", exceptions)
+  expect_equal(report$n_only_stata, 2)
+})
+
 test_that("listed metadata changes don't fail the gate, others still do", {
   values <- tibble::tibble(
     sample = "basic",

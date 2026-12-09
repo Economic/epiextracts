@@ -44,8 +44,13 @@ test_that("basicwgt uses raw age and orgwgt uses reweights in reweight years", {
   # finalwgt before 1998
   expect_equal(recode_basicwgt(cmpwgt = NA, finalwgt = 50, raw_age = 30, year = 1997), 50)
   expect_equal(
-    recode_orgwgt(pworwgt = 10, nworwgt = 20, year = c(2001, 2003), reweight_years = 2000:2002),
+    recode_orgwgt(pworwgt = 10, nworwgt = 20, prpertyp = 2, year = c(2001, 2003), reweight_years = 2000:2002),
     c(20, 10)
+  )
+  # Armed Forces members (prpertyp 3) get no earnings weight, so leave the ORG
+  expect_equal(
+    recode_orgwgt(pworwgt = c(10, 10), nworwgt = NA, prpertyp = c(2, 3), year = 1995, reweight_years = 2000:2002),
+    c(10, NA)
   )
 })
 
