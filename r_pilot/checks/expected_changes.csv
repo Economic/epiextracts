@@ -5,5 +5,5 @@ march,hoursuorg,1979,2015,"Usual hours of 0 (not in universe, or hours vary) set
 march,hoursut,1998,2015,"Usual hours of 0 (not in universe, or hours vary) set missing before 2016, as 1979-1997 already were"
 march,hoursvary,1994,2015,"Missing where the item has no hours-vary code (1994-1997, 2002-2015; was 0 for everyone); 1998-2001 missing for those not asked"
 march,hispanic,1962,1970,"No Hispanic item before 1971: missing (was 0 for everyone)"
-org,orgwgt,1994,1997,"Armed Forces members (prpertyp 3) no longer get an earnings weight, so they leave the ORG files (363-1,512 people a year, no basic weight and no earnings)"
+org,*,1994,1997,"Armed Forces members (prpertyp 3) no longer get an earnings weight, so they leave the ORG files (363-1,512 people a year, no basic weight and no earnings): every variable's row count changes"
 basic,orgwgt,1994,1997,"Missing for Armed Forces members (prpertyp 3): Census gave them an earnings weight only in 1994-1997"
