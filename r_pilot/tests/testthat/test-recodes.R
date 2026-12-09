@@ -44,12 +44,12 @@ test_that("basicwgt uses raw age and orgwgt uses reweights in reweight years", {
   # finalwgt before 1998
   expect_equal(recode_basicwgt(cmpwgt = NA, finalwgt = 50, raw_age = 30, year = 1997), 50)
   expect_equal(
-    recode_orgwgt(pworwgt = 10, nworwgt = 20, prpertyp = 2, year = c(2001, 2003), reweight_years = 2000:2002),
+    recode_orgwgt(pworwgt = 10, nworwgt = 20, prpertyp = c(2, 2), year = c(2001, 2003), reweight_years = 2000:2002),
     c(20, 10)
   )
   # Armed Forces members (prpertyp 3) get no earnings weight, so leave the ORG
   expect_equal(
-    recode_orgwgt(pworwgt = c(10, 10), nworwgt = NA, prpertyp = c(2, 3), year = 1995, reweight_years = 2000:2002),
+    recode_orgwgt(pworwgt = c(10, 10), nworwgt = NA, prpertyp = c(2, 3), year = c(1995, 1995), reweight_years = 2000:2002),
     c(10, NA)
   )
 })
@@ -253,5 +253,8 @@ test_that("May 1980 usual hours and telework hours over 99 are fixed (2026-11-25
   # May 1980's ernush holds only the last digit of the hours: missing
   expect_equal(recode_hoursuorg_may(c(40, 0, 5), c(1979, 1980, 1981)), c(40, NA, 5))
   # telework hours are top-coded at 99, as the label says
-  expect_equal(recode_hourslwtw(rep(2023, 3), rep(2, 3), c(100, 99, -1), NA), c(99, 99, NA))
+  expect_equal(recode_hourslwtw(rep(2023, 3), rep(2, 3), c(100, 99, -1), NA, 5), c(99, 99, NA))
+  # January 2024 rotation month 5 can't be matched to the supplement: missing
+  expect_equal(recode_hourslwtw(2024, 1, c(40, 40), NA, c(4, 5)), c(40, NA))
+  expect_equal(recode_telework(2024, c(1, 1, 2), c(1, 1, 1), NA, c(4, 5, 5)), c(1, NA, 1))
 })

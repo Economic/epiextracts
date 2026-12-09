@@ -8,3 +8,7 @@ march,hispanic,1962,1970,"No Hispanic item before 1971: missing (was 0 for every
 org,*,1994,1997,"Armed Forces members (prpertyp 3) no longer get an earnings weight, so they leave the ORG files (363-1,512 people a year, no basic weight and no earnings): every variable's row count changes"
 basic,orgwgt,1994,1997,"Missing for Armed Forces members (prpertyp 3): Census gave them an earnings weight only in 1994-1997"
 basic,famwgt,1989,1993,"Armed Forces records (rectyp 4, no person weight) keep famwgt only when it equals the household weight; the 800-1,100 a year Unicon filled with meaningless values (up to 459,607) become missing"
+basic,telework,2024,2024,"January 2024 rotation month 5: missing; those households reuse other households' qstnum, the telework supplement's only id, so their answers can't be matched"
+org,telework,2024,2024,"January 2024 rotation month 5: missing; those households reuse other households' qstnum, the telework supplement's only id, so their answers can't be matched"
+basic,hourslwtw,2024,2024,"January 2024 rotation month 5: missing; those households reuse other households' qstnum, the telework supplement's only id, so their answers can't be matched"
+org,hourslwtw,2024,2024,"January 2024 rotation month 5: missing; those households reuse other households' qstnum, the telework supplement's only id, so their answers can't be matched"

@@ -209,7 +209,9 @@ basic;org,ownchild,1984m5-1993 Basic: topcode=8
 ,famrel,Census recode of family relationship
 march,famrel,"1976-1987 March: famrel only breaks down sub- and secondary families, excluded"
 basic;org;may,telework,Universe restricted to employed at work
+basic;org,telework,"January 2024: missing for rotation month 5 (minsamp 5), whose households can't be matched to the telework supplement"
 basic;org;may,hourslwtw,Universe restricted to employed at work
+basic;org,hourslwtw,"January 2024: missing for rotation month 5 (minsamp 5), whose households can't be matched to the telework supplement"
 basic;org,schenrl,1984-2012 universe: ages 16-24
 march,schenrl,1986-2012 universe: ages 16-24
 ,schenrl,2013-present universe: ages 16-54

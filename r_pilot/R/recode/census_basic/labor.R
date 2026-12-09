@@ -141,12 +141,20 @@ recode_hoursvaryt <- function(pehruslt) hours_vary(pehruslt)
 
 # --- telework ---------------------------------------------------------------
 # 2022m10-2024m5 from the telework supplement (ptcovr1/ptcovr2, merged in
-# read_raw_year()); the basic file carries pttlwk/pttlwkhr from 2024m6
+# read_raw_year()); the basic file carries pttlwk/pttlwkhr from 2024m6.
+# January 2024: rotation month 5 households in the basic file reuse other
+# households' qstnum, the supplement's only household id, so their answers
+# can't be matched (1,775 of 5,349 at work unmatched, the rest ambiguous):
+# missing for them (fixed 2026-12-09)
+telework_unmatched <- function(year, month, hrmis) ym(year, month) == ym(2024, 1) & hrmis %in% 5
+
 # Notes:
 # - Universe restricted to employed at work
-recode_telework <- function(year, month, ptcovr1, pttlwk) {
+recode_telework <- function(year, month, ptcovr1, pttlwk, hrmis) {
   date <- ym(year, month)
   telework <- dplyr::case_when(
+    # January 2024 rotation month 5: the supplement can't be matched
+    telework_unmatched(year, month, hrmis) ~ NA_real_,
     date >= ym(2022, 10) & date <= ym(2024, 5) ~ as.numeric(ptcovr1),
     date >= ym(2024, 6) ~ as.numeric(pttlwk),
     TRUE ~ NA_real_
@@ -156,9 +164,11 @@ recode_telework <- function(year, month, ptcovr1, pttlwk) {
 }
 # Notes:
 # - Universe restricted to employed at work
-recode_hourslwtw <- function(year, month, ptcovr2, pttlwkhr) {
+recode_hourslwtw <- function(year, month, ptcovr2, pttlwkhr, hrmis) {
   date <- ym(year, month)
   hours <- dplyr::case_when(
+    # January 2024 rotation month 5: the supplement can't be matched
+    telework_unmatched(year, month, hrmis) ~ NA_real_,
     date >= ym(2022, 10) & date <= ym(2024, 5) ~ as.numeric(ptcovr2),
     date >= ym(2024, 6) ~ as.numeric(pttlwkhr),
     TRUE ~ NA_real_
