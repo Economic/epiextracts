@@ -42,6 +42,7 @@ march,famwgt,1980 March: wgtalt of the member whose wgt equals Unicon famwgt (ow
 ,region,derived from statefips
 ,countyfips,Not consistent over time
 ,cbsafips,Not consistent over time
+basic;org;march,cbsasize,"2014 (May-September) and May 2025 on: code 1, which the Census documentation doesn't define, for newly sampled households in three metropolitan areas (CBSA 31740, 38220, 16060) whose other households are coded 2; published as in the raw data until Census explains it"
 ,metstat,Missing for all observations during 1995m6-1995m8
 may,metstat,Based on SMSA central city/noncentral status for May 1973-1981
 ,age,top-coded at 80 for consistency across years
