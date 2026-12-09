@@ -7,21 +7,27 @@
 # Stata's limits from it (cpi_u_rs_annual_fun(), R/checks/parity.R).
 
 #' Annual price index: realtalk's extended C-CPI-U for every year it has,
-#' then any later year projected with CBO's CPI-U growth
-#' (config/cpi_projection.yml). Only the current, partial year is projected:
-#' a year's annual C-CPI-U is out (January) before its December CPS data.
+#' then any later year projected with CBO's chained CPI-U growth
+#' (`cbo_c_cpi_u` in config/cpi_projection.yml). Only the current, partial
+#' year is projected: a year's annual C-CPI-U is out (January) before its
+#' December CPS data.
 cpi_annual_fun <- function(projection_file) {
   cpi <- realtalk::c_cpi_u_extended_annual |>
     dplyr::transmute(year = as.integer(year), price_index = c_cpi_u_extended) |>
     dplyr::filter(!is.na(price_index))
-  project_cpi_fun(cpi, projection_file)
+  project_cpi_fun(cpi, projection_file, "cbo_c_cpi_u")
 }
 
 #' Extend an annual index past its last actual year: each projected year
-#' grows from the year before by CBO's CPI-U growth. Rounded to 0.1 as
-#' create_extracts.ado does.
-project_cpi_fun <- function(cpi, projection_file) {
-  cbo <- unlist(yaml::read_yaml(projection_file)$cbo_cpi_u)
+#' grows from the year before by CBO's growth in the index named by `key`
+#' (cbo_cpi_u: CPI-U, as create_extracts.ado; cbo_c_cpi_u: chained CPI-U).
+#' Rounded to 0.1 as create_extracts.ado does.
+project_cpi_fun <- function(cpi, projection_file, key = "cbo_cpi_u") {
+  # CBO's projected levels of the chosen index, by year
+  cbo <- unlist(yaml::read_yaml(projection_file)[[key]])
+  if (length(cbo) == 0) {
+    stop("No `", key, "` levels in ", projection_file, call. = FALSE)
+  }
   for (y in sort(as.integer(names(cbo)))) {
     prev <- as.character(y - 1)
     # only years after the last actual value, and only with CBO levels for both years

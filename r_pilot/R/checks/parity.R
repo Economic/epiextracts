@@ -46,8 +46,9 @@ reference_dta_path <- function(spec, sample, config) {
   file.path(config$paths$reference, sample, "epi", extract_file_names(spec, sample, "dta"))
 }
 
-#' Stata's index until cutover: CPI-U-RS from the CSV, projected the same way
-#' (create_extracts.ado). Used only to rebuild Stata's wage limits for parity.
+#' Stata's index until cutover: CPI-U-RS from the CSV, projected with CBO's
+#' CPI-U levels (`cbo_cpi_u`, the numbers in create_extracts.ado). Used only
+#' to rebuild Stata's wage limits for parity.
 cpi_u_rs_annual_fun <- function(cpi_file, projection_file) {
   readr::read_csv(cpi_file, show_col_types = FALSE) |>
     dplyr::transmute(year = as.integer(year), price_index = cpiurs_extended) |>

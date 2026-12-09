@@ -1,8 +1,20 @@
-# CPI-U-RS for years past the last actual value in suppdata/cpiurs_extended.csv
-# is projected with CBO's growth in CPI-U. Each projected year is
-# CPI-U-RS(year - 1) * cbo_cpi_u(year) / cbo_cpi_u(year - 1).
-# Update these levels when CBO publishes new projections, and add the actual
-# CPI-U-RS value to the CSV once BLS publishes it (it then takes precedence).
+# Projected price index for the current, partial year (CBO's growth from the
+# year before). A projected year is index(year - 1) * cbo(year) / cbo(year - 1),
+# and needs CBO levels for both years. Each January add the new year's levels
+# from CBO's latest 10-Year Economic Projections (annual sheet,
+# https://www.cbo.gov/data/budget-economic-data); actual values take
+# precedence once published.
+
+# R pipeline: chained CPI-U (C-CPI-U, Dec 1999 = 100), projecting realtalk's
+# c_cpi_u_extended_annual. February 2026 projections.
+c_cpi_u_source: https://www.cbo.gov/data/budget-economic-data (10-Year Economic Projections, February 2026)
+cbo_c_cpi_u:
+  2025: 178.5
+  2026: 183.1
+
+# Stata (until cutover): CPI-U, projecting CPI-U-RS from
+# suppdata/cpiurs_extended.csv. Must match the levels in
+# code/ado/create_extracts.ado (parity rebuilds Stata's wage limits from them).
 source: https://www.cbo.gov/system/files/2025-01/51135-2025-01-Economic-Projections.xlsx
 cbo_cpi_u:
   2025: 322.4

@@ -283,7 +283,7 @@ An R/targets rebuild of the whole pipeline (Basic, ORG, May, March), meant to re
 
 ### Monthly runbook (R side, until cutover)
 
-1. **Settings:** update `config/release.yml` (`version`, `latestdata`, `latestmarch` when a new March is out). The new raw month goes in `/data/cps/basic/census/raw/`, as for Stata.
+1. **Settings:** update `config/release.yml` (`version`, `latestdata`, `latestmarch` when a new March is out). The new raw month goes in `/data/cps/basic/census/raw/`, as for Stata. Each January (and when CBO publishes new projections): add the new year's CBO chained CPI-U levels (`cbo_c_cpi_u`) to `config/cpi_projection.yml`; the build stops if a year with wages has no index. Keep `cbo_cpi_u` equal to the CPI-U levels in `create_extracts.ado` (parity rebuilds Stata's limits from it).
 2. **Build:** from `r_pilot/`, check nothing else heavy is running (`ps -eo etime,cmd | grep tar_make`, `free -g`), then run `tar_make()` in the background (above).
 3. **Checks (fail the build, but every check still runs):** the log ends with any errored targets; read the messages with `targets::tar_meta(fields = error)` (filter to non-missing). Each names the sample, variable and years. Fix the code, or, for an intended change, add a row with the reason to the check's list in `r_pilot/checks/`. See PIPELINE.md section 9.
    - `validate_regression` (an earlier year changed since the last release): if intended, list it in `checks/expected_changes.csv` and rerun; if not, it's a bug: don't release, find the commit.
