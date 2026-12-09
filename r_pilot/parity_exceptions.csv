@@ -22,3 +22,4 @@ hoursvary,march,1994m1,2015m12,"1994-1997 and 2002-2015 the usual-hours item has
 hispanic,march,1962m1,1970m12,"The Unicon March files have no Hispanic origin item before 1971; Stata set hispanic 0 for everyone, R sets it missing (fixed 2026-12-08). wbho and the other race variables are unchanged."
 (rows),org,1994m1,1997m12,"Armed Forces members (prpertyp 3) with a positive pworwgt: Stata's ORG files keep them (no basic weight, no earnings); R sets their orgwgt missing, so they aren't in the ORG files (fixed 2026-12-09)."
 orgwgt,basic,1994m1,1997m12,"Census gave Armed Forces members (prpertyp 3) an earnings weight in 1994-1997 only; R sets it missing, Stata kept it (fixed 2026-12-09)."
+famwgt,basic,1989m1,1993m12,"Unicon gives 1989-1993 Armed Forces records (rectyp 4) no person weight, so non-heads and some heads carry meaningless family weights (up to 459,607); Stata copies them, R keeps famwgt only when it equals the household weight (fixed 2026-12-09)."

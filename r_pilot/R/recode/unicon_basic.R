@@ -54,12 +54,22 @@ recode_orgwgt_unicon <- function(u_ernwgt, year) {
 # - 2000-2002 CPS Basic: original (1990-based) weight; revised 2000-based person weights have no
 #   family/household counterparts
 recode_hhwgt_unicon <- function(u_hhwgt, year) dplyr::if_else(year >= 1989, u_hhwgt / 100, NA_real_)
+# Family heads and spouses carry the family weight (equal to the household
+# weight for the primary family), other members their own person weight.
+# 1989-1993 Armed Forces records (rectyp 4) have no person weight, so Unicon
+# filled 800-1,100 a year with values that mean nothing (round numbers up to
+# 459,607; civilian values stay under 14,000): missing unless it equals the
+# household weight (Stata kept them; fixed 2026-12-09).
 # Notes:
 # - Family weight, based on head of family
 # - 2000-2002 CPS Basic: original (1990-based) weight; revised 2000-based person weights have no
 #   family/household counterparts
-recode_famwgt_unicon <- function(u_famwgt, year) {
-  dplyr::if_else(year >= 1984, u_famwgt / 100, NA_real_)
+recode_famwgt_unicon <- function(u_famwgt, u_hhwgt, u_rectyp, year) {
+  famwgt <- dplyr::if_else(year >= 1984, u_famwgt / 100, NA_real_)
+  # Armed Forces members without a person weight: only a head's or spouse's
+  # family weight (the household weight) is a real value
+  no_person_weight <- year %in% 1989:1993 & u_rectyp %in% 4
+  dplyr::if_else(no_person_weight & !(u_famwgt == u_hhwgt) %in% TRUE, NA_real_, famwgt)
 }
 
 # --- geography ---------------------------------------------------------------

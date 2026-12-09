@@ -75,6 +75,17 @@ test_that("Unicon-era rules", {
     ),
     c(0, 1, 1)
   )
+  # 1989-1993 Armed Forces records (rectyp 4) keep famwgt only when it is the
+  # household weight; civilians and other years unchanged
+  expect_equal(
+    recode_famwgt_unicon(
+      u_famwgt = c(150000, 15230000, 15230000, 15230000),
+      u_hhwgt = c(150000, 162302, 162302, NA),
+      u_rectyp = c(4, 4, 1, 4),
+      year = c(1991, 1991, 1991, 1988)
+    ),
+    c(1500, NA, 152300, 152300)
+  )
 })
 
 test_that("1978-1993 files order the state columns as Stata wrote them", {
