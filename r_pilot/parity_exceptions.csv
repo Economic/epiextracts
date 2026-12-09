@@ -23,3 +23,8 @@ hispanic,march,1962m1,1970m12,"The Unicon March files have no Hispanic origin it
 (rows),org,1994m1,1997m12,"Armed Forces members (prpertyp 3) with a positive pworwgt: Stata's ORG files keep them (no basic weight, no earnings); R sets their orgwgt missing, so they aren't in the ORG files (fixed 2026-12-09)."
 orgwgt,basic,1994m1,1997m12,"Census gave Armed Forces members (prpertyp 3) an earnings weight in 1994-1997 only; R sets it missing, Stata kept it (fixed 2026-12-09)."
 famwgt,basic,1989m1,1993m12,"Unicon gives 1989-1993 Armed Forces records (rectyp 4) no person weight, so non-heads and some heads carry meaningless family weights (up to 459,607); Stata copies them, R keeps famwgt only when it equals the household weight (fixed 2026-12-09)."
+hourslwt,march,1962m1,1962m12,"1962 codes not at work as 100 and 99 is a real value; Stata applies the 1963-1967 rule (99 = not at work), so 99-hour weeks are 0 and those not at work missing (fixed 2026-12-09)."
+whyabsent,march,1962m1,1962m12,"1962 raw whyabs 0 is own illness only for those with a job not at work (_esr 2); Stata codes everyone 5 (fixed 2026-12-09)."
+pubsec,march,1962m1,1962m12,"1962 class 0 is private wage and salary work; Stata leaves it missing, so the public share is 45% (fixed 2026-12-09)."
+i_weeksly,march,1963m1,1965m12,"wkslyr code 9 marks records without a February match (outside the universe); in 1963-1965 it holds unmatched civilians as well as the Armed Forces; Stata codes all of them 7 Armed forces (fixed 2026-12-09)."
+i_weeksly,march,1962m1,1962m12,"1962 wkslyr has the 1963 intervals numbered from 1 (Unicon March dictionary); Stata leaves 1962 missing, R fills it for the February-matched records (added 2026-12-09)."

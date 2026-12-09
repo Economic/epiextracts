@@ -512,8 +512,10 @@ recode_dlfstat_unicon_march <- function(u_mlr, year) {
 }
 
 #' reason absent from work: whyabs through 1993, coded onto the 1994 codes
-#' (1962 and 1963-1967 number them differently); absrsn after
-recode_whyabsent_unicon_march <- function(u_whyabs, u_absrsn, year) {
+#' (1962 and 1963-1967 number them differently); absrsn after. 1962's raw 0
+#' is "own illness" for workers with a job but not at work (_esr 2) and not
+#' in universe for everyone else; Stata coded everyone 5 (fixed 2026-12-09).
+recode_whyabsent_unicon_march <- function(u_whyabs, u_absrsn, u__esr, year) {
   yr <- unique(year)
   if (yr >= 1994) {
     return(dplyr::if_else(u_absrsn %in% c(-1, 0), NA_real_, as.numeric(u_absrsn)))
@@ -525,7 +527,12 @@ recode_whyabsent_unicon_march <- function(u_whyabs, u_absrsn, year) {
   } else {
     list(c(6, 7, 5, 2, 1, 4, 3, 8), c(1, 1, 3, 4, 5, 9, 10, 14))
   }
-  codes[[2]][match(u_whyabs, codes[[1]])]
+  whyabsent <- codes[[2]][match(u_whyabs, codes[[1]])]
+  # 1962: only those absent from a job were asked
+  if (yr == 1962) {
+    whyabsent <- dplyr::if_else(u__esr %in% 2, whyabsent, NA_real_)
+  }
+  whyabsent
 }
 
 # reason unemployed from 1988: runemp (codes 1-5 onto 1, 2, 4, 5, 6), then
@@ -581,10 +588,18 @@ recode_pubst_unicon_march <- function(u_class, year) class_1988_unicon_march(u_c
 recode_publoc_unicon_march <- function(u_class, year) class_1988_unicon_march(u_class, year, 4)
 # Notes:
 # - 1994-present: For first job only
-recode_pubsec_unicon_march <- function(u_class, year) {
+recode_pubsec_unicon_march <- function(u_class, u__esr, year) {
   yr <- unique(year)
+  # 1962 class: 0 private wage and salary (also not in universe outside the
+  # labor force), 1 government, 2 self-employed, 3 without pay; Stata left
+  # class 0 missing, dropping the private workers (fixed 2026-12-09)
   if (yr == 1962) {
-    return(dplyr::case_when(u_class == 1 ~ 1, u_class %in% 2:3 ~ 0, TRUE ~ NA_real_))
+    return(dplyr::case_when(
+      u_class == 1 ~ 1,
+      u_class %in% 2:3 ~ 0,
+      u_class == 0 & u__esr %in% 1:3 ~ 0,
+      TRUE ~ NA_real_
+    ))
   }
   private <- if (yr <= 1967) {
     c(1, 3, 4)
@@ -678,7 +693,18 @@ recode_hoursut_unicon_march <- function(u_ernush, year) {
 # - Top-code 1973-1993: 99
 # - Top-code 1994-present: 198
 recode_hourslwt_unicon_march <- function(u_hours, year) {
-  if (unique(year) <= 1967) {
+  yr <- unique(year)
+  # 1962: 100 is "not at work" (0 hours) and 99 a real value; Stata read 99
+  # as not at work and left 100 missing (fixed 2026-12-09)
+  if (yr == 1962) {
+    return(dplyr::case_when(
+      u_hours == 100 ~ 0,
+      u_hours <= 99 ~ nonnegative(u_hours),
+      TRUE ~ NA_real_
+    ))
+  }
+  # 1963-1967: 99 is "not at work"
+  if (yr <= 1967) {
     return(dplyr::case_when(
       u_hours == 99 ~ 0,
       u_hours < 99 ~ nonnegative(u_hours),
@@ -832,17 +858,27 @@ recode_weeksly_unicon_march <- function(u_wkslyr, year) {
 }
 
 # Notes:
-# - Binned values exist for 1963-1975 in Unicon
+# - Binned values exist for 1962-1975 in Unicon
 # - Armed forces data only available for 1963-1975 data
-recode_i_weeksly_unicon_march <- function(u_wkslyr, year) {
+recode_i_weeksly_unicon_march <- function(u_wkslyr, u__esr, year) {
   yr <- unique(year)
+  # 1962: the same intervals numbered from 1 (0 is zero weeks, as 1 later);
+  # only February-matched records have a value (added 2026-12-09)
   if (yr == 1962) {
-    return(rep(NA_real_, length(year)))
+    return(dplyr::if_else(u_wkslyr >= 1 & u_wkslyr <= 6, as.numeric(u_wkslyr), NA_real_))
   }
   if (yr >= 1976) {
     return(march_weeks_interval(u_wkslyr))
   }
-  dplyr::case_when(u_wkslyr >= 2 & u_wkslyr <= 7 ~ u_wkslyr - 1, u_wkslyr == 9 ~ 7, TRUE ~ NA_real_)
+  # code 9 marks records outside the universe (no February match, Unicon
+  # match 2-4), labelled Armed Forces; from 1966 only Armed Forces (_esr 0)
+  # have it, but in 1963-1965 it also holds unmatched civilians, which Stata
+  # coded Armed Forces (fixed 2026-12-09)
+  dplyr::case_when(
+    u_wkslyr >= 2 & u_wkslyr <= 7 ~ u_wkslyr - 1,
+    u_wkslyr == 9 & u__esr %in% 0 ~ 7,
+    TRUE ~ NA_real_
+  )
 }
 
 #' class of worker on the longest job last year: 1962-1975 four classes

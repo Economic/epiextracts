@@ -12,6 +12,7 @@ basic;org;may,huhhnum,Used for joining EPI extracts to BLS/Census raw data
 ,unicon_recnum,Used for joining EPI extracts to Unicon data
 basic;org;may,hhid,Household ID unique within year and month
 march;basic;org,famid,Family ID unique within year X month X household (Basic: hhid; March: hserial)
+march,famid,"Before 1988 March: the primary family is 0, like people outside a family (subfamilies 1, 2, ...); from 1988 the primary family is 1. Use famtype with famid before 1988"
 march;basic;org,personid,"Person ID unique within year, month, household (Basic: hhid; March: hserial)"
 basic;org;may,proxy,Labor force information collected by self or proxy
 ,hhtype,Type of household
@@ -247,8 +248,8 @@ march,faminc,Income of the person's own family; related subfamilies have their o
 march,wagesal,"Universe: age 14+ for 1962-1979, age 15+ for 1980-present"
 march,wrkly,1988-present universe: age 15+
 march,weeksly,Zero weeks worked coded as missing
-march,weeksly,See i_weeksly for intervalled values back to 1963
-march,i_weeksly,Binned values exist for 1963-1975 in Unicon
+march,weeksly,See i_weeksly for intervalled values back to 1962
+march,i_weeksly,Binned values exist for 1962-1975 in Unicon
 march,hicov,2014-present universe: All persons (not infants born after calendar year)
 march,hicovly1,Census original as-published series; no verification question or 2007/2011 revisions
 march,hicovly1,"Covered: Medicaid, Medicare, private, or military health care (Census definition)"
@@ -299,3 +300,4 @@ march,hiownpaid,Universe: policyholders of employer/union-provided health insura
 march,hiownpaidly,Universe: policyholders of employer/union-provided health insurance in their own name last year (hiownemply == 1)
 march,hoursut,"Before 2016 March: usual hours of 0 are missing; the item stores people not asked and those whose hours vary as 0"
 march,hoursuorg,"Before 2016 March: usual hours of 0 are missing; the item stores people not asked and those whose hours vary as 0"
+march,povlev,"1968-1975 March: only below (0) or above (1) poverty; from 1976 above poverty is split into 100-124% (2), 125-149% (3) and 150% and above (4)"

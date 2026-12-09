@@ -203,7 +203,13 @@ test_that("March rules for the shared variables", {
     c(1, 2, 6, 11, 14)
   )
   # reason absent: 1963-1967 codes onto the 1994 codes
-  expect_equal(recode_whyabsent_unicon_march(c(1, 5), NA, c(1965, 1965)), c(5, 14))
+  expect_equal(recode_whyabsent_unicon_march(c(1, 5), NA, c(2, 2), c(1965, 1965)), c(5, 14))
+  # 1962: raw 0 is own illness only for those absent from a job (_esr 2)
+  expect_equal(recode_whyabsent_unicon_march(c(0, 0, 4), NA, c(2, 1, 2), rep(1962, 3)), c(5, NA, 14))
+  # 1962: class 0 is private for the labor force; 100 hours is not at work
+  expect_equal(recode_pubsec_unicon_march(c(0, 0, 1, 2), c(1, 7, 1, 1), rep(1962, 4)), c(0, NA, 1, 0))
+  expect_equal(recode_hourslwt_unicon_march(c(100, 99, 40), rep(1962, 3)), c(0, 99, 40))
+  expect_equal(recode_hourslwt_unicon_march(c(99, 40), rep(1963, 2)), c(0, 40))
 })
 
 test_that("March industry and occupation rules", {
@@ -235,8 +241,12 @@ test_that("March income and annual work rules", {
     c(100, NA, 100)
   )
   # weeks worked: 1963-1975 file intervals (codes down one, 9 armed forces), then grouped weeks
-  expect_equal(recode_i_weeksly_unicon_march(c(1, 2, 7, 9), rep(1970, 4)), c(NA, 1, 6, 7))
-  expect_equal(recode_i_weeksly_unicon_march(c(0, 13, 48, 52), rep(1990, 4)), c(NA, 1, 5, 6))
+  expect_equal(recode_i_weeksly_unicon_march(c(1, 2, 7, 9), c(1, 1, 1, 0), rep(1970, 4)), c(NA, 1, 6, 7))
+  # 1963-1965: code 9 for a civilian is outside the universe (no February match), not Armed Forces
+  expect_equal(recode_i_weeksly_unicon_march(c(9, 9), c(0, 1), rep(1963, 2)), c(7, NA))
+  # 1962: intervals 1-6 as is, zero weeks (0) and unmatched records (NA) missing
+  expect_equal(recode_i_weeksly_unicon_march(c(0, 1, 6, NA), NA, rep(1962, 4)), c(NA, 1, 6, NA))
+  expect_equal(recode_i_weeksly_unicon_march(c(0, 13, 48, 52), NA, rep(1990, 4)), c(NA, 1, 5, 6))
   expect_equal(recode_weeksly_census_march(c(0, 52, 53)), c(NA, 52, NA))
   # class of worker last year: four classes through 1975 (1962 from 0); 1988-1989 civilians who worked
   expect_equal(recode_cowly_unicon_march(c(0, 1, 2, 3), NA, NA, rep(1962, 4)), c(1, 8, 6, 7))

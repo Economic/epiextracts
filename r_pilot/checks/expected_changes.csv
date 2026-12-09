@@ -12,3 +12,8 @@ basic,telework,2024,2024,"January 2024 rotation month 5: missing; those househol
 org,telework,2024,2024,"January 2024 rotation month 5: missing; those households reuse other households' qstnum, the telework supplement's only id, so their answers can't be matched"
 basic,hourslwtw,2024,2024,"January 2024 rotation month 5: missing; those households reuse other households' qstnum, the telework supplement's only id, so their answers can't be matched"
 org,hourslwtw,2024,2024,"January 2024 rotation month 5: missing; those households reuse other households' qstnum, the telework supplement's only id, so their answers can't be matched"
+march,hourslwt,1962,1962,"1962 codes not at work as 100 (0 hours) and 99 is a real value; 100 was missing and 99 was 0"
+march,whyabsent,1962,1962,"1962 raw 0 is own illness only for those absent from a job; everyone else was coded 5 (own illness), now missing"
+march,pubsec,1962,1962,"1962 class 0 (private wage and salary) was missing; now 0 for the labor force (public share 45% -> 12%)"
+march,i_weeksly,1963,1965,"Code 9 is Armed Forces only for Armed Forces members; civilians with code 9 (no February match, outside the universe) were coded 7 (Armed forces), now missing"
+march,i_weeksly,1962,1962,"1962 wkslyr intervals (1-6) were left missing; now filled for the February-matched records (added 2026-12-09)"

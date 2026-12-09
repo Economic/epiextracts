@@ -19,12 +19,12 @@ march,statecensus,1973,1973,Unicon March grouped-state codes (1xx) change in 197
 march,statefips,1973,1973,Unicon March grouped-state codes (1xx) change in 1973
 march,statecensus,1977,1977,Unicon March grouped-state codes (1xx) end in 1977
 march,statefips,1977,1977,Unicon March grouped-state codes (1xx) end in 1977
-march,hourslwt,1963,1963,Unicon March: 0 hours 2% of values in 1962 and 50% in 1963 (universe differs; not investigated)
-march,whyabsent,1963,1963,Unicon March 1962 has nearly all one code (99% code 5; not investigated)
-march,pubsec,1963,1963,Unicon March: public sector 45% in 1962 and 13% in 1963 (1962 coding differs; not investigated)
-march,i_weeksly,1964,1964,Unicon March allocation flag codes 6 and 7 trade places in 1964 (not investigated)
-march,povlev,1976,1976,Unicon March poverty-level codes change in 1976 (all 1 before; not investigated)
-march,famid,1988,1988,Unicon March famid mostly 0 before 1988 and numbered from 1 after
+march,hourslwt,1963,1963,"1962 not-at-work code (100) fixed 2026-12-09; listed until the next build confirms the shift is gone"
+march,whyabsent,1963,1963,"1962 coded everyone own illness, fixed 2026-12-09; 1962 has four reason codes against 1963's five"
+march,pubsec,1963,1963,"1962 private workers were missing, fixed 2026-12-09; listed until the next build confirms the shift is gone"
+march,i_weeksly,1964,1964,"1963-1965 civilians without a February match were coded Armed forces, fixed 2026-12-09; 1963 still has many more missing (18,468: its income sample covered fewer people, Unicon match 2) than 1964"
+march,povlev,1976,1976,"Coding change: 1968-1975 only below (0) or above (1) poverty, from 1976 above is split into 2-4 (caveat); below-poverty share continuous"
+march,famid,1988,1988,"Numbering change: before 1988 the primary family is 0, from 1988 it is 1 (caveat; the user kept the values, 2026-12-09)"
 march,cow1,1994,1994,1994 CPS redesign: class-of-worker codes
 march,ftptstat,1994,1994,1994 CPS redesign: full-time/part-time status codes
 ,schenrl,2013,2013,Census widened the school enrollment universe from ages 16-24 to 16-54 (January 2013)
