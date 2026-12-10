@@ -7,7 +7,7 @@
 
 # R pipeline: chained CPI-U (C-CPI-U, Dec 1999 = 100), projecting realtalk's
 # c_cpi_u_extended_annual. February 2026 projections.
-c_cpi_u_source: https://www.cbo.gov/data/budget-economic-data (10-Year Economic Projections, February 2026)
+c_cpi_u_source: https://www.cbo.gov/system/files/2026-02/51135-2026-02-Economic-Projections.xlsx (Calendar year)
 cbo_c_cpi_u:
   2025: 178.5
   2026: 183.1
