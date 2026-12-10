@@ -6,6 +6,9 @@ If you use the EPI extracts for your research, please cite them as
     Economic Policy Institute. {{ year }}. Current Population Survey Extracts, Version {{ version }}, https://microdata.epi.org.
 
 ## Recent changes
+### Version 2026.12.10 -- 2026-12-10
+#### Added
+* November 2026 extracts
 ### Version 2026.11.12 -- 2026-11-12
 #### Added
 * October 2026 extracts

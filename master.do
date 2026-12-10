@@ -41,7 +41,7 @@ set trace off
 * DATA VERSION
 *******************************************************************************
 * The version is saved in the dataset labels and notes
-global dataversion 2026.11.12
+global dataversion 2026.12.10
 
 
 *******************************************************************************
@@ -85,11 +85,11 @@ adopath ++ ${code}ado
 * process the raw data and convert it to Stata format
 * this is only necessary for additional months of data
 *process_rawmarch, begin(2025) end(2026)
-*process_rawbasic, begin(2026m10) end(2026m10)
+*process_rawbasic, begin(2026m11) end(2026m11)
 
 * create EPI's extracts from the processed raw data
 * creates both basic monthly and ORG subsample
-create_extracts, begin(1995m1) end(2026m10)
+create_extracts, begin(1962m1) end(2026m11)
 do ${code}tc_fix.do
 
 * create documentation
