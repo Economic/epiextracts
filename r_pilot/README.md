@@ -60,11 +60,12 @@ Rscript scripts/check_parity.R
 Rscript scripts/check_parity.R basic 1994:1995 march 2010
 ```
 
-It compares only what a release adds: Basic and ORG's latest year, the
-latest March year, and every sample-year `checks/expected_changes.csv` lists
-(an intended change to an earlier year is checked against Stata too).
-Earlier years were verified in full, and nothing changes them between
-releases. For each file it compares the values column by column (with the
+It compares only the 12 newest months: Basic and ORG's months in the window
+(e.g. 2025m12-2026m11, read month by month so a whole year never sits in
+memory), and the latest March file if its March falls in the window. Earlier
+months were verified in full; intended changes to them
+(`checks/expected_changes.csv`) are checked by the regression check, not
+against Stata (decided 2026-12-10: not worth the time and memory). For each file it compares the values column by column (with the
 registry's tolerances, `parity_exceptions.csv`, and the wage limits both
 pipelines share) and the labels, column order and data label (with
 `parity_metadata_exceptions.csv`), reading the unstamped R files in

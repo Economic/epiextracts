@@ -339,8 +339,8 @@ Run `tar_outdated()` before `tar_make()` to see the actual list.
    - `reports/distribution_shifts.csv` for warnings: explain each new large
      shift, then list it in `checks/expected_shifts.csv`.
 5. Until the cutover from Stata, run the parity check (`make parity`, a few
-   minutes): it compares the latest Basic/ORG year, the latest March year and
-   any years `checks/expected_changes.csv` lists with Stata's published files.
+   minutes): it compares the 12 newest months (Basic/ORG, and the latest March
+   file if its March falls in them) with Stata's published files.
 6. Accept the release: `Rscript scripts/accept_release.R`. It checks that the
    last build finished with no errors and nothing out of date, for this
    version, with the code committed; shows the unexpected warnings and asks

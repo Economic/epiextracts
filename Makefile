@@ -14,9 +14,9 @@ createfeather:
 createextracts:
 	cd r_pilot && Rscript -e 'targets::tar_make()'
 
-# Compare what this release adds with Stata's published files, after
-# createextracts (r_pilot/scripts/check_parity.R): Basic/ORG's latest year,
-# the latest March year and the years checks/expected_changes.csv lists. Fails
+# Compare the 12 newest months with Stata's published files, after
+# createextracts (r_pilot/scripts/check_parity.R): Basic/ORG's months in the
+# window and the latest March file if its March falls in it. Fails
 # on any difference outside the parity exception lists; warns if Stata's code
 # changed since the last accepted release. A few minutes. Until the cutover.
 parity:

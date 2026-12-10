@@ -279,7 +279,7 @@ An R/targets rebuild of the whole pipeline (Basic, ORG, May, March), meant to re
 - **Part of the pipeline:** `targets::tar_make(names = ...)` builds the named targets and what they need, e.g. one sample's files: `tar_make(names = c(basic_dta, basic_feather))`.
 - **Tests:** `Rscript tests/testthat.R` from `r_pilot/` (unit tests on small inputs, a few minutes).
 - **Variables:** `Rscript scripts/new_variable.R` scaffolds a new one, `scripts/check_registry.R` checks the registry files (seconds), `scripts/preview_variable.R <var> <sample> <year>` runs one variable on one cached year (replaces `test_variable.do`). See the README's "Adding a variable".
-- **Parity with Stata (until cutover):** `make parity` from the repo root (`r_pilot/scripts/check_parity.R`, a few minutes): compares Basic/ORG's latest year, the latest March year and the years `checks/expected_changes.csv` lists with Stata's published files; warns if Stata's code changed since the last accepted release. Other years on demand: `Rscript scripts/check_parity.R basic 1994:1995`.
+- **Parity with Stata (until cutover):** `make parity` from the repo root (`r_pilot/scripts/check_parity.R`, a few minutes): compares the 12 newest months (Basic/ORG, plus the latest March file if its March falls in them) with Stata's published files; earlier months and intended changes to them aren't compared; warns if Stata's code changed since the last accepted release. Other years on demand: `Rscript scripts/check_parity.R basic 1994:1995`.
 
 ### Monthly runbook (R side, until cutover)
 

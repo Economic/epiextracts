@@ -136,48 +136,65 @@ test_that("file names follow write_extract(): annual, monthly for a partial year
 # --- what a release's parity check compares (scripts/check_parity.R) --------
 
 parity_sample_years <- list(basic = 1976:2026, org = 1979:2026, may = 1973:1981, march = 1962:2026)
-parity_release <- list(latest_year = 2026L, latest_month = 10L)
-expected_rows <- function(...) {
-  tibble::tibble(...) |>
-    dplyr::mutate(reason = "test") |>
-    for_each_sample()
-}
-no_expected <- expected_rows(sample = character(), variable = character(), from_year = integer(), to_year = integer())
 
-test_that("a release's check compares the latest Basic, ORG and March years", {
-  files <- parity_check_files(parity_release, 2026L, no_expected, parity_sample_years)
-  expect_equal(files$sample, c("basic", "org", "march"))
-  expect_equal(files$year, c(2026L, 2026L, 2026L))
-  expect_true(all(files$why == "latest"))
+test_that("a release's check compares the 12 newest months", {
+  # November 2026 data: 2025m12-2026m11
+  files <- parity_check_files(list(latest_year = 2026L, latest_month = 11L), 2026L, parity_sample_years)
+  expect_equal(paste(files$sample, files$year), c("basic 2025", "basic 2026", "org 2025", "org 2026", "march 2026"))
+  expect_equal(files$months[[1]], 12L)
+  expect_equal(files$months[[2]], 1:11)
+  # the March file in full
+  expect_null(files$months[[5]])
+  expect_true(all(files$why == "last 12 months"))
+  # December data: one year; a March before the window isn't compared
+  files <- parity_check_files(list(latest_year = 2026L, latest_month = 12L), 2025L, parity_sample_years)
+  expect_equal(paste(files$sample, files$year), c("basic 2026", "org 2026"))
+  expect_equal(files$months[[1]], 1:12)
 })
 
-test_that("years with an intended change, and years asked for, are compared too", {
-  expected <- expected_rows(
-    sample = c("basic", "march"),
-    variable = c("wage", "veteran"),
-    from_year = c(1990L, 1963L),
-    to_year = c(1991L, 1963L)
-  )
+test_that("years asked for are compared in full, once", {
   files <- parity_check_files(
-    parity_release,
+    list(latest_year = 2026L, latest_month = 11L),
     2026L,
-    expected,
     parity_sample_years,
-    extra = tibble::tibble(sample = "may", year = 1975L)
+    extra = tibble::tibble(sample = c("basic", "may", "org"), year = c(2025L, 1975L, 1975L))
   )
-  expect_equal(paste(files$sample, files$year), c("basic 1990", "basic 1991", "basic 2026", "org 2026", "may 1975", "march 1963", "march 2026"))
-  expect_equal(files$why[files$sample == "may"], "asked")
+  expect_equal(
+    paste(files$sample, files$year),
+    c("basic 2025", "basic 2026", "org 2025", "org 2026", "may 1975", "march 2026")
+  )
+  # basic 2025 in full, as asked; ORG has no 1975
+  expect_null(files$months[[1]])
+  expect_equal(files$why[1], "asked")
+})
 
-  # blank sample: every sample, in its own years; blank end year: through the latest
-  expected <- expected_rows(sample = NA_character_, variable = "x", from_year = 2025L, to_year = NA_integer_)
-  files <- parity_check_files(parity_release, 2026L, expected, parity_sample_years)
-  expect_equal(paste(files$sample, files$year), c("basic 2025", "basic 2026", "org 2025", "org 2026", "march 2025", "march 2026"))
-  # a year that's both latest and listed is compared once, with both reasons
-  expect_equal(files$why[files$sample == "basic" & files$year == 2026L], "latest, expected change")
-  # ORG has no years before 1979
-  expected <- expected_rows(sample = "org", variable = "x", from_year = 1976L, to_year = 1979L)
-  files <- parity_check_files(parity_release, 2026L, expected, parity_sample_years)
-  expect_equal(files$year[files$sample == "org"], c(1979L, 2026L))
+test_that("only the asked months are read and compared", {
+  registry <- tibble::tibble(variable = c("year", "month", "id", "x"), tolerance = 0)
+  r <- tibble::tibble(year = 2025L, month = c(11L, 12L), id = 1L, x = c(1, 2))
+  # November differs, December matches
+  s <- tibble::tibble(year = 2025L, month = c(11L, 12L), id = 1L, x = c(9, 2))
+  r_file <- withr::local_tempfile(fileext = ".feather")
+  s_file <- withr::local_tempfile(fileext = ".parquet")
+  arrow::write_feather(r, r_file)
+  arrow::write_parquet(s, s_file)
+  cvy <- compare_values_year
+  cv <- compare_values
+  env <- list2env(
+    list(
+      export_columns = function(...) c("year", "month", "id", "x"),
+      sample_join_keys = function(...) c("year", "month", "id")
+    ),
+    parent = environment(compare_values)
+  )
+  environment(cv) <- env
+  assign("compare_values", cv, envir = env)
+  environment(cvy) <- env
+  no_exceptions <- tibble::tibble(variable = character(), sample = character(), from = numeric(), to = numeric())
+  report <- cvy(r_file, s_file, registry, "basic", no_exceptions, months = 12L)
+  expect_equal(report$n_value_mismatch, 0)
+  expect_equal(report$n_r_rows, 1)
+  report <- cvy(r_file, s_file, registry, "basic", no_exceptions)
+  expect_equal(report$n_value_mismatch, 1)
 })
 
 test_that("Stata code changes come from the checkout, new files and master", {

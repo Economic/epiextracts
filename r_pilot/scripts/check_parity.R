@@ -1,13 +1,13 @@
-# Parity check: compare what this release adds with Stata's published files
+# Parity check: compare the 12 newest months with Stata's published files
 # (until cutover). Run from r_pilot/ after tar_make(), or `make parity`:
-#   Rscript scripts/check_parity.R                 the release's files
-#   Rscript scripts/check_parity.R basic 1994:1995 also these sample-years
-# Compares Basic and ORG's latest year, the latest March year and every
-# sample-year checks/expected_changes.csv lists (an intended change to an
-# earlier year is checked against Stata too): values column by column, with
+#   Rscript scripts/check_parity.R                 the 12 newest months
+#   Rscript scripts/check_parity.R basic 1994:1995 also these whole sample-years
+# Compares Basic and ORG's months in the window (e.g. 2025m12-2026m11) and the
+# latest March year if its March is in the window: values column by column, with
 # parity_exceptions.csv and the wage limits both pipelines share, and labels,
 # column order and data label, with parity_metadata_exceptions.csv. Earlier
-# years were verified in full and nothing changes them between releases;
+# months were verified in full (the user, 2026-12-10: not worth the time and
+# memory each release), and intended changes to them are no longer compared;
 # warns (doesn't fail) if Stata's code changed since the last accepted
 # release, since that could reach them. Writes reports/parity_values.csv and
 # reports/parity_metadata.csv; exits with status 1 on any difference.
@@ -49,12 +49,20 @@ if (length(args) > 0) {
     dplyr::bind_rows()
 }
 
-# the sample-years to compare
-expected <- readr::read_csv("checks/expected_changes.csv", col_types = "cciic", na = "") |>
-  for_each_sample()
-files <- parity_check_files(release, latest_march, expected, sample_years, extra)
+# the sample-years (and months) to compare
+files <- parity_check_files(release, latest_march, sample_years, extra)
 message("Comparing with Stata's published files:")
-message(paste0("  ", files$sample, " ", files$year, " (", files$why, ")", collapse = "\n"))
+message(paste0(
+  "  ",
+  files$sample,
+  " ",
+  files$year,
+  purrr::map_chr(files$months, ~ if (is.null(.x)) "" else paste0(" months ", paste(range(.x), collapse = "-"))),
+  " (",
+  files$why,
+  ")",
+  collapse = "\n"
+))
 
 # Stata changes since the last accepted release could reach years not compared
 if (file.exists("checks/release_manifest.csv")) {
@@ -100,9 +108,9 @@ ctx <- list(
 )
 
 # each sample-year, one at a time
-results <- purrr::pmap(files, function(sample, year, why) {
+results <- purrr::pmap(files, function(sample, year, months, why) {
   message("\n", sample, " ", year, "...")
-  parity_compare_year(sample, year, ctx)
+  parity_compare_year(sample, year, ctx, months)
 })
 values <- dplyr::bind_rows(purrr::map(results, "values"))
 metadata <- dplyr::bind_rows(purrr::map(results, "metadata"))

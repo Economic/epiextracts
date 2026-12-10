@@ -1,9 +1,9 @@
 # Parity check: compare the R extracts against the published Stata extracts.
 # Run on demand with scripts/check_parity.R (make parity), against the
 # unstamped files the main pipeline writes to cache/files/; it isn't part of
-# tar_make(). It compares only what a release adds (parity_check_files()):
-# earlier years were verified in full before, and nothing changes them
-# between releases. Values are checked per variable with
+# tar_make(). It compares only the 12 newest months (parity_check_files()):
+# earlier months were verified in full before (the user, 2026-12-10: the
+# historic data isn't worth the time and memory each release). Values are checked per variable with
 # registry tolerances; labels, column order and the dataset label against
 # the published metadata. parity_gate() fails if anything doesn't match,
 # except documented exceptions (parity_exceptions.csv), which are reported
@@ -172,20 +172,28 @@ compare_values_year <- function(
   sample,
   exceptions,
   batch_size = 20,
-  wage_bounds = NULL
+  wage_bounds = NULL,
+  months = NULL
 ) {
   # years without the sample (ORG before 1979)
   if (length(r_files) == 0 && length(reference_parquet) == 0) {
     return(tibble::tibble())
   }
+  # only the rows of `months` (NULL: every month), filtered as they're read
+  # so a whole year never sits in memory for one month's comparison
+  read_months <- function(dataset, cols) {
+    if (!is.null(months)) {
+      dataset <- dplyr::filter(dataset, month %in% !!months)
+    }
+    dplyr::collect(dplyr::select(dataset, dplyr::all_of(cols)))
+  }
   # one or more columns from each side, as plain vectors (labels dropped)
   read_r <- function(cols) {
-    purrr::map(r_files, ~ arrow::read_feather(.x, col_select = dplyr::all_of(cols))) |>
-      dplyr::bind_rows() |>
+    read_months(arrow::open_dataset(r_files, format = "arrow"), cols) |>
       haven::zap_labels()
   }
   read_reference <- function(cols) {
-    arrow::read_parquet(reference_parquet, col_select = dplyr::all_of(cols))
+    read_months(arrow::open_dataset(reference_parquet), cols)
   }
   compare_values(
     read_r,
@@ -418,36 +426,38 @@ parity_gate <- function(value_report, metadata_report, metadata_exceptions = NUL
 
 # --- the files a release check compares (2026-12-07) -------------------------
 
-#' The sample-years to compare: Basic and ORG's latest year (the current
-#' year's files), the latest March year, every sample-year
-#' `expected` (checks/expected_changes.csv, blank sample expanded; blank
-#' years = every year of the sample) lists, and any `extra` (sample, year)
-#' asked for. `sample_years` gives each sample's years (named list), so
-#' listed years outside a sample's range are left out. One row per
-#' sample-year, with why it's compared.
-parity_check_files <- function(release, latest_march, expected, sample_years, extra = NULL) {
-  # what the release adds
-  latest <- tibble::tibble(
-    sample = c("basic", "org", "march"),
-    year = as.integer(c(release$latest_year, release$latest_year, latest_march)),
-    why = "latest"
-  )
-  # intended changes to earlier years, checked against Stata too
-  listed <- purrr::pmap(expected, function(sample, from_year, to_year, ...) {
-    years <- sample_years[[sample]]
-    if (is.null(years)) {
-      return(NULL)
-    }
-    from <- dplyr::coalesce(from_year, min(years))
-    to <- dplyr::coalesce(to_year, max(years))
-    tibble::tibble(sample = sample, year = as.integer(years[years >= from & years <= to]), why = "expected change")
-  }) |>
-    dplyr::bind_rows()
-  asked <- if (!is.null(extra) && nrow(extra) > 0) dplyr::mutate(extra, year = as.integer(year), why = "asked")
-  dplyr::bind_rows(latest, listed, asked) |>
-    # each sample-year once, with every reason it's compared
+#' What a release's parity check compares: the 12 newest months, through
+#' the latest month of data. Basic and ORG: each year with months in that
+#' window, and those months; March: the latest March year if its March is in
+#' the window; May: nothing (it ends in 1981). `extra` (sample, year) adds
+#' whole years asked for on the command line. `sample_years` gives each
+#' sample's years (named list); asked years outside a sample's range are
+#' left out. One row per sample-year: `months` (a list column, NULL = every
+#' month of the file) and why it's compared.
+parity_check_files <- function(release, latest_march, sample_years, extra = NULL) {
+  # the window: the latest month and the 11 before it
+  last <- ym(release$latest_year, release$latest_month)
+  window <- seq(last - 11, last)
+  window_year <- (window - 1) %/% 12
+  window_month <- (window - 1) %% 12 + 1
+  # Basic and ORG: the window's months, by year
+  monthly <- tibble::tibble(year = as.integer(window_year), month = as.integer(window_month)) |>
+    dplyr::summarise(months = list(month), .by = year) |>
+    dplyr::cross_join(tibble::tibble(sample = c("basic", "org"))) |>
+    dplyr::mutate(why = "last 12 months")
+  # March: the latest March file if its March is in the window
+  march <- if (ym(latest_march, 3) %in% window) {
+    tibble::tibble(sample = "march", year = as.integer(latest_march), months = list(NULL), why = "last 12 months")
+  }
+  asked <- if (!is.null(extra) && nrow(extra) > 0) {
+    dplyr::mutate(extra, year = as.integer(year), months = list(NULL), why = "asked")
+  }
+  dplyr::bind_rows(monthly, march, asked) |>
     dplyr::filter(purrr::map2_lgl(sample, year, ~ .y %in% sample_years[[.x]])) |>
-    dplyr::summarise(why = paste(unique(why), collapse = ", "), .by = c(sample, year)) |>
+    # a year both in the window and asked for is compared in full, once
+    dplyr::arrange(why != "asked") |>
+    dplyr::distinct(sample, year, .keep_all = TRUE) |>
+    dplyr::select(sample, year, months, why) |>
     dplyr::arrange(match(sample, c("basic", "org", "may", "march")), year)
 }
 
@@ -476,7 +486,7 @@ stata_code_changes <- function(commit, repo_dir = "..", run_git = NULL) {
 #' (labels, column order, data label). The published year is read once into
 #' a temporary parquet file under `ctx$tmp_dir`. Returns list(values,
 #' metadata).
-parity_compare_year <- function(sample, year, ctx) {
+parity_compare_year <- function(sample, year, ctx, months = NULL) {
   # the year's files: monthly ones for a partial Basic/ORG year
   config <- ctx$configs[[sample]]
   spec <- switch(
@@ -497,7 +507,8 @@ parity_compare_year <- function(sample, year, ctx) {
     ctx$parity_registry,
     sample,
     dplyr::filter(ctx$exceptions, sample == !!sample),
-    wage_bounds = if (sample != "march") ctx$wage_bounds
+    wage_bounds = if (sample != "march") ctx$wage_bounds,
+    months = months
   )
   unlink(reference_parquet)
 
