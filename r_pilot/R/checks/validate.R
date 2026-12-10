@@ -6,16 +6,26 @@
 # finishes. check_package_versions() runs before the pipeline starts.
 
 #' Required variables: every variable in `required_file`
-#' (required_variables.csv: sample, variable, from_year, max_missing) must be
-#' present and never missing in every month of its sample from `from_year`
-#' on. `max_missing` (blank means 0) allows a few missing people per month,
-#' for a variable that is otherwise complete. The list was drafted
+#' (required_variables.csv: sample, variable, from_year, to_year, max_missing)
+#' must be present and never missing in every month of its sample from
+#' `from_year` through `to_year` (blank: through the latest). `max_missing`
+#' (blank means 0) allows a few missing people per month, for a variable that
+#' is otherwise complete; a variable can have several rows, one per span with
+#' its own allowance. The list was drafted
 #' (2026-11-23) from the published files: each variable complete in every
 #' year from that one on.
 check_required_variables <- function(month_summaries, required_file) {
-  required <- readr::read_csv(required_file, col_types = "ccii") |>
-    # a blank allowance means none
-    dplyr::mutate(max_missing = dplyr::coalesce(max_missing, 0L))
+  required <- readr::read_csv(required_file, col_types = readr::cols(.default = "c", from_year = "i", to_year = "i", max_missing = "i"))
+  # an older list without the end-year column runs through the latest year
+  if (!"to_year" %in% names(required)) {
+    required$to_year <- NA_integer_
+  }
+  required <- required |>
+    # a blank allowance means none; a blank end year means no end
+    dplyr::mutate(
+      max_missing = dplyr::coalesce(max_missing, 0L),
+      to_year = dplyr::coalesce(to_year, .Machine$integer.max)
+    )
   stopifnot(all(required$sample %in% c("basic", "org", "may", "march")))
 
   # the months each sample has data in; year and month are never missing
@@ -33,7 +43,7 @@ check_required_variables <- function(month_summaries, required_file) {
   # missing count (NA when the variable isn't in the extract)
   checked <- months |>
     dplyr::inner_join(required, by = "sample", relationship = "many-to-many") |>
-    dplyr::filter(year >= from_year) |>
+    dplyr::filter(year >= from_year, year <= to_year) |>
     dplyr::left_join(
       dplyr::select(month_summaries, sample, year, month, variable, n, n_missing),
       by = c("sample", "year", "month", "variable")

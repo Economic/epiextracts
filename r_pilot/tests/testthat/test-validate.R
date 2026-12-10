@@ -53,6 +53,17 @@ test_that("max_missing allows that many missing people per month, and no more", 
   expect_error(check_required_variables(availability_fun(x), required_file_fun()), "never missing")
 })
 
+test_that("an end year limits a row, so a span can have its own allowance", {
+  # cbsafips: none missing allowed through 2004, one a month from 2005
+  path <- tempfile(fileext = ".csv")
+  writeLines(c("sample,variable,from_year,to_year,max_missing", "basic,cbsafips,2004,2004,", "basic,cbsafips,2005,,1"), path)
+  x <- extracts_fun()
+  x$basic$cbsafips <- c(1, 2, NA)
+  expect_no_error(check_required_variables(availability_fun(x), path))
+  x$basic$cbsafips <- c(NA, 2, 3)
+  expect_error(check_required_variables(availability_fun(x), path), "never missing")
+})
+
 test_that("a required variable absent from the extract stops the build", {
   x <- extracts_fun()
   x$march$age <- NULL
@@ -63,9 +74,10 @@ test_that("a required variable absent from the extract stops the build", {
 test_that("the required list names only exported variables of its sample", {
   required <- readr::read_csv(
     file.path(pilot_dir, "checks", "required_variables.csv"),
-    col_types = "ccii"
+    col_types = "cciii"
   )
-  expect_false(anyDuplicated(required[c("sample", "variable")]) > 0)
+  # a variable's rows cover separate spans
+  expect_false(anyDuplicated(required[c("sample", "variable", "from_year")]) > 0)
   expect_true(all(required$variable %in% registry$variable[registry$export]))
 })
 
