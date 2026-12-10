@@ -179,21 +179,29 @@ compare_values_year <- function(
   if (length(r_files) == 0 && length(reference_parquet) == 0) {
     return(tibble::tibble())
   }
-  # only the rows of `months` (NULL: every month), filtered as they're read
-  # so a whole year never sits in memory for one month's comparison
-  read_months <- function(dataset, cols) {
-    if (!is.null(months)) {
-      dataset <- dplyr::filter(dataset, month %in% !!months)
+  # only the rows of `months` (NULL: every month). Files are read whole and
+  # in order (not through arrow::open_dataset(), whose scans can return rows
+  # in a different order each time: compare_values() lines columns up by
+  # row position), then filtered here; one batch of columns is small
+  keep_months <- function(d, cols) {
+    if (is.null(months)) {
+      return(d)
     }
-    dplyr::collect(dplyr::select(dataset, dplyr::all_of(cols)))
+    d[d$month %in% months, cols]
+  }
+  read_cols <- function(cols) {
+    if (is.null(months)) cols else union(cols, "month")
   }
   # one or more columns from each side, as plain vectors (labels dropped)
   read_r <- function(cols) {
-    read_months(arrow::open_dataset(r_files, format = "arrow"), cols) |>
-      haven::zap_labels()
+    purrr::map(r_files, ~ arrow::read_feather(.x, col_select = dplyr::all_of(read_cols(cols)))) |>
+      dplyr::bind_rows() |>
+      haven::zap_labels() |>
+      keep_months(cols)
   }
   read_reference <- function(cols) {
-    read_months(arrow::open_dataset(reference_parquet), cols)
+    arrow::read_parquet(reference_parquet, col_select = dplyr::all_of(read_cols(cols))) |>
+      keep_months(cols)
   }
   compare_values(
     read_r,
