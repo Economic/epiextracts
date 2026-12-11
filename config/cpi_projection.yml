@@ -11,11 +11,13 @@ c_cpi_u_source: https://www.cbo.gov/system/files/2026-02/51135-2026-02-Economic-
 cbo_c_cpi_u:
   2025: 178.5
   2026: 183.1
+  2027: 187.2
 
 # Stata (until cutover): CPI-U, projecting CPI-U-RS from
 # suppdata/cpiurs_extended.csv. Must match the levels in
 # code/ado/create_extracts.ado (parity rebuilds Stata's wage limits from them).
-source: https://www.cbo.gov/system/files/2025-01/51135-2025-01-Economic-Projections.xlsx
+source: https://www.cbo.gov/system/files/2026-02/51135-2026-02-Economic-Projections.xlsx (Calendar year)
 cbo_cpi_u:
   2025: 322.4
   2026: 331.8
+  2027: 340.3

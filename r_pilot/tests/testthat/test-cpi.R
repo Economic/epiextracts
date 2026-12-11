@@ -5,7 +5,9 @@ test_that("actual chained CPI-U values pass through and only later years are pro
   actual <- realtalk::c_cpi_u_extended_annual
   expect_equal(cpi$price_index[cpi$year %in% actual$year], stata_round(actual$c_cpi_u_extended, 1))
   # one projected year per CBO level past the last actual year
-  expect_equal(max(cpi$year), max(actual$year) + 1)
+  cbo_years <- as.integer(names(yaml::read_yaml(projection_file)$cbo_c_cpi_u))
+  expect_equal(max(cpi$year), max(c(actual$year, cbo_years)))
+  expect_true(all(seq(max(actual$year) + 1, max(cpi$year)) %in% cpi$year))
   expect_false(anyNA(cpi$price_index))
 })
 

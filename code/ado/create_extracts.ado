@@ -44,8 +44,8 @@ import delimited using ${suppdata}cpiurs_extended.csv, clear varnames(1)
 keep if year >= 1962
 assert year ~= .
 
-* for 2025, temporarily use 2025-2024 CBO projected growth rate
-* from https://www.cbo.gov/system/files/2025-01/51135-2025-01-Economic-Projections.xlsx
+* for 2026, temporarily use the 2026-2025 CBO projected growth rate (CPI-U)
+* from https://www.cbo.gov/system/files/2026-02/51135-2026-02-Economic-Projections.xlsx
 local cbo2025 = 322.4
 local cbo2026 = 331.8
 sum cpiurs_extended if year == 2025

@@ -15,12 +15,15 @@
 #' (2026-11-23) from the published files: each variable complete in every
 #' year from that one on.
 check_required_variables <- function(month_summaries, required_file) {
-  required <- readr::read_csv(required_file, col_types = readr::cols(.default = "c", from_year = "i", to_year = "i", max_missing = "i"))
+  # read as text, then the number columns (to_year is optional, so it isn't
+  # named in col_types: readr warns about named columns a file lacks)
+  required <- readr::read_csv(required_file, col_types = readr::cols(.default = "c"))
   # an older list without the end-year column runs through the latest year
   if (!"to_year" %in% names(required)) {
     required$to_year <- NA_integer_
   }
   required <- required |>
+    dplyr::mutate(dplyr::across(c(from_year, to_year, max_missing), as.integer)) |>
     # a blank allowance means none; a blank end year means no end
     dplyr::mutate(
       max_missing = dplyr::coalesce(max_missing, 0L),
