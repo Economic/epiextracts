@@ -69,7 +69,7 @@ createdocs:
 	cd documentation && mkdocs build 
 
 deploywebdocs:
-	aws s3 sync documentation/site/ s3://microdata.epi.org/
+	aws s3 sync $(AWS_DRY) documentation/site/ s3://microdata.epi.org/
 
 # put the MkDocs site back (until after the March 2027 release): its pages
 # overwrite the Quarto ones at the same addresses

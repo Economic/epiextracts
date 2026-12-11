@@ -6,6 +6,28 @@ If you use the EPI extracts for your research, please cite them as
     Economic Policy Institute. {{ release.version[:4] }}. Current Population Survey Extracts, Version {{ release.version }}, https://microdata.epi.org.
 
 ## Recent changes
+### Version 2027.1.14 -- 2027-01-14
+Starting with this release, the extracts are built by a new pipeline written in R, which replaces the Stata code used until now. This website has been rebuilt too: every page keeps its address, and each variable's page shows the R code that creates it. File names, formats and variables are unchanged except as noted below, and `load_epiextracts` (Stata) and `epiextractr` (R) load the files as before. Rebuilding the pipeline turned up errors in earlier versions, which this release fixes; values not listed below are unchanged.
+#### Added
+* December 2026 extracts
+* `indcode` in the Basic Monthly, ORG and May extracts (previously March only): each person's industry code as Census recorded it, whichever classification (`ind70`–`ind22`) that year uses.
+#### Modified
+* The limits used to trim implausible hourly wages (`wage`, `wageotc`) are now adjusted for inflation with the chained CPI-U, extended before 2000 with the CPI-U-RS, instead of the CPI-U-RS alone. The limits are unchanged through 1999 and lower from 2000: in 2025, $1.17–$234.82 instead of $1.26–$252.84. Some low wages previously set to missing are now kept, and some high wages previously kept are now missing. See [wage variables](../methodology/wagevariables.md).
+* The variable notes stored in the `.dta` files have been rewritten: each lists the CPS source variables and the months they cover, then any caveats. Each sample's files list only that sample's sources, so wording and numbering differ from earlier versions.
+* March (ASEC) `hoursuorg`, 1995–present: usual weekly hours are now filled for each person in the earnings sample. Previously, depending on the year, the variable was filled for everyone or for no one, and which years were filled changed between versions.
+#### Fixed
+* Basic Monthly and ORG `telework` and `hourslwtw`, October 2022–May 2024: the values from the Telework/COVID-19 supplement, documented in an earlier version, were missing from the files and are now included. People in rotation month 5 in January 2024 remain missing: their households can't be matched to the supplement.
+* ORG 1994–1997: Armed Forces members (363–1,512 people a year, with no basic weight, labor force status or earnings) are no longer included, about 0.4% of the `orgwgt` total. Basic Monthly `orgwgt` is missing for them.
+* Basic Monthly `famwgt`, 1989–1993: 800–1,100 Armed Forces records a year carried meaningless family weights (up to 459,607); these are now missing.
+* Codes without a meaning are now missing instead of published as values: Basic Monthly `gradehi` −1 (1983, 4,694 people), `famid` and `famtype` −1 (2005), `hhtype` −1 (1994); March (ASEC) `i_faminc` 0 (2000–2001, 46,334 people) and −1 to −3 (2005–2009, 163,104 people), `dlfstat` 0 (people under 15, 1994–present) and `mocc03` 0 (2003–present).
+* `ind17` and `ind22` value labels: the label for 3291 "Machinery manufacturing, n.e.c. or not specified" was attached to 3191, which doesn't exist, and 480 "Not specified type of mining" had no label.
+* May 1973–1979 earnings are now only for the employed, as in the Basic Monthly and ORG extracts: last-job earnings reported by people not employed (1973–1975, 1977) and June-matched earnings for rotation groups 3 and 7 (1979) are now missing. This affects `paidhre`, `weekpay_noadj`, `earnhour`, `hoursuorg` (1979) and the variables built from them (`weekpay`, `wage`, `wage_noadj`, `tc_weekpay`, `a_weekpay`, `a_earnhour`). Because the top-code adjustment of `weekpay` no longer includes them, some employed workers' `weekpay` and `wage` values change slightly. For all workers in the May sample, the median wage rises 0.4–0.9% in 1973–1977 and 1.7% in 1979; among wage and salary workers it is unchanged.
+* May 1980 `hoursuorg` is now missing: the source held only the last digit of usual hours. The other 1980 May earnings variables were already missing.
+* March (ASEC) `a_earnhour`, 1988–present: allocated hours were coded 4 in these years and weren't counted, so the variable was 0 for everyone. About 1–3% of hourly earners a year are now flagged as allocated.
+* March (ASEC) usual hours: values of 0 (not in universe, or hours vary) are now missing in `hoursuorg` (1979–2015) and `hoursut` (1998–2015). `hoursvary` is now missing in years without an hours-vary code (1994–1997 and 2002–2015, previously 0 for everyone), and in 1998–2001 for people not asked.
+* March (ASEC) `veteran`: missing in 1963, when the source item doesn't record veteran status (every man was coded a veteran). In 1964–1967, men who served in peacetime before June 1950 (278–471 a year) are now veterans.
+* March (ASEC) `hispanic`, 1962–1970: missing, since the survey had no Hispanic item before 1971 (previously 0, not Hispanic, for everyone). `wbho`, `wbhao` and the other race and ethnicity variables are unchanged.
+* March (ASEC) 1962–1965 codes: `hourslwt` 1962 is 0 for people not at work (previously missing) and 99 where 99 hours were reported (previously 0); `whyabsent` 1962 only for people with a job but not at work (everyone else was coded as absent for their own illness); `pubsec` 1962 is 0 for private wage and salary workers (previously missing; the public share falls from 45% to 12%); `i_weeksly` 1963–1965 is missing for civilians who were coded as Armed Forces, and 1962 is filled for records matched to the February survey.
 ### Version 2026.11.12 -- 2026-11-12
 #### Added
 * October 2026 extracts
