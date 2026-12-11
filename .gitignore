@@ -44,3 +44,6 @@ website/_variables.yml
 r_pilot/cache/
 r_pilot/reports/
 r_pilot/scratch/
+
+# zips and tarballs built by make deploywebdata
+deploy_stage/

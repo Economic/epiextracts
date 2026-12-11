@@ -1,16 +1,38 @@
-all: createdocs deploywebdocs createfeather deploydata deploywebcode deploywebdata
+# Monthly release (from the cutover, January 2027): the R pipeline's accepted
+# files in r_pilot/output/ and the Quarto site. Run after tar_make() and
+# r_pilot/scripts/accept_release.R (commit what it prints). Every data deploy
+# runs checkrelease first. Rehearse with DRYRUN=1 (rsync and aws only list
+# what they'd do; the zips are still built, in deploy_stage/).
+all: deploydata deploywebdata deploywebcode deployquartodocs
+
+# Stata fallback (until after the March 2027 release, February 2027 data):
+# deploy Stata's files from extracts/ instead (after its create_extracts),
+# ungated. The docs stay on the Quarto site; `make rollbackdocs` puts the
+# MkDocs site back. See the fallback section of CLAUDE.md.
+stata-fallback:
+	$(MAKE) STATA_FALLBACK=1 createfeather deploydata deploywebdata deploywebcode
+
+# where the deployed files come from, and the gate in front of each data deploy
+DATA_DIR := $(if $(STATA_FALLBACK),extracts,r_pilot/output)
+GATE := $(if $(STATA_FALLBACK),,checkrelease)
+SAMPLES := basic org march may
+# DRYRUN=1: rsync and aws list what they'd change, the cleanup what it'd remove
+RSYNC_DRY := $(if $(DRYRUN),--dry-run)
+AWS_DRY := $(if $(DRYRUN),--dryrun)
+CLEANUP_DRY := $(if $(DRYRUN),--dry-run)
 
 # last year of data (e.g. 2026 from latestdata: 2026m9), for the zip file names
 DATA_END_YEAR := $(shell sed -n 's/^latestdata: *\([0-9]\{4\}\).*/\1/p' config/release.yml)
 
-.PHONY: all checkrelease deploydata createdocs deploywebdocs docs checkdocs deployquartodocs deploywebcode deploywebdata deploywindata deployado createextracts parity stagerextracts
+.PHONY: all stata-fallback checkrelease deploydata createdocs deploywebdocs rollbackdocs docs checkdocs deployquartodocs deploywebcode deploywebdata deployado createextracts parity createfeather
 
+# Stata fallback only: .feather copies of Stata's .dta files in extracts/
 createfeather:
 	Rscript extracts_to_feather.R
 
-# R pipeline (r_pilot/): builds the Basic/ORG extracts, 1994-present, as .dta
-# and .feather in r_pilot/output/. Not part of `all` until the cutover
-# (Phase 4.6): Stata's extracts are still the published ones.
+# R pipeline (r_pilot/): builds every sample's extracts as .dta and .feather
+# in r_pilot/output/, and the website's data. Hours when code changes: for a
+# full build run it in the background (CLAUDE.md) rather than through make.
 createextracts:
 	cd r_pilot && Rscript -e 'targets::tar_make()'
 
@@ -18,7 +40,9 @@ createextracts:
 # createextracts (r_pilot/scripts/check_parity.R): Basic/ORG's months in the
 # window and the latest March file if its March falls in it. Fails
 # on any difference outside the parity exception lists; warns if Stata's code
-# changed since the last accepted release. A few minutes. Until the cutover.
+# changed since the last accepted release. A few minutes. Retired at the
+# cutover: the published files are then the R ones, so there is nothing to
+# compare with (remove this target then).
 parity:
 	cd r_pilot && Rscript scripts/check_parity.R
 
@@ -26,25 +50,20 @@ parity:
 # release accepted with r_pilot/scripts/accept_release.R and committed, each
 # unchanged since. RELEASE_FILES (relative to r_pilot/) are the files about to
 # be deployed. To deploy anyway: make <target> FORCE="reason"; the reason is
-# recorded in r_pilot/checks/change_history.csv. Until the cutover it guards
-# the R files (stagerextracts); at the cutover the deploy targets use it too.
+# recorded in r_pilot/checks/change_history.csv. Runs once per make call,
+# before deploydata and deploywebdata.
 RELEASE_FILES ?= output/epi_cps*
 checkrelease:
 	cd r_pilot && Rscript scripts/check_release.R $(if $(FORCE),--force "$(FORCE)") $(RELEASE_FILES)
 
-# Replace Stata's Basic/ORG 1994-present files in extracts/ with the R ones,
-# so deploydata and deploywebdata publish them. Run after createfeather (which
-# would otherwise rebuild these .feather files from the .dta). Gated: only
-# files of an accepted release (checkrelease).
-stagerextracts: RELEASE_FILES = output/epi_cpsbasic_* output/epi_cpsorg_*
-stagerextracts: checkrelease
-	rsync -avh r_pilot/output/epi_cpsbasic_* r_pilot/output/epi_cpsorg_* extracts/
-
-deploydata:
-	rsync -avh --chmod=0444 extracts/epi_cpsbasic* /data/cps/basic/epi/
-	rsync -avh --chmod=0444 extracts/epi_cpsmarch* /data/cps/march/epi/
-	rsync -avh --chmod=0444 extracts/epi_cpsmay* /data/cps/may/epi/
-	rsync -avh --chmod=0444 extracts/epi_cpsorg* /data/cps/org/epi/
+# Copy each sample's files to /data/cps/<sample>/epi/ (read-only), then remove
+# the monthly files an annual file replaces (December data: the year is
+# complete; r_pilot/scripts/remove_superseded_published.R).
+deploydata: $(GATE)
+	@set -e; for s in $(SAMPLES); do \
+	  rsync -avh $(RSYNC_DRY) --chmod=0444 $(DATA_DIR)/epi_cps$${s}_* /data/cps/$$s/epi/; \
+	  (cd r_pilot && Rscript scripts/remove_superseded_published.R $(CLEANUP_DRY) /data/cps/$$s/epi $(abspath $(DATA_DIR))/epi_cps$${s}_*); \
+	done
 
 createdocs:
 	cd documentation && mkdocs build 
@@ -52,10 +71,13 @@ createdocs:
 deploywebdocs:
 	aws s3 sync documentation/site/ s3://microdata.epi.org/
 
+# put the MkDocs site back (until after the March 2027 release): its pages
+# overwrite the Quarto ones at the same addresses
+rollbackdocs: createdocs deploywebdocs
+
 # Quarto site (website/), built from the R pipeline's docs metadata and figure
-# data (tar_make in r_pilot/ writes website/data/). Not part of `all` until the
-# cutover (Phase 8), when it replaces createdocs/deploywebdocs: its code
-# snippets describe the R pipeline. The render stops on any Quarto warning
+# data (tar_make in r_pilot/ writes website/data/). The published site from
+# the cutover (replaces createdocs/deploywebdocs). The render stops on any Quarto warning
 # (unresolved links); checkdocs checks every internal link and that each
 # MkDocs-era address still resolves through a redirect page.
 docs:
@@ -68,7 +90,7 @@ checkdocs:
 
 # no --delete: the bucket also holds the data files and the Stata package
 deployquartodocs: docs
-	aws s3 sync website/_site/ s3://microdata.epi.org/
+	aws s3 sync $(AWS_DRY) website/_site/ s3://microdata.epi.org/
 
 deploywebcode:
 	cp code/ado/keepifexist.ado packages/stata
@@ -77,23 +99,25 @@ deploywebcode:
 	cp code/ado/load_epiextracts.sthlp packages/stata/
 	cp code/ado/load_epiextracts.pkg packages/stata/
 	cp code/ado/stata.toc packages/stata/
-	aws s3 sync packages/stata/ s3://microdata.epi.org/stata --exclude ".gitignore*" --delete
+	aws s3 sync $(AWS_DRY) packages/stata/ s3://microdata.epi.org/stata --exclude ".gitignore*" --delete
 
-deploywebdata:
-	cd extracts && zip epi_cpsbasic_1976_1999.zip epi_cpsbasic_19*.dta
-	cd extracts && zip epi_cpsbasic_2000_$(DATA_END_YEAR).zip epi_cpsbasic_20*.dta
-	cd extracts && zip epi_cpsmarch_1962_$(DATA_END_YEAR).zip epi_cpsmarch_*.dta
-	cd extracts && zip epi_cpsmay_1973_1981.zip epi_cpsmay_*.dta
-	cd extracts && zip epi_cpsorg_1979_$(DATA_END_YEAR).zip epi_cpsorg_*.dta
-	cd extracts && aws s3 sync . s3://microdata.epi.org/ --exclude "*" --include "epi_cps*.zip" --delete
-	rm extracts/epi_cps*.zip
-
-	cd extracts && tar cf - epi_cpsbasic_*.feather | pigz > epi_cpsbasic.tar.gz
-	cd extracts && tar cf - epi_cpsmarch_*.feather | pigz > epi_cpsmarch.tar.gz
-	cd extracts && tar cf - epi_cpsmay_*.feather | pigz > epi_cpsmay.tar.gz
-	cd extracts && tar cf - epi_cpsorg_*.feather | pigz > epi_cpsorg.tar.gz
-	cd extracts && aws s3 sync . s3://microdata.epi.org/ --exclude "*" --include "epi_cps*.tar.gz" --delete
-	rm extracts/epi_cps*.tar.gz
+# Zips of the .dta files and tarballs of the .feather files, built in
+# deploy_stage/ and synced to the bucket (--delete there removes only older
+# zips and tarballs), then removed.
+deploywebdata: $(GATE)
+	mkdir -p deploy_stage
+	rm -f deploy_stage/epi_cps*.zip deploy_stage/epi_cps*.tar.gz
+	zip -j deploy_stage/epi_cpsbasic_1976_1999.zip $(DATA_DIR)/epi_cpsbasic_19*.dta
+	zip -j deploy_stage/epi_cpsbasic_2000_$(DATA_END_YEAR).zip $(DATA_DIR)/epi_cpsbasic_20*.dta
+	zip -j deploy_stage/epi_cpsmarch_1962_$(DATA_END_YEAR).zip $(DATA_DIR)/epi_cpsmarch_*.dta
+	zip -j deploy_stage/epi_cpsmay_1973_1981.zip $(DATA_DIR)/epi_cpsmay_*.dta
+	zip -j deploy_stage/epi_cpsorg_1979_$(DATA_END_YEAR).zip $(DATA_DIR)/epi_cpsorg_*.dta
+	@set -e; for s in $(SAMPLES); do \
+	  (cd $(DATA_DIR) && tar cf - epi_cps$${s}_*.feather) | pigz > deploy_stage/epi_cps$$s.tar.gz; \
+	done
+	cd deploy_stage && aws s3 sync $(AWS_DRY) . s3://microdata.epi.org/ --exclude "*" --include "epi_cps*.zip" --delete
+	cd deploy_stage && aws s3 sync $(AWS_DRY) . s3://microdata.epi.org/ --exclude "*" --include "epi_cps*.tar.gz" --delete
+	rm -f deploy_stage/epi_cps*.zip deploy_stage/epi_cps*.tar.gz
 
 deployado:
 	cp code/ado/load_rawcps.ado /usr/local/ado/

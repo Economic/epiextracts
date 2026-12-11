@@ -49,8 +49,9 @@ stamp_release_files <- function(content_files, output_dir, data_label, notes = N
 #' (epi_cps<sample>_<year>.<ext>), in that folder. A partial year's monthly
 #' files would otherwise stay next to its annual file once December's data
 #' are out: the deploy gate would stop on them (not in the release
-#' manifest) and the zips would ship them. Returns the deleted paths.
-remove_superseded_monthly_files <- function(files) {
+#' manifest) and the zips would ship them. Returns the deleted paths
+#' (`dry_run = TRUE`: the paths it would delete, deleting nothing).
+remove_superseded_monthly_files <- function(files, dry_run = FALSE) {
   # the annual files among `files`: sample, year and format
   annual <- regmatches(basename(files), regexec("^(epi_cps[a-z]+_[0-9]{4})\\.(dta|feather)$", basename(files)))
   annual <- annual[lengths(annual) == 3]
@@ -66,8 +67,12 @@ remove_superseded_monthly_files <- function(files) {
     unlist() |>
     unique()
   if (length(stale) > 0) {
-    message("Removing ", length(stale), " monthly files superseded by annual files: ", paste(basename(stale), collapse = ", "))
-    file.remove(stale)
+    message(
+      if (dry_run) "Dry run: would remove " else "Removing ",
+      length(stale), " monthly files superseded by annual files: ",
+      paste(basename(stale), collapse = ", ")
+    )
+    if (!dry_run) file.remove(stale)
   }
   stale
 }

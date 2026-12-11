@@ -82,3 +82,11 @@ test_that("a partial year's monthly files stay when no annual file is written", 
   expect_equal(remove_superseded_monthly_files(monthly), character(0))
   expect_true(all(file.exists(monthly)))
 })
+
+test_that("a dry run lists the superseded monthly files and deletes nothing", {
+  dir <- withr::local_tempdir()
+  file.create(file.path(dir, c("epi_cpsorg_2026.dta", "epi_cpsorg_2026_11.dta", "epi_cpsorg_2026_11.feather")))
+  listed <- remove_superseded_monthly_files(file.path(dir, "epi_cpsorg_2026.dta"), dry_run = TRUE)
+  expect_equal(basename(listed), "epi_cpsorg_2026_11.dta")
+  expect_true(file.exists(listed))
+})

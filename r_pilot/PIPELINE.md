@@ -350,9 +350,10 @@ Run `tar_outdated()` before `tar_make()` to see the actual list.
    `checks/release_manifest.csv`. Then make the commit it prints.
 7. Deploy. The deploy targets first run `make checkrelease`
    (`scripts/check_release.R`), which stops unless the files are those of the
-   accepted, committed release, unchanged since. Until the cutover that's
-   `stagerextracts` (the R files). To deploy anyway, give a reason:
-   `make stagerextracts FORCE="reason"`; it's recorded in the change history.
+   accepted, committed release, unchanged since (`deploydata` and
+   `deploywebdata`; `make all` deploys from `output/`, `make DRYRUN=1 all`
+   rehearses). To deploy anyway, give a reason:
+   `make deploydata FORCE="reason"`; it's recorded in the change history.
 8. Render the website and check its links (`make docs`). Until the cutover
    the published site is still the MkDocs one, so don't deploy the Quarto site
    (`make deployquartodocs`) yet.
