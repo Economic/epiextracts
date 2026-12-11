@@ -45,7 +45,7 @@ plugins:
 dev_addr: '127.0.0.1:8282'
 
 extra:
-  version: 2026.11.12
-  latestdata: 2026m10
+  version: 2026.12.10
+  latestdata: 2026m11
   latestmarch: 2026
   year: 2026
