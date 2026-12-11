@@ -28,6 +28,9 @@ Starting with this release, the extracts are built by a new pipeline written in 
 * March (ASEC) `veteran`: missing in 1963, when the source item doesn't record veteran status (every man was coded a veteran). In 1964–1967, men who served in peacetime before June 1950 (278–471 a year) are now veterans.
 * March (ASEC) `hispanic`, 1962–1970: missing, since the survey had no Hispanic item before 1971 (previously 0, not Hispanic, for everyone). `wbho`, `wbhao` and the other race and ethnicity variables are unchanged.
 * March (ASEC) 1962–1965 codes: `hourslwt` 1962 is 0 for people not at work (previously missing) and 99 where 99 hours were reported (previously 0); `whyabsent` 1962 only for people with a job but not at work (everyone else was coded as absent for their own illness); `pubsec` 1962 is 0 for private wage and salary workers (previously missing; the public share falls from 45% to 12%); `i_weeksly` 1963–1965 is missing for civilians who were coded as Armed Forces, and 1962 is filled for records matched to the February survey.
+### Version 2026.12.10 -- 2026-12-10
+#### Added
+* November 2026 extracts
 ### Version 2026.11.12 -- 2026-11-12
 #### Added
 * October 2026 extracts
