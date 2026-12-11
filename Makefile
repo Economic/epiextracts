@@ -8,7 +8,7 @@ all: deploydata deploywebdata deploywebcode deployquartodocs
 # Stata fallback (until after the March 2027 release, February 2027 data):
 # deploy Stata's files from extracts/ instead (after its create_extracts),
 # ungated. The docs stay on the Quarto site; `make rollbackdocs` puts the
-# MkDocs site back. See the fallback section of CLAUDE.md.
+# MkDocs site back. See r_pilot/PIPELINE.md, "If the R release can't go out".
 stata-fallback:
 	$(MAKE) STATA_FALLBACK=1 createfeather deploydata deploywebdata deploywebcode
 

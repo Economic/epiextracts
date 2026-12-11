@@ -19,7 +19,7 @@ The README covers how to run it; this guide explains what happens when you do.
 5. [A run, step by step](#5-a-run-step-by-step)
 6. [Following one variable](#6-following-one-variable)
 7. [What reruns when you change something](#7-what-reruns-when-you-change-something)
-8. [The monthly release](#8-the-monthly-release) (and [when Census changes industry or occupation codes](#when-census-changes-industry-or-occupation-codes))
+8. [The monthly release](#8-the-monthly-release) ([year-end and January](#year-end-and-january), [Stata fallback](#if-the-r-release-cant-go-out-stata-fallback), [access](#access-you-need), [when Census changes industry or occupation codes](#when-census-changes-industry-or-occupation-codes))
 9. [When something fails](#9-when-something-fails)
 10. [Where things are](#10-where-things-are)
 
@@ -130,7 +130,7 @@ tar_visnetwork(targets_only = TRUE)        # the graph of targets
 |---|---|---|
 | `../config/release.yml` | `version`, `latestdata` (latest month), `latestmarch` | every release |
 | `../config/pipeline.yml` | first years, skipped months (2025m10), reweight years (2000-2002), raw-data paths, `workers` and memory cap | rarely |
-| `../config/cpi_projection.yml` | the CBO projection used for the current year's price index | when CBO updates it |
+| `../config/cpi_projection.yml` | the CBO projection used for the current year's price index | each January, and when CBO updates it (section 8) |
 | `variables.csv` | the variable list: stage, samples, export, label, Stata type | adding or changing a variable |
 | `variable_functions.csv` | which recode function each variable uses for each source | adding or changing a variable |
 | `value_labels.csv` | value labels | a label changes |
@@ -328,35 +328,134 @@ Run `tar_outdated()` before `tar_make()` to see the actual list.
 
 ## 8. The monthly release
 
-1. Update `../config/release.yml`: `version`, `latestdata`, and `latestmarch`
-   when a new March is out.
-2. Put the new raw month in `/data/cps/basic/census/raw/` (the path is in
-   `pipeline.yml`).
-3. From `r_pilot/`: `targets::tar_outdated()`, then `targets::tar_make()`.
-4. Read the results:
-   - `tar_make()` ends by listing any failed gates (section 9);
-   - `reports/new_month.csv` for the new month's statistics;
-   - `reports/distribution_shifts.csv` for warnings: explain each new large
-     shift, then list it in `checks/expected_shifts.csv`.
-5. Until the cutover from Stata, run the parity check (`make parity`, a few
-   minutes): it compares the 12 newest months (Basic/ORG, and the latest March
-   file if its March falls in them) with Stata's published files.
-6. Accept the release: `Rscript scripts/accept_release.R`. It checks that the
-   last build finished with no errors and nothing out of date, for this
-   version, with the code committed; shows the unexpected warnings and asks
-   you to type yes; records `checks/expected_changes.csv` in
-   `checks/change_history.csv` (with draft changelog lines), replaces the
-   regression baseline, empties the list and writes
-   `checks/release_manifest.csv`. Then make the commit it prints.
-7. Deploy. The deploy targets first run `make checkrelease`
-   (`scripts/check_release.R`), which stops unless the files are those of the
-   accepted, committed release, unchanged since (`deploydata` and
-   `deploywebdata`; `make all` deploys from `output/`, `make DRYRUN=1 all`
-   rehearses). To deploy anyway, give a reason:
-   `make deploydata FORCE="reason"`; it's recorded in the change history.
-8. Render the website and check its links (`make docs`). Until the cutover
-   the published site is still the MkDocs one, so don't deploy the Quarto site
-   (`make deployquartodocs`) yet.
+From the January 2027 release (December 2026 data), the R pipeline's files
+and the Quarto site are the published ones. A release takes most of a day,
+mostly waiting for the build. Census publishes a month's data about two
+weeks after the month ends; EPI's release follows within a few days.
+
+Work on the shared server in a terminal (or Positron) started in
+`r_pilot/` for the R steps, and in the repository root for `make`.
+
+1. **Settings.** In `../config/release.yml`: `version` (the release date,
+   `YYYY.M.D`, e.g. `2027.1.14`), `latestdata` (the new month, e.g.
+   `2026m12`), and `latestmarch` when a new March (ASEC) year is out
+   (usually in September). In January, see
+   [Year-end and January](#year-end-and-january) first.
+2. **Raw data.** Download the month's public-use file from Census (e.g.
+   `dec26pub.zip`, from the CPS Basic Monthly page) into
+   `/data/cps/basic/census/raw/`. A new ASEC year goes into
+   `/data/cps/march/census/raw/`. Leave the files zipped.
+3. **Build.** Check that nothing else heavy is running
+   (`ps -eo etime,cmd | grep tar_make`, `free -g`), then from `r_pilot/`:
+   `nohup Rscript -e 'targets::tar_make()' > reports/tar_make.log 2>&1 &`.
+   Follow it with `tail -f reports/tar_make.log`. A month with no code
+   changes takes under an hour; a change to a recode function reruns every
+   year that uses it (hours).
+4. **Gates.** The log ends by listing any errored targets. Read each message
+   with `targets::tar_meta(fields = error, complete_only = TRUE)`: it names
+   the sample, variable and years. Fix the code, or, for an intended change,
+   add a row with the reason to the gate's list in `checks/` (section 9),
+   then run `tar_make()` again (only what changed reruns).
+5. **Warnings** (review, don't block):
+   - `reports/new_month.csv`: the new month's participation, employment,
+     unemployment, median wage, union rate and each variable's missing share
+     against the previous 12 months;
+   - `reports/distribution_shifts.csv`: year-to-year shifts. Once a new
+     large shift is explained, list it in `checks/expected_shifts.csv`.
+6. **Changelog.** Add the release's entry at the top of "Recent changes" in
+   `../documentation/docs/changes/changelog.md` (the Quarto site reads this
+   file; it stays there until the Stata fallback ends): at least
+   "#### Added" and the new month, plus anything that changed (step 7 prints
+   draft lines for the accepted changes). Commit it with any settings.
+7. **Accept the release:** `Rscript scripts/accept_release.R`. It refuses
+   unless the last build finished with no errors, nothing is out of date,
+   the version matches and the code is committed. It shows the unexpected
+   warnings and asks you to type yes; then it records
+   `checks/expected_changes.csv` in `checks/change_history.csv` (printing
+   draft changelog lines), makes this build the regression baseline, empties
+   the list and writes `checks/release_manifest.csv` (a checksum per file).
+   Make the commit it prints.
+8. **Rehearse the deploy:** `make DRYRUN=1 all` from the repository root.
+   It checks the release (`make checkrelease`: the files must be those of
+   the accepted, committed release, unchanged since), then lists what rsync
+   and aws would copy or delete, and what monthly files the cleanup would
+   remove (December data, see below). It also renders the website and
+   checks its links, and builds the zips in `deploy_stage/`.
+9. **Deploy:** `make all`. It copies the files to `/data/cps/<sample>/epi/`,
+   uploads the zips, tarballs and Stata package to
+   `s3://microdata.epi.org/`, and renders and uploads the website. To deploy
+   files the gate refuses, give a reason: `make deploydata FORCE="reason"`;
+   it's recorded in `checks/change_history.csv`.
+10. **Finish:** push the commits to GitHub, and check the site
+    (https://microdata.epi.org: the version on the home page, the changelog)
+    and that `epiextractr::load_basic(<year>)` loads the new version.
+
+### Year-end and January
+
+- **December data (the January release)** completes the year: the build
+  writes annual files (e.g. `epi_cpsbasic_2026.dta`) and deletes that year's
+  monthly files from `cache/files/` and `output/`; `make deploydata` deletes
+  them from `/data/cps/<sample>/epi/` too.
+- **CBO projection.** The wage limits need a price index for every year
+  with wages. Until the year's chained CPI-U is published, it is projected
+  from CBO's forecast. Before the January data are built (the February
+  release), add the new year's levels to `../config/cpi_projection.yml`
+  (`cbo_c_cpi_u`, and `cbo_cpi_u` while the Stata fallback lasts) from CBO's
+  latest 10-Year Economic Projections (annual sheet, calendar year). CBO
+  usually publishes in January or February; until then use the previous
+  file. Without the levels the build stops with a message naming the year.
+- **Price index update.** The actual chained CPI-U comes from the realtalk
+  package, pinned in `renv.lock`. Once realtalk has the previous year
+  (after BLS's January CPI release; check `realtalk::c_cpi_u_extended_annual`),
+  update it: `renv::update("realtalk")`, then `renv::snapshot()`, and commit
+  `renv.lock`. The rebuild changes that year's wage limits (and any revised
+  earlier years'), so `validate_regression` lists `wage`/`wageotc`: add
+  those years to `checks/expected_changes.csv` with the reason ("actual
+  C-CPI-U replaces the CBO projection") and note it in the changelog.
+- **New record layout.** Census sometimes changes the Basic Monthly layout
+  in January. If the month fails to parse, add the new dictionary and its
+  row in `select_dictionary()` (`R/read/`).
+- **Population controls.** January data usually carry new population
+  controls, which shift weighted totals; `reports/new_month.csv` and
+  `distribution_shifts.csv` will show it. Say so in the changelog.
+
+### If the R release can't go out: Stata fallback
+
+Until after the March 2027 release (February 2027 data), the Stata pipeline
+can still publish a month. Use it only if the R build can't be fixed in
+time, or published R files must be replaced at once; a short delay is
+usually better. Stata's files lack the fixes listed in the 2027.1.14
+changelog entry (`indcode` outside March, May employed-only earnings, the
+March fixes, filled telework months), so those values change back for
+users until the R files return.
+
+1. **Stata code upkeep.** In `../code/ado/process_rawbasic.ado`, extend the
+   end of the current dictionary's range (`cpsbjun2024`, line ~131) to the
+   new month. For a month in 2027, `../code/ado/create_extracts.ado` needs a
+   2027 price level: add `local cbo2027 = 340.3` (the `cbo_cpi_u` value in
+   `cpi_projection.yml`) and a 2027 row computed like 2026's, as 2026's
+   value times `cbo2027 / cbo2026`.
+2. **Build.** In Stata (`stata-se`), from the repository root: `do master.do`
+   (it reads the version and latest month from `config/release.yml`), then
+   `process_rawbasic, begin(<month>) end(<month>)` and
+   `create_extracts, begin(1962m1) end(<month>)` (all years, so every file
+   carries the new version; several hours), then `do code/tc_fix.do`.
+3. **Deploy:** `make stata-fallback` (try `make DRYRUN=1 stata-fallback`
+   first). It makes the `.feather` copies and deploys `extracts/` without the
+   release gate. The website stays the Quarto one; only if it must go back
+   too, `make rollbackdocs` uploads the MkDocs site.
+4. **Changelog:** say that the month was built with the previous pipeline
+   and that the 2027.1.14 fixes return with the next release.
+
+### Access you need
+
+- **Server:** an account on the shared server, read access to `/data/cps/`.
+- **Published folders:** write access to `/data/cps/<sample>/epi/`
+  (`make deploydata`).
+- **Website bucket:** AWS credentials that can write to
+  `s3://microdata.epi.org/` (`aws s3 ls s3://microdata.epi.org/` works).
+- **GitHub:** push access to `Economic/epiextracts`.
+- **R:** the project's renv library (start R in `r_pilot/`; see section 9).
 
 ### When Census changes industry or occupation codes
 
@@ -418,7 +517,12 @@ On the run, `validate_labelled` flags codes without a label,
   that changed it.
 - **A worker ran out of memory.** The error mentions the memory cap. Keep
   `workers` at 1, or raise `worker_memory_gb` only after checking free memory.
-- **The package check stopped the run.** Run `renv::restore()`.
+- **The package check stopped the run** (e.g. "assertr: version 3.0.1,
+  renv.lock has 3.1.0"). First make sure R was started in `r_pilot/`:
+  `r_pilot/.Rprofile` activates the project library only then, so a session
+  started elsewhere and moved with `setwd()` uses your personal library.
+  Restart R there. If it still stops, the project library is behind
+  `renv.lock` (e.g. after someone updated a package): run `renv::restore()`.
 - **A target errored for one year.** Load its inputs and call the function
   yourself, e.g. `recode_basic_year(tar_read(raw_parquet, branches = i), ...)`;
   the target's command is in `targets/*.R`.

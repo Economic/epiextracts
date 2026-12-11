@@ -11,17 +11,18 @@ This project produces uniform, cleaned extracts of the Current Population Survey
 | **ORG** (Outgoing Rotation Group) | 1979–present | Unicon (pre-1994), Census (1994+) |
 | **March (ASEC)** | 1962–present | Unicon (pre-1998), Census (1998+) |
 
-Output files: `epi_cps{basic|march|may|org}_{year}.{dta|feather}` in `extracts/`.
+Output files: `epi_cps{basic|march|may|org}_{year}.{dta|feather}` (the current, partial year as monthly files `..._{year}_{month}`).
+
+**Two pipelines.** From the 2027.1.14 release (December 2026 data) the published extracts and website come from the **R pipeline** (`r_pilot/`, files in `r_pilot/output/`, Quarto site in `website/`). The **Stata pipeline** (`master.do`, `code/`, files in `extracts/`, MkDocs site in `documentation/`) is kept as a fallback until after the March 2027 release (February 2027 data); the Stata sections below describe it. The monthly runbook is [r_pilot/PIPELINE.md](r_pilot/PIPELINE.md) section 8.
 
 ---
 
 ## Tech Stack
 
-- **Primary language:** Stata (`.do`, `.ado`)
-- **R:** used only for `.dta → .feather` conversion (`extracts_to_feather.R`, 6-core parallel)
-- **Documentation:** MkDocs + Material theme (source: `documentation/docs/`)
+- **Primary language:** R with `targets` (`r_pilot/`, packages pinned with renv). Stata (`.do`, `.ado`) for the fallback pipeline and the `load_epiextracts` package
+- **Documentation:** Quarto (`website/`, built from metadata the R pipeline writes). The MkDocs site (`documentation/`) stays only for `make rollbackdocs` during the fallback; its changelog file (`documentation/docs/changes/changelog.md`) is still the one both sites read
 - **Deployment:** AWS S3 via `aws s3 sync`, `rsync` for internal data dirs
-- **Orchestration:** `Makefile` (not `targets`/`make` for data; Stata is called manually)
+- **Orchestration:** `targets::tar_make()` builds; `Makefile` deploys
 
 ---
 
@@ -95,7 +96,9 @@ global uniconorg        "/data/cps/org/unicon/"
 
 ---
 
-## Pipeline: Creating Extracts
+## Stata pipeline (fallback until after the March 2027 release): creating extracts
+
+For a fallback release follow [r_pilot/PIPELINE.md](r_pilot/PIPELINE.md) ("If the R release can't go out"): it adds the upkeep (dictionary range, 2027 price level) and `make stata-fallback`.
 
 ### 1. Convert raw ASCII to Stata (Census data)
 ```stata
@@ -118,7 +121,7 @@ do ${code}tc_fix.do     /* retroactive top-code corrections for 2023-2024 */
 - `$earnerinfo` — 1 if ORG/earnings data available
 - `$date` — current month in Stata monthly date format
 
-### 3. Generate documentation
+### 3. Generate documentation (MkDocs, only for `make rollbackdocs`)
 ```stata
 do code/docs/createdocs.do
 ```
@@ -128,22 +131,24 @@ For variables ported to R (see `r_pilot/`), the "## Code" section shows the R re
 
 ---
 
-## Pipeline: Release
+## Release: `make`
 
-Run via `make` from the project root:
+Run from the project root, after `tar_make()` and `r_pilot/scripts/accept_release.R`. `DRYRUN=1` rehearses any target (rsync/aws only list changes; the cleanup only lists files).
 
 ```makefile
-all: createdocs deploywebdocs createfeather deploydata deploywebcode deploywebdata
+all: deploydata deploywebdata deploywebcode deployquartodocs
 ```
 
 | Target | Action |
 |--------|--------|
-| `createfeather` | `Rscript extracts_to_feather.R` — parallel DTA→Feather (6 cores) |
-| `deploydata` | `rsync` `.dta`/`.feather` to `/data/cps/{sample}/epi/` |
-| `createdocs` | `mkdocs build` in `documentation/` |
-| `deploywebdocs` | `aws s3 sync documentation/site/ s3://microdata.epi.org/` |
+| `checkrelease` | Runs before `deploydata`/`deploywebdata`: passes only for the accepted, committed release's files, unchanged since (`FORCE="reason"` overrides, recorded in `r_pilot/checks/change_history.csv`) |
+| `deploydata` | `rsync` `.dta`/`.feather` from `r_pilot/output/` to `/data/cps/{sample}/epi/`, then deletes monthly files an annual file replaces (`r_pilot/scripts/remove_superseded_published.R`) |
+| `deploywebdata` | Zips (`.dta`) and tar.gz (`.feather`) built in `deploy_stage/`, synced to S3 |
 | `deploywebcode` | Copy `.ado` files to S3 (Stata package distribution) |
-| `deploywebdata` | Zip by decade, tar.gz Feather bundles, sync to S3 |
+| `docs` / `deployquartodocs` | Render the Quarto site and check its links / upload it to S3 |
+| `stata-fallback` | Fallback only: `createfeather`, then the data and code deploys from `extracts/`, ungated |
+| `rollbackdocs` | Fallback only: `createdocs` (MkDocs build) and `deploywebdocs` |
+| `parity` | Retired at the cutover (compared R with Stata's published files) |
 
 ---
 
@@ -238,19 +243,12 @@ Also requires: Python `tabulate` module, EPI CPI Stata package (`github.com/Econ
 
 - **Version format:** `YYYY.M.DD` (e.g., `2026.5.14` = May 14, 2026)
 - **Frequency:** Monthly, typically ~2 weeks after Census releases new CPS data
-- **Version is set** in `master.do` (`global dataversion`) and `documentation/mkdocs.yml` (`extra.version`, `extra.latestdata`)
+- **Version is set** in `config/release.yml` (`version`, `latestdata`, `latestmarch`), read by the R pipeline, the Quarto site, `master.do` and `documentation/mkdocs.yml`
 - **Changelog:** `documentation/docs/changes/changelog.md` — must be updated with every release
 - **Critical bugs** may trigger retroactive updates across prior releases (e.g., the 2023–2024 top-code fix)
 
 ### Steps to update for a new month
-1. Update `global dataversion` in `master.do`
-2. Update `version` and `latestdata` in `documentation/mkdocs.yml`
-3. `process_rawbasic, begin(...) end(...)` for new months
-4. `create_extracts, begin(1962m1) end(...)` (or targeted date range)
-5. `do ${code}tc_fix.do` if applicable
-6. `Rscript code/docs/generate_r_snippets.R` — regenerates `code/docs/r_snippets/<var>_rcode.R` for variables ported to R (see `r_pilot/`); run before step 7 so `docwrite.do` picks up current snippets
-7. `do code/docs/createdocs.do`
-8. `make` (or individual make targets as needed)
+See the R monthly runbook below (full version: [r_pilot/PIPELINE.md](r_pilot/PIPELINE.md) section 8, including year-end/January and the Stata fallback).
 
 ---
 
@@ -263,9 +261,9 @@ Also requires: Python `tabulate` module, EPI CPI Stata package (`github.com/Econ
 
 ---
 
-## R pipeline (`r_pilot/`, branch `targets`)
+## R pipeline (`r_pilot/`)
 
-An R/targets rebuild of the whole pipeline (Basic, ORG, May, March), meant to replace the Stata code at the cutover (Phase 8 of the migration plan). **Until the cutover, Stata's extracts and the MkDocs site are the published ones**; each release the R pipeline is run too and compared with them.
+An R/targets rebuild of the whole pipeline (Basic, ORG, May, March). **From the 2027.1.14 release (December 2026 data) it is the published pipeline**, with the Quarto site; Stata stays as a fallback until after the March 2027 release.
 
 - **Docs:** [r_pilot/PIPELINE.md](r_pilot/PIPELINE.md) walks through a run step by step (start here); [r_pilot/README.md](r_pilot/README.md) is the reference (every file, check and report); [r_pilot/DEVIATIONS.md](r_pilot/DEVIATIONS.md) lists deliberate differences from Stata.
 - **Settings:** `config/release.yml` (version, latest month, latest March; shared with Stata), `config/pipeline.yml` (years, paths, `workers: 1`, memory cap), `config/cpi_projection.yml`.
@@ -279,19 +277,21 @@ An R/targets rebuild of the whole pipeline (Basic, ORG, May, March), meant to re
 - **Part of the pipeline:** `targets::tar_make(names = ...)` builds the named targets and what they need, e.g. one sample's files: `tar_make(names = c(basic_dta, basic_feather))`.
 - **Tests:** `Rscript tests/testthat.R` from `r_pilot/` (unit tests on small inputs, a few minutes).
 - **Variables:** `Rscript scripts/new_variable.R` scaffolds a new one, `scripts/check_registry.R` checks the registry files (seconds), `scripts/preview_variable.R <var> <sample> <year>` runs one variable on one cached year (replaces `test_variable.do`). See the README's "Adding a variable".
-- **Parity with Stata (until cutover):** `make parity` from the repo root (`r_pilot/scripts/check_parity.R`, a few minutes): compares the 12 newest months (Basic/ORG, plus the latest March file if its March falls in them) with Stata's published files; earlier months and intended changes to them aren't compared; warns if Stata's code changed since the last accepted release. Other years on demand: `Rscript scripts/check_parity.R basic 1994:1995`.
+- **Parity with Stata (retired at the cutover):** `make parity` (`r_pilot/scripts/check_parity.R`) compared the 12 newest months with Stata's published files; from the 2027.1.14 release the published files are the R ones, so there is nothing to compare. Remove it with the rest of the Stata code after the fallback ends.
 
-### Monthly runbook (R side, until cutover)
+### Monthly runbook
 
-1. **Settings:** update `config/release.yml` (`version`, `latestdata`, `latestmarch` when a new March is out). The new raw month goes in `/data/cps/basic/census/raw/`, as for Stata. Each January (and when CBO publishes new projections): add the new year's CBO chained CPI-U levels (`cbo_c_cpi_u`) to `config/cpi_projection.yml`; the build stops if a year with wages has no index. Keep `cbo_cpi_u` equal to the CPI-U levels in `create_extracts.ado` (parity rebuilds Stata's limits from it).
+Full version, for people: [r_pilot/PIPELINE.md](r_pilot/PIPELINE.md) section 8.
+
+1. **Settings:** `config/release.yml` (`version`, `latestdata`, `latestmarch` when a new March is out). The new raw month goes in `/data/cps/basic/census/raw/` (a new ASEC year in `/data/cps/march/census/raw/`).
 2. **Build:** from `r_pilot/`, check nothing else heavy is running (`ps -eo etime,cmd | grep tar_make`, `free -g`), then run `tar_make()` in the background (above).
 3. **Checks (fail the build, but every check still runs):** the log ends with any errored targets; read the messages with `targets::tar_meta(fields = error)` (filter to non-missing). Each names the sample, variable and years. Fix the code, or, for an intended change, add a row with the reason to the check's list in `r_pilot/checks/`. See PIPELINE.md section 9.
    - `validate_regression` (an earlier year changed since the last release): if intended, list it in `checks/expected_changes.csv` and rerun; if not, it's a bug: don't release, find the commit.
 4. **Warnings (review, don't block):** `reports/new_month.csv` (the new month's participation, employment, unemployment, median wage, union rate and each variable's missing share against the previous 12 months) and `reports/distribution_shifts.csv` (year-to-year shifts; once a new large shift is explained, list it in `checks/expected_shifts.csv`).
-5. **Parity:** `make parity`; it fails on any difference from Stata's files outside `r_pilot/parity_exceptions.csv` / `parity_metadata_exceptions.csv`. If it warns that Stata's code changed, compare the years the change reaches too.
+5. **Changelog:** the release's entry at the top of `documentation/docs/changes/changelog.md` (read by the Quarto site; moves to `website/changes/` after the fallback ends). Commit it.
 6. **Accept the release:** `Rscript scripts/accept_release.R` from `r_pilot/`. It refuses unless the last build finished with no errors, nothing is out of date, the version matches and the pipeline's code is committed; lists the unexpected warnings and asks you to type yes; then records `checks/expected_changes.csv` in `checks/change_history.csv` (permanent; it prints draft changelog lines), makes this build's fingerprints the baseline, empties the list and writes `checks/release_manifest.csv` (a checksum per output file). It prints the commit to make; make it.
-7. **Deploy:** deploy targets run `make checkrelease` first, which passes only for the files of the accepted, committed release, unchanged since (`deploydata`, `deploywebdata`; `make all` deploys from `r_pilot/output/`, `make DRYRUN=1 all` rehearses). To deploy anyway: `make <target> FORCE="reason"`, recorded in `checks/change_history.csv`.
-8. **Website:** `make docs` renders the Quarto site and checks its links (deploying it waits for the cutover; the published site is still MkDocs).
+7. **Deploy:** `make DRYRUN=1 all` to rehearse, then `make all` (see "Release: `make`"). Push the commits.
+8. **Year-end and January** (PIPELINE.md): December data turn the year's monthly files into annual ones (the old monthly files are deleted when stamping and on deploy); before the January data, add the new year's CBO levels to `config/cpi_projection.yml` (`cbo_c_cpi_u`; `cbo_cpi_u` too while the fallback lasts, matching `create_extracts.ado`); when realtalk has the previous year's actual chained CPI-U, update it in renv (that year's wage limits change: expected change, changelog).
 
 ---
 
@@ -312,5 +312,5 @@ The R pipeline in `r_pilot/` crashed the shared server (Oct 2026) by running 8 c
 - **Unicon vs Census era** variable names differ; all `generate_*.do` scripts must handle both
 - **`keepifexist.ado`** is used throughout because not all variables exist in all samples/years — use it instead of `keep varlist` to avoid errors
 - **`adopath ++ ${code}ado`** in `master.do` must run before any program is called; always run `master.do` first
-- **CPI 2026** is a projection, not official data — will need updating when BLS releases actuals
+- **CPI for the current year** is a CBO projection (`config/cpi_projection.yml`), not official data, until realtalk has the year's actual chained CPI-U (PIPELINE.md, "Year-end and January")
 - The `.feather` files use Apache Arrow format; `extracts_to_feather.R` uses the `arrow` R package with `haven` for label preservation
