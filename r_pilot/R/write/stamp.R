@@ -20,7 +20,7 @@ unstamped_version <- "unstamped"
 #' half-written file.
 stamp_release_files <- function(content_files, output_dir, data_label, notes = NULL) {
   fs::dir_create(output_dir)
-  purrr::map_chr(content_files, function(content) {
+  out_files <- purrr::map_chr(content_files, function(content) {
     out <- file.path(output_dir, basename(content))
     tmp <- paste0(out, ".tmp")
     if (grepl("\\.dta$", content)) {
@@ -35,6 +35,41 @@ stamp_release_files <- function(content_files, output_dir, data_label, notes = N
     file.rename(tmp, out)
     out
   })
+  # a year that became complete (December data) has an annual file now: its
+  # monthly files are superseded, in the content and release folders.
+  # Removed after the annual files are written, so a stopped run never
+  # leaves a year without files
+  remove_superseded_monthly_files(content_files)
+  remove_superseded_monthly_files(out_files)
+  out_files
+}
+
+#' Delete the monthly files (epi_cps<sample>_<year>_<month>.<ext>) of every
+#' year that `files` (paths in one folder) holds as an annual file
+#' (epi_cps<sample>_<year>.<ext>), in that folder. A partial year's monthly
+#' files would otherwise stay next to its annual file once December's data
+#' are out: the deploy gate would stop on them (not in the release
+#' manifest) and the zips would ship them. Returns the deleted paths.
+remove_superseded_monthly_files <- function(files) {
+  # the annual files among `files`: sample, year and format
+  annual <- regmatches(basename(files), regexec("^(epi_cps[a-z]+_[0-9]{4})\\.(dta|feather)$", basename(files)))
+  annual <- annual[lengths(annual) == 3]
+  if (length(annual) == 0) {
+    return(character(0))
+  }
+  dirs <- unique(dirname(files))
+  stale <- purrr::map(annual, function(m) {
+    # same sample, year and format, with a month: e.g. epi_cpsbasic_2026_11.dta
+    pattern <- sprintf("^%s_[0-9]{1,2}\\.%s$", m[2], m[3])
+    list.files(dirs, pattern = pattern, full.names = TRUE)
+  }) |>
+    unlist() |>
+    unique()
+  if (length(stale) > 0) {
+    message("Removing ", length(stale), " monthly files superseded by annual files: ", paste(basename(stale), collapse = ", "))
+    file.remove(stale)
+  }
+  stale
 }
 
 #' .feather: the data label is an R attribute in the Arrow schema metadata;

@@ -54,3 +54,31 @@ test_that("stamping sets the data label, note1 and the notes, and nothing else c
   # no temporary files left behind
   expect_false(any(grepl("\\.tmp$", list.files(release))))
 })
+
+test_that("a year's monthly files go once its annual file is stamped (December data)", {
+  content <- withr::local_tempdir()
+  release <- withr::local_tempdir()
+  files <- stamp_fixture(content)
+  # last month's release: 2025 as monthly files, in both folders, plus another
+  # sample's and another year's monthly files, which must stay
+  stale <- c("epi_cpsbasic_2025_1.dta", "epi_cpsbasic_2025_11.dta", "epi_cpsbasic_2025_11.feather")
+  keep <- c("epi_cpsorg_2025_11.dta", "epi_cpsbasic_2026_1.dta", "epi_cpsbasic_2025_11.dta.bak")
+  for (dir in c(content, release)) file.create(file.path(dir, c(stale, keep)))
+
+  out <- stamp_release_files(c(files$feather, files$dta), release, data_label("basic", "2027.1.14"))
+
+  # the annual files are written; the superseded monthly files are gone from both folders
+  expect_true(all(file.exists(out)))
+  for (dir in c(content, release)) {
+    expect_false(any(file.exists(file.path(dir, stale))))
+    expect_true(all(file.exists(file.path(dir, keep))))
+  }
+})
+
+test_that("a partial year's monthly files stay when no annual file is written", {
+  dir <- withr::local_tempdir()
+  monthly <- file.path(dir, c("epi_cpsbasic_2026_1.dta", "epi_cpsbasic_2026_2.feather"))
+  file.create(monthly)
+  expect_equal(remove_superseded_monthly_files(monthly), character(0))
+  expect_true(all(file.exists(monthly)))
+})
